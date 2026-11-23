@@ -31,3 +31,7 @@ Or activate the environment with `source .venv/bin/activate`.
 
 If you delete `.venv` or run `uv sync --reinstall`, run `./setup_env.sh` again to recreate
 the link to EnergyPlus.
+
+## License
+
+[MIT](LICENSE). Derived from [Sinergym](https://github.com/ugr-sail/sinergym).
