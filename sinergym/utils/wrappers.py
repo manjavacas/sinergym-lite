@@ -29,7 +29,6 @@ from gymnasium.wrappers.utils import RunningMeanStd
 from sinergym.utils.common import is_wrapped, ornstein_uhlenbeck_process
 from sinergym.utils.constants import LOG_WRAPPERS_LEVEL, YEAR
 from sinergym.utils.logger import LoggerStorage, TerminalLogger
-from sinergym.utils.rewards import EnergyCostLinearReward
 
 # ------------- Decorator for store kwargs in each wrapper layer ------------- #
 
@@ -379,6 +378,7 @@ class NormalizeObservation(gym.Wrapper):
         mean: Optional[Union[List[float], np.ndarray, str]] = None,
         var: Optional[Union[List[float], np.ndarray, str]] = None,
         count: Union[float, str] = 1e-4,
+        calibration_folder_name: str = 'norm_stats',
     ):
         """Initializes the NormalizationWrapper. Mean and var values can be None and being updated during interaction with environment.
 
@@ -389,6 +389,7 @@ class NormalizeObservation(gym.Wrapper):
             mean (Optional[Union[List[float], np.ndarray, str]]): The mean value used for normalization. It can be a mean.txt path too. Defaults to None.
             var (Optional[Union[List[float], np.ndarray, str]]): The variance value used for normalization. It can be a var.txt path too. Defaults to None.
             count (Union[float, str]): The count value used for normalization, this value weighs the updates of the calibrations, so it is important to use if the environment has already been calibrated previously. It can be a count.txt path too. Defaults to 1e-4.
+            calibration_folder_name (str, optional): The name of the folder where the normalization calibration data will be saved. Defaults to 'norm_stats'.
         """
         super().__init__(env)
 
@@ -398,7 +399,7 @@ class NormalizeObservation(gym.Wrapper):
         self.num_envs = 1
         self.is_vector_env = False
         self.unwrapped_observation = None
-
+        self.calibration_folder_name = calibration_folder_name
         # Set mean, variance and count
         processed_mean = self._process_metric(mean, 'mean')
         processed_var = self._process_metric(var, 'var')
@@ -496,13 +497,13 @@ class NormalizeObservation(gym.Wrapper):
         """Saves the normalization calibration data in the output folder as txt files."""
         episode_path = self.get_wrapper_attr('episode_path')
         workspace_path = self.get_wrapper_attr('workspace_path')
-
-        np.savetxt(os.path.join(episode_path, 'mean.txt'), self.mean)
-        np.savetxt(os.path.join(episode_path, 'var.txt'), self.var)
-        np.savetxt(os.path.join(episode_path, 'count.txt'), [self.count])
-        np.savetxt(os.path.join(workspace_path, 'mean.txt'), self.mean)
-        np.savetxt(os.path.join(workspace_path, 'var.txt'), self.var)
-        np.savetxt(os.path.join(workspace_path, 'count.txt'), [self.count])
+        # save calibrations
+        for base_path in (episode_path, workspace_path):
+            calibration_path = os.path.join(base_path, 'norm_stats')
+            os.makedirs(calibration_path, exist_ok=True)
+            np.savetxt(os.path.join(calibration_path, 'mean.txt'), self.mean)
+            np.savetxt(os.path.join(calibration_path, 'var.txt'), self.var)
+            np.savetxt(os.path.join(calibration_path, 'count.txt'), [self.count])
 
         self.logger.info('Normalization calibration saved.')
 
@@ -763,195 +764,6 @@ class WeatherForecastingWrapper(gym.Wrapper):
 
             # Flatten the selected rows
             obs = np.concatenate((obs, selected_rows.ravel()))
-
-        return obs
-
-
-@store_init_metadata
-class EnergyCostWrapper(gym.Wrapper):
-    logger = TerminalLogger().getLogger(
-        name='WRAPPER EnergyCostWrapper', level=LOG_WRAPPERS_LEVEL
-    )
-
-    def __init__(
-        self,
-        env: Env,
-        energy_cost_data_path: str,
-        reward_kwargs: Dict[str, Any] = {
-            'temperature_variables': ['air_temperature'],
-            'energy_variables': ['HVAC_electricity_demand_rate'],
-            'energy_cost_variables': ['energy_cost'],
-            'range_comfort_winter': [20.0, 23.5],
-            'range_comfort_summer': [23.0, 26.0],
-            'temperature_weight': 0.4,
-            'energy_weight': 0.4,
-            'lambda_energy': 1e-4,
-            'lambda_temperature': 1.0,
-            'lambda_energy_cost': 1.0,
-        },
-        energy_cost_variability: Optional[
-            Tuple[
-                Union[float, Tuple[float, float]],
-                Union[float, Tuple[float, float]],
-                Union[float, Tuple[float, float]],
-                Optional[Tuple[float, float]],
-            ]
-        ] = None,
-    ):
-        """
-        Adds energy cost information to the current observation.
-
-        Args:
-            env (Env): Original Gym environment.
-            energy_cost_data_path (str): Path to file from which the energy cost data is obtained.
-            energy_cost_variability (Optional[Tuple[Union[float, Tuple[float, float]],
-                                        Union[float, Tuple[float, float]],
-                                        Union[float, Tuple[float, float]],
-                                        Optional[Tuple[float, float]]]], optional): variation for energy cost data for OU process (sigma, mu, tau, var_range).
-            reward_kwargs (Dict[str, Any]): Parameters for customizing the reward function.
-
-        """
-        allowed_keys = {
-            'temperature_variables',
-            'energy_variables',
-            'energy_cost_variables',
-            'range_comfort_winter',
-            'range_comfort_summer',
-            'temperature_weight',
-            'energy_weight',
-            'lambda_energy',
-            'lambda_temperature',
-            'lambda_energy_cost',
-        }
-
-        if reward_kwargs:
-            for key in reward_kwargs.keys():
-                if key not in allowed_keys:
-                    raise ValueError(
-                        f"The key '{key}' in reward_kwargs is not recognized."
-                    )
-
-        super().__init__(env)
-        self.energy_cost_variability = (
-            {'value': energy_cost_variability}
-            if energy_cost_variability is not None
-            else None
-        )
-        self.energy_cost_data_path = energy_cost_data_path
-        self.observation_variables = self.env.get_wrapper_attr(
-            'observation_variables'
-        ) + ['energy_cost']
-        new_shape = self.env.get_wrapper_attr('observation_space').shape[0] + 1
-        self.observation_space = gym.spaces.Box(
-            low=self.env.get_wrapper_attr('observation_space').low[0],
-            high=self.env.get_wrapper_attr('observation_space').high[0],
-            shape=(new_shape,),
-            dtype=self.env.get_wrapper_attr('observation_space').dtype,
-        )
-        self.energy_cost_data = None
-        self.reward_fn = EnergyCostLinearReward(**reward_kwargs)
-        self.logger.info('Wrapper initialized.')
-
-    def reset(
-        self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
-    ) -> Tuple[np.ndarray, Dict[str, Any]]:
-        """Resets the environment.
-
-        Returns:
-            Tuple[np.ndarray,Dict[str,Any]]: Tuple with next observation, and dict with information about the environment.
-        """
-        self.set_energy_cost_data()
-
-        obs, info = self.env.reset(seed=seed, options=options)
-        obs = self.observation(obs, info)
-
-        return obs, info
-
-    def step(
-        self, action: np.ndarray
-    ) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
-        """Performs the action in the new environment.
-
-        Args:
-            action (Union[int, np.ndarray]): Action to be executed in environment.
-
-        Returns:
-            Tuple[np.ndarray, float, bool, Dict[str, Any]]: Tuple with next observation, reward, bool for terminated
-            episode and dict with Information about the environment.
-        """
-
-        obs, _, terminated, truncated, info = self.env.step(action)
-        new_obs = self.observation(obs, info)
-
-        obs_dict = dict(
-            zip(
-                self.get_wrapper_attr('observation_variables'),
-                np.concatenate(
-                    (
-                        new_obs[
-                            : len(self.get_wrapper_attr('observation_variables')) - 1
-                        ],
-                        [new_obs[-1]],
-                    )
-                ),
-            )
-        )
-
-        # Recalculation of reward with new info
-        new_reward, new_terms = self.reward_fn(obs_dict)
-
-        info.update(new_terms)
-
-        return new_obs, new_reward, terminated, truncated, info
-
-    def set_energy_cost_data(self):
-        """Sets the cost of energy data used to construct the state observation."""
-
-        df = pd.read_csv(self.energy_cost_data_path, sep=';')
-        df['datetime'] = pd.to_datetime(df['datetime'], utc=True)
-        df['datetime'] += pd.DateOffset(hours=1)
-
-        df['Month'] = df['datetime'].dt.month
-        df['Day'] = df['datetime'].dt.day
-        df['Hour'] = df['datetime'].dt.hour
-
-        self.energy_cost_data = df[['Month', 'Day', 'Hour', 'value']]
-
-        if self.energy_cost_variability and isinstance(
-            self.energy_cost_data, pd.DataFrame
-        ):
-            self.energy_cost_data = ornstein_uhlenbeck_process(
-                data=self.energy_cost_data,
-                variability_config=self.energy_cost_variability,  # type: ignore
-                np_random=_get_np_random(self),
-            )
-
-    def observation(self, obs: np.ndarray, info: Dict[str, Any]) -> np.ndarray:
-        """Build the state observation by adding energy cost information.
-
-        Args:
-            obs (np.ndarray): Original observation.
-            info (Dict[str, Any]): Information about the environment.
-        Returns:
-            np.ndarray: Transformed observation.
-        """
-        # Search for the index corresponding to the time of the current
-        # observation.
-        if self.energy_cost_data is not None and isinstance(
-            self.energy_cost_data, pd.DataFrame
-        ):
-            filter = (
-                (self.energy_cost_data['Month'].to_numpy() == info['month'])
-                & (self.energy_cost_data['Day'].to_numpy() == info['day'])
-                & (self.energy_cost_data['Hour'].to_numpy() == info['hour'])
-            )
-            i = np.where(filter)[0][0]
-
-            # Obtain energy cost observation
-            selected_row = self.energy_cost_data.loc[i, ['value']].values
-
-            # Flatten the selected rows
-            obs = np.concatenate((obs, selected_row.ravel()))
 
         return obs
 
@@ -1682,175 +1494,6 @@ class LoggerWrapper(BaseLoggerWrapper):
         return data_summary
 
 
-@store_init_metadata
-class RadiantLoggerWrapper(BaseLoggerWrapper):
-
-    logger = TerminalLogger().getLogger(
-        name='WRAPPER RadiantLoggerWrapper', level=LOG_WRAPPERS_LEVEL
-    )
-
-    def __init__(self, env: Env, storage_class: Callable = LoggerStorage):
-        """Wrapper to log data from environment interaction.
-
-        Args:
-            env (Env): Original Sinergym environment.
-            storage_class (Callable, optional): Storage class to be used. Defaults to Sinergym LoggerStorage class.
-        """
-        super().__init__(env, storage_class)
-        # Overwrite in case you want more metrics
-        self.custom_variables = []
-        # Overwrite in case you have other summary metrics (same as
-        # self.get_episode_summary return)
-        self.summary_metrics = [
-            'episode_num',
-            'mean_reward',
-            'std_reward',
-            'mean_reward_comfort_term',
-            'std_reward_comfort_term',
-            'mean_reward_energy_term',
-            'std_reward_energy_term',
-            'mean_comfort_penalty',
-            'std_comfort_penalty',
-            'mean_energy_penalty',
-            'std_energy_penalty',
-            'mean_temperature_violation',
-            'std_temperature_violation',
-            'mean_power_demand',
-            'std_power_demand',
-            'cumulative_power_demand',
-            'comfort_violation_time(%)',
-            'mean_compressor_cycling_per_day',
-            'std_compressor_cycling_per_day',
-            'mean_compressor_starts_per_day',
-            'std_compressor_starts_per_day',
-            'mean_crf_state_duration_per_day',
-            'std_crf_state_duration_per_day',
-            'length(timesteps)',
-            'time_elapsed(hours)',
-            'terminated',
-            'truncated',
-        ]
-        self.logger.info('Wrapper initialized.')
-
-    def calculate_custom_metrics(
-        self,
-        obs: np.ndarray,
-        action: np.ndarray,
-        reward: SupportsFloat,
-        info: Dict[str, Any],
-        terminated: bool,
-        truncated: bool,
-    ):
-        return []
-
-    def get_episode_summary(self) -> Dict[str, float]:
-        # Get information from logger
-        comfort_terms = [info['comfort_term'] for info in self.data_logger.infos[1:]]
-        energy_terms = [info['energy_term'] for info in self.data_logger.infos[1:]]
-        comfort_penalties = [
-            info['comfort_penalty'] for info in self.data_logger.infos[1:]
-        ]
-        energy_penalties = [
-            info['energy_penalty'] for info in self.data_logger.infos[1:]
-        ]
-        temperature_violations = [
-            info['total_temperature_violation'] for info in self.data_logger.infos[1:]
-        ]
-        power_demands = [
-            info['total_power_demand'] for info in self.data_logger.infos[1:]
-        ]
-        try:
-            comfort_violation_time = (
-                len([value for value in temperature_violations if value > 0])
-                / self.get_wrapper_attr('timestep')
-                * 100
-            )
-        except ZeroDivisionError:
-            comfort_violation_time = 0
-
-        # Compressor cycling statistics (per calendar day) using calendar info keys
-        if 'crf' in self.get_wrapper_attr('observation_variables'):
-            crf_values = [
-                self.get_obs_dict(obs).get('crf')
-                for obs in self.data_logger.observations[1:]
-            ]
-            info_rows = self.data_logger.infos[1:]
-
-            crf_df = pd.DataFrame(
-                {
-                    'month': [info.get('month') for info in info_rows],
-                    'day': [info.get('day') for info in info_rows],
-                    'crf': crf_values,
-                }
-            )
-
-            compressor_cycles_per_day = (
-                crf_df.groupby(['month', 'day'])['crf']
-                .apply(lambda s: max(int(s.ne(s.shift()).sum() - 1), 0))
-                .tolist()
-            )
-            compressor_starts_per_day = (
-                crf_df.groupby(['month', 'day'])['crf']
-                .apply(lambda s: int(((s == 1) & (s.shift(1) == 0)).sum()))
-                .tolist()
-            )
-            crf_state_duration_per_day = (
-                crf_df.groupby(['month', 'day'])['crf']
-                .apply(lambda s: s.groupby(s.ne(s.shift()).cumsum()).size().mean())
-                .tolist()
-            )
-
-            mean_compressor_cycling_per_day = float(np.mean(compressor_cycles_per_day))
-            std_compressor_cycling_per_day = float(np.std(compressor_cycles_per_day))
-            mean_compressor_starts_per_day = float(np.mean(compressor_starts_per_day))
-            std_compressor_starts_per_day = float(np.std(compressor_starts_per_day))
-            mean_crf_state_duration_per_day = float(np.mean(crf_state_duration_per_day))
-            std_crf_state_duration_per_day = float(np.std(crf_state_duration_per_day))
-
-        else:
-            self.logger.warning(
-                'CRF not found in observation variables. Compressor cycling statistics will not be calculated, set all values to 0.'
-            )
-            mean_compressor_cycling_per_day = 0
-            std_compressor_cycling_per_day = 0
-            mean_compressor_starts_per_day = 0
-            std_compressor_starts_per_day = 0
-            mean_crf_state_duration_per_day = 0
-            std_crf_state_duration_per_day = 0
-
-        # Data summary
-        data_summary = {
-            'episode_num': self.get_wrapper_attr('episode'),
-            'mean_reward': np.mean(self.data_logger.rewards),
-            'std_reward': np.std(self.data_logger.rewards),
-            'mean_reward_comfort_term': np.mean(comfort_terms),
-            'std_reward_comfort_term': np.std(comfort_terms),
-            'mean_reward_energy_term': np.mean(energy_terms),
-            'std_reward_energy_term': np.std(energy_terms),
-            'mean_comfort_penalty': np.mean(comfort_penalties),
-            'std_comfort_penalty': np.std(comfort_penalties),
-            'mean_energy_penalty': np.mean(energy_penalties),
-            'std_energy_penalty': np.std(energy_penalties),
-            'mean_temperature_violation': np.mean(temperature_violations),
-            'std_temperature_violation': np.std(temperature_violations),
-            'mean_power_demand': np.mean(power_demands),
-            'std_power_demand': np.std(power_demands),
-            'cumulative_power_demand': np.sum(power_demands),
-            'comfort_violation_time(%)': comfort_violation_time,
-            'mean_compressor_cycling_per_day': mean_compressor_cycling_per_day,
-            'std_compressor_cycling_per_day': std_compressor_cycling_per_day,
-            'mean_compressor_starts_per_day': mean_compressor_starts_per_day,
-            'std_compressor_starts_per_day': std_compressor_starts_per_day,
-            'mean_crf_state_duration_per_day': mean_crf_state_duration_per_day,
-            'std_crf_state_duration_per_day': std_crf_state_duration_per_day,
-            'length(timesteps)': self.get_wrapper_attr('timestep'),
-            'time_elapsed(hours)': self.data_logger.infos[-1]['time_elapsed(hours)'],
-            'terminated': self.data_logger.terminateds[-1],
-            'truncated': self.data_logger.truncateds[-1],
-        }
-        return data_summary
-
-
 # ---------------------------------------------------------------------------- #
 
 
@@ -2070,337 +1713,6 @@ class CSVLogger(gym.Wrapper):
             self.logger.error(f'Error writing {filename}: {e}')
 
 
-try:
-    import wandb
-    import wandb.util
-
-    @store_init_metadata
-    class WandBLogger(  # type: ignore[reportRedeclaration]
-        gym.Wrapper
-    ):  # pragma: no cover
-
-        logger = TerminalLogger().getLogger(
-            name='WRAPPER WandBLogger', level=LOG_WRAPPERS_LEVEL
-        )
-
-        def __init__(
-            self,
-            env: Env,
-            entity: Optional[str] = None,
-            project_name: Optional[str] = None,
-            run_name: Optional[str] = None,
-            group: Optional[str] = None,
-            job_type: Optional[str] = None,
-            tags: Optional[List[str]] = None,
-            episode_percentage: float = 0.9,
-            save_code: bool = False,
-            dump_frequency: int = 1000,
-            artifact_save: bool = True,
-            artifact_type: str = 'output',
-            excluded_info_keys: List[str] = [
-                'action',
-                'timestep',
-                'month',
-                'day',
-                'hour',
-                'time_elapsed(hours)',
-                'reward_weight',
-                'is_raining',
-            ],
-            excluded_episode_summary_keys: List[str] = ['terminated', 'truncated'],
-        ):
-            """Wrapper to log data in WandB platform. It is required to be wrapped by a BaseLoggerWrapper child class previously.
-
-            Args:
-                env (Env): Original Sinergym environment.
-                entity (Optional[str]): The entity to which the project belongs. If you are using a previous wandb run, it is not necessary to specify it. Defaults to None.
-                project_name (Optional[str]): The project name. If you are using a previous wandb run, it is not necessary to specify it. Defaults to None.
-                run_name (Optional[str]): The name of the run. Defaults to None (Sinergym env name + wandb unique identifier).
-                group (Optional[str]): The name of the group to which the run belongs. Defaults to None.
-                job_type (Optional[str]): The type of job. Defaults to None.
-                tags (Optional[List[str]]): List of tags for the run. Defaults to None.
-                episode_percentage (float): Percentage of episode which must be completed to log episode summary. Defaults to 0.9.
-                save_code (bool): Whether to save the code in the run. Defaults to False.
-                dump_frequency (int): Frequency to dump log in platform. Defaults to 1000.
-                artifact_save (bool): Whether to save artifacts in WandB. Defaults to True.
-                artifact_type (str): Type of artifact to save. Defaults to 'output'.
-                excluded_info_keys (List[str]): List of keys to exclude from info dictionary. Defaults to ['reward', 'action', 'timestep', 'month', 'day', 'hour', 'time_elapsed(hours)', 'reward_weight', 'is_raining'].
-                excluded_episode_summary_keys (List[str]): List of keys to exclude from episode summary. Defaults to ['terminated', 'truncated'].
-            """
-            super().__init__(env)
-
-            # Check if logger is active (required)
-            if not is_wrapped(self, BaseLoggerWrapper):
-                self.logger.error(
-                    'It is required to be wrapped by a BaseLoggerWrapper child class previously.'
-                )
-                raise ValueError
-
-            # Define wandb run name if is not specified
-            run_name = (
-                run_name
-                or f'{
-                self.env.get_wrapper_attr('name')}_{
-                wandb.util.generate_id()}'
-            )
-
-            # Init WandB session
-            # If there is no active run and entity and project has been specified,
-            # initialize a new one using the parameters
-            if not wandb.run and (entity and project_name):
-                self.wandb_run = wandb.init(
-                    entity=entity,
-                    project=project_name,
-                    name=run_name,
-                    group=group,
-                    job_type=job_type,
-                    tags=tags,
-                    save_code=save_code,
-                    reinit=False,
-                )
-            # If there is an active run
-            elif wandb.run:
-                # Use the active run
-                self.wandb_run = wandb.run
-            else:
-                self.logger.error(
-                    'Error initializing WandB run, if project and entity are not specified, it should be a previous active wandb run, but it has not been found.'
-                )
-                raise RuntimeError
-
-            # Flag to Wandb finish with env close
-            self.wandb_finish = True
-
-            # Define X-Axis for episode summaries
-            self.wandb_run.define_metric(
-                'episode_summaries/*', step_metric='episode_summaries/episode_num'
-            )
-
-            # Attributes
-            self.dump_frequency = dump_frequency
-            self.artifact_save = artifact_save
-            self.artifact_type = artifact_type
-            self.episode_percentage = episode_percentage
-            self.wandb_id = self.wandb_run.id
-            self.excluded_info_keys = excluded_info_keys
-            self.excluded_episode_summary_keys = excluded_episode_summary_keys
-            self.global_timestep = 0
-
-            self.logger.info('Wrapper initialized.')
-
-        def step(
-            self, action: np.ndarray
-        ) -> Tuple[np.ndarray, SupportsFloat, bool, bool, Dict[str, Any]]:
-            """Sends action to the environment. Logging new interaction information in WandB platform.
-
-            Args:
-                action (np.ndarray): Action selected by the agent.
-
-            Returns:
-                Tuple[np.ndarray, SupportsFloat, bool, Dict[str, Any]]: Observation for next timestep, reward obtained, Whether the episode has ended or not, Whether episode has been truncated or not, and a dictionary with extra information
-            """
-            self.global_timestep += 1
-            # Execute step ion order to get new observation and reward back
-            obs, reward, terminated, truncated, info = self.env.step(action)
-
-            # Log step information if frequency is correct
-            if self.global_timestep % self.dump_frequency == 0:
-                self.logger.debug(
-                    f'Dump frequency reached ({
-                        self.global_timestep}), logging to WandB.'
-                )
-                self.wandb_log()
-
-            return obs, reward, terminated, truncated, info
-
-        def reset(
-            self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
-        ) -> Tuple[np.ndarray, Dict[str, Any]]:
-            """Reset the environment. Recording episode summary in WandB platform if it is not the first episode.
-
-            Args:
-                seed (Optional[int]): The seed that is used to initialize the environment's episode (np_random). if value is None, a seed will be chosen from some source of entropy. Defaults to None.
-                options (Optional[Dict[str, Any]]):Additional information to specify how the environment is reset. Defaults to None.
-
-            Returns:
-                Tuple[np.ndarray,Dict[str,Any]]: Current observation and info context with additional information.
-            """
-            # It isn't the first episode simulation, so we can logger last
-            # episode
-            if self.get_wrapper_attr('is_running'):
-                # Log all episode information
-                if self.get_wrapper_attr(
-                    'timestep'
-                ) > self.episode_percentage * self.get_wrapper_attr(
-                    'timestep_per_episode'
-                ):
-                    self.wandb_log_summary()
-                else:
-                    self.logger.warning(
-                        f'Episode ignored for log summary in WandB Platform, it has not be completed in at least {
-                            self.episode_percentage * 100}%.'
-                    )
-                self.logger.info(
-                    'End of episode detected, dumping summary metrics in WandB Platform.'
-                )
-
-            # Then, reset environment
-            obs, info = self.env.reset(seed=seed, options=options)
-
-            return obs, info
-
-        def close(self) -> None:
-            """Recording last episode summary and close env.
-
-            Args:
-                wandb_finish (bool): Whether to finish WandB run. Defaults to True.
-            """
-
-            # Log last episode summary
-            # Log all episode information
-            if self.get_wrapper_attr(
-                'timestep'
-            ) > self.episode_percentage * self.get_wrapper_attr('timestep_per_episode'):
-                self.wandb_log_summary()
-            else:
-                self.logger.warning(
-                    'Episode ignored for log summary in WandB Platform, it has not be completed in at least {self.episode_percentage * 100}%.'
-                )
-            self.logger.info(
-                'Environment closed, dumping summary metrics in WandB Platform.'
-            )
-
-            # Finish WandB run
-            if self.wandb_finish:
-                # Save artifact
-                if self.artifact_save:
-                    self.save_artifact()
-                self.wandb_run.finish()
-
-            # Then, close env
-            self.env.close()
-
-        def wandb_log(self) -> None:
-            """Log last step information in WandB platform."""
-
-            # Interaction registration such as obs, action, reward...
-            # (organized in a nested dictionary)
-            log_dict = {}
-            data_logger = self.get_wrapper_attr('data_logger')
-
-            # OBSERVATION
-            observation_variables = self.get_wrapper_attr('observation_variables')
-            log_dict['Observations'] = dict(
-                zip(observation_variables, data_logger.observations[-1])
-            )
-            if is_wrapped(self, NormalizeObservation):
-                log_dict['Normalized_observations'] = dict(
-                    zip(observation_variables, data_logger.normalized_observations[-1])
-                )
-
-            # ACTION
-            action_variables = self.get_wrapper_attr('action_variables')
-            # Original action sent
-            log_dict['Agent_actions'] = dict(
-                zip(action_variables, data_logger.actions[-1])
-            )
-            # Action values performed in simulation
-            log_dict['Simulation_actions'] = dict(
-                zip(action_variables, data_logger.infos[-1]['action'])
-            )
-
-            # REWARD
-            log_dict['Reward'] = {'reward': data_logger.rewards[-1]}
-
-            # INFO
-            log_dict['Info'] = {
-                key: float(value)
-                for key, value in data_logger.infos[-1].items()
-                if key not in self.excluded_info_keys
-            }
-
-            # CUSTOM METRICS
-            if self.get_wrapper_attr('custom_variables'):
-                log_dict['Variables_custom'] = dict(
-                    zip(
-                        self.get_wrapper_attr('custom_variables'),
-                        data_logger.custom_metrics[-1],
-                    )
-                )
-
-            # Log in WandB
-            self._log_data(log_dict)
-
-        def wandb_log_summary(self) -> None:
-            """Log episode summary in WandB platform."""
-            if self.get_wrapper_attr('data_logger').rewards:
-                # Get information from logger of LoggerWrapper
-                episode_summary = self.get_wrapper_attr('get_episode_summary')()
-                # Deleting excluded keys
-                episode_summary = {
-                    key: value
-                    for key, value in episode_summary.items()
-                    if key not in self.get_wrapper_attr('excluded_episode_summary_keys')
-                }
-                # Log summary data in WandB
-                self._log_data({'episode_summaries': episode_summary})
-
-        def save_artifact(self) -> None:
-            """Save sinergym output as artifact in WandB platform."""
-            if self.wandb_run.name:
-                artifact = wandb.Artifact(
-                    name=self.wandb_run.name, type=self.artifact_type
-                )
-                artifact.add_dir(
-                    local_path=self.get_wrapper_attr('workspace_path'),
-                    name='Sinergym_output/',
-                )
-                self.wandb_run.log_artifact(artifact)
-            else:
-                self.logger.warning(
-                    'WandB run name is not set, skipping artifact saving.'
-                )
-
-        def set_wandb_finish(self, wandb_finish: bool) -> None:
-            """Set if WandB run must be finished when environment is closed.
-
-            Args:
-                wandb_finish (bool): Whether to finish WandB run.
-            """
-            self.wandb_finish = wandb_finish
-
-        def _log_data(self, data: Dict[str, Any]) -> None:
-            """Log data in WandB platform. Nesting the dictionary correctly in different sections.
-
-            Args:
-                data (Dict[str, Any]): Dictionary with data to be logged.
-            """
-
-            for key, value in data.items():
-                if isinstance(value, dict):
-                    self.wandb_run.log(
-                        {f'{key}/{k}': v for k, v in value.items()},
-                        step=self.global_timestep,
-                    )
-                else:
-                    self.wandb_run.log({key: value}, step=self.global_timestep)
-
-except ImportError:
-
-    @store_init_metadata
-    class WandBLogger:  # pragma: no cover
-        logger = TerminalLogger().getLogger(
-            name='WRAPPER WandBLogger', level=LOG_WRAPPERS_LEVEL
-        )
-        """Wrapper to log data in WandB platform. It is required to be wrapped by a BaseLoggerWrapper child class previously.
-        """
-
-        def __init__(self, env: Env):
-            self.logger.warning(
-                'WandB is not installed. Please install it to use WandBLogger.'
-            )
-
-
 # ---------------------------------------------------------------------------- #
 
 
@@ -2474,12 +1786,72 @@ class ReduceObservationWrapper(gym.Wrapper):
         self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
         """Sends action to the environment. Separating removed variables from observation values and adding it to info dict"""
+
+        previous_episode_path = self.get_wrapper_attr('episode_path')
+        previous_workspace_path = self.get_wrapper_attr('workspace_path')
+
         obs, info = self.env.reset(seed=seed, options=options)
+
+        # Filter normalization calibrations and save if is required
+        if self.get_wrapper_attr('episode') - 1 > 0:
+            self._filter_normalization_calibration_save(
+                previous_episode_path, previous_workspace_path
+            )
 
         # Filter removed variables from observation using precalculated index
         reduced_obs = obs[self.keep_index]
 
         return reduced_obs, info
+
+    def close(self):
+        """Close the environment and filter normalization calibrations and save if is required"""
+        self.env.close()
+
+        if self.get_wrapper_attr('episode') > 0:
+            self._filter_normalization_calibration_save(
+                self.get_wrapper_attr('episode_path'),
+                self.get_wrapper_attr('workspace_path'),
+            )
+
+    def _filter_normalization_calibration_save(
+        self, previous_episode_path: str, previous_workspace_path: str
+    ):
+        """
+        If environment has a NormalizeObservation wrapper,
+        save filtered normalization calibration data (mean, var)
+        with only the kept observation variables.
+        Args:
+            previous_episode_path (str): Path to the previous episode.
+            previous_workspace_path (str): Path to the previous workspace.
+        """
+        if not is_wrapped(self, NormalizeObservation):
+            return
+
+        keep_idx = self.keep_index
+        folder = self.get_wrapper_attr('calibration_folder_name')
+        paths = [
+            os.path.join(previous_episode_path, folder),
+            os.path.join(previous_workspace_path, folder),
+        ]
+        filtered_folder_name = 'filtered'
+
+        for calibration_path in paths:
+            # Read
+            mean_path = os.path.join(calibration_path, 'mean.txt')
+            var_path = os.path.join(calibration_path, 'var.txt')
+
+            mean = np.loadtxt(mean_path)
+            var = np.loadtxt(var_path)
+
+            # Filter
+            mean_filtered = mean[keep_idx]
+            var_filtered = var[keep_idx]
+
+            # Save
+            filtered_dir = os.path.join(calibration_path, filtered_folder_name)
+            os.makedirs(filtered_dir, exist_ok=True)
+            np.savetxt(os.path.join(filtered_dir, 'mean.txt'), mean_filtered)
+            np.savetxt(os.path.join(filtered_dir, 'var.txt'), var_filtered)
 
 
 # ---------------------------------------------------------------------------- #
@@ -2953,379 +2325,3 @@ class ProbabilisticContextWrapper(gym.Wrapper):
                     'When global_value is True, all dimensions of context_space must have '
                     'the same range.',
                 )
-
-
-# ---------------------------------------------------------------------------- #
-#                         Specific environment wrappers                        #
-# ---------------------------------------------------------------------------- #
-
-
-@store_init_metadata
-class GeneralContextWrapper(gym.Wrapper):
-
-    logger = TerminalLogger().getLogger(
-        name='WRAPPER GeneralContextWrapper', level=LOG_WRAPPERS_LEVEL
-    )
-
-    def __init__(self, env: Env, configuration: Dict[str, List[float]]):
-        """Wrapper to add general context changes to the environment.
-
-        Args:
-            env (Env): Original environment.
-            configuration (Dict[str, List[float]]): Dictionary with datetime as key and list of context values as values. The format of the datetime key must be '%m-%d %H'.
-        """
-        super().__init__(env)
-        self.context_configuration = configuration
-
-        self.logger.info('Wrapper initialized.')
-
-    def step(self, action: np.ndarray):
-
-        obs, reward, terminated, truncated, info = self.env.step(action)
-
-        dt = datetime(YEAR, info['month'], info['day'], info['hour'])
-        str_date = dt.strftime('%m-%d %H')
-
-        if str_date in self.context_configuration:
-            self.get_wrapper_attr('update_context')(
-                self.context_configuration[str_date]
-            )
-
-        return obs, reward, terminated, truncated, info
-
-
-@store_init_metadata
-class RandomGeneralContextWrapper(gym.Wrapper):
-    """Wrapper to add random general context changes to the environment."""
-
-    logger = TerminalLogger().getLogger(
-        name='WRAPPER RandomGeneralContextWrapper', level=LOG_WRAPPERS_LEVEL
-    )
-
-    def __init__(
-        self,
-        env: Env,
-        num_changes_range: Tuple[int, int],
-        context_range: Tuple[float, float],
-    ):
-        """Initialize wrapper with random configuration.
-
-        Args:
-            env (Env): Original environment.
-            num_changes_range (Tuple[int, int]): Range (min,max) for number of random context changes to generate per episode
-            context_range (Tuple[float, float]): (min,max) range for each context value (all context variables with the same value)
-        """
-        super().__init__(env)
-        self.num_changes_range = num_changes_range
-        self.context_range = context_range
-
-        # Initialize empty configuration that will be populated in reset()
-        self.context_configuration = {}
-
-        self.logger.info('Wrapper initialized.')
-
-    def reset(self, **kwargs):
-        obs, info = self.env.reset(**kwargs)
-
-        # Generate new random configuration for this episode
-        self.context_configuration = {}
-
-        # Get random number generator from environment
-        rng = _get_np_random(self)
-
-        # Random number of changes for this episode
-        num_changes = rng.integers(
-            self.num_changes_range[0], self.num_changes_range[1] + 1
-        )
-
-        # Get runperiod from environment
-        runperiod = self.get_wrapper_attr('runperiod')
-
-        # Extract runperiod init datetime and end datetime (using year)
-        begin_datetime = datetime(
-            runperiod['start_year'], runperiod['start_month'], runperiod['start_day'], 0
-        )
-        end_datetime = datetime(
-            runperiod['end_year'], runperiod['end_month'], runperiod['end_day'], 0
-        )
-
-        total_hours = int((end_datetime - begin_datetime).total_seconds() / 3600)
-
-        # Generate num_changes random hours
-        random_hours = rng.integers(0, total_hours, size=num_changes)
-
-        # Create datetime objects and format strings
-        random_dates = [
-            begin_datetime + timedelta(hours=int(hours)) for hours in random_hours
-        ]
-        str_dates = [dt.strftime('%m-%d %H') for dt in random_dates]
-
-        # Generate random context values
-        context_values = rng.uniform(
-            self.context_range[0], self.context_range[1], size=num_changes
-        )
-
-        # Get context variables length once
-        num_context_vars = len(self.get_wrapper_attr('context_variables'))
-
-        # Build configuration
-        self.context_configuration = {
-            str_date: [value] * num_context_vars
-            for str_date, value in zip(str_dates, context_values)
-        }
-
-        return obs, info
-
-    def step(self, action: np.ndarray):
-        obs, reward, terminated, truncated, info = self.env.step(action)
-
-        dt = datetime(YEAR, info['month'], info['day'], info['hour'])
-        str_date = dt.strftime('%m-%d %H')
-
-        if str_date in self.context_configuration:
-            self.get_wrapper_attr('update_context')(
-                self.context_configuration[str_date]
-            )
-
-        return obs, reward, terminated, truncated, info
-
-
-@store_init_metadata
-class RoundActionWrapper(gym.ActionWrapper):
-    def __init__(self, env):
-        super().__init__(env)
-
-    def action(self, action):
-        action_ = np.array(deepcopy(action))
-        rounded = np.round(action_[:5])
-        new_a = np.concatenate([rounded, action_[-1].reshape(1)])
-        return np.array(new_a, dtype=np.float32)
-
-
-@store_init_metadata
-class ExtremeFlowControlWrapper(gym.ActionWrapper):
-    def __init__(self, env):
-        super().__init__(env)
-
-    def action(self, action):
-        action_ = np.array(deepcopy(action))
-        if len(action_) > 1:  # excluding case 1
-            for i, action_value_ in enumerate(action_):
-                if i < len(action_) - 1:
-                    minimum = self.env.action_space.low[i]
-                    maximum = self.env.action_space.high[i]
-                    action_[i] = (
-                        maximum
-                        if abs(action_value_ - maximum) < abs(action_value_ - minimum)
-                        else minimum
-                    )
-        return np.array(action_, dtype=np.float32)
-
-
-@store_init_metadata
-class HeatPumpEnergyWrapper(gym.ObservationWrapper):
-
-    __CAP_COEFF = (
-        0.76868258,  # Coefficent constant
-        0.00457227036,  # Coefficient x --> Tsupply
-        -8.82539704e-05,  # Coefficient x^2 --> Tsupply^2
-        0.0136118879,  # Coefficient y --> Toutdoor
-        -1.94804588e-04,  # Coefficient y^2 --> Toutdoor^2
-        -4.71761459e-05,
-    )  # Coefficient x*y --> Tsupply * Toutdoor
-
-    __COP_COEFF = (
-        1.20770737,  # Coefficent constant
-        -0.0169188,  # Coefficient x --> Tsupply
-        0.000571001473,  # Coefficient x^2 --> Tsupply^2
-        -0.026622172,  # Coefficient y --> Toutdoor
-        0.000168799556,  # Coefficient y^2 --> Toutdoor^2
-        -2.47246995e-04,
-    )  # Coefficient x*y --> Tsupply * Toutdoor
-    __MAX_X = 45
-    __MIN_X = 25
-    __MAX_Y = 25
-    __MIN_Y = -15
-
-    __PLR_COEFF = (0.754419, -1.265814, 1.552457)
-    __MAX_PLR = 1
-    __MIN_PLR = 0.2
-
-    __CRF_COEFF = (0.4167, 0.5833)
-
-    __CAP_NOM = 12000
-    __COP_NOM = 4
-
-    def __init__(self, env: Env):
-        super(HeatPumpEnergyWrapper, self).__init__(env)
-
-        # crf, heat_cap_mod, cop_plr_mod, cop_temp_mod, heat_cap, plr_current
-        # Update observation space
-        self.observation_space = gym.spaces.Box(
-            low=-5e6,
-            high=5e6,
-            shape=(self.env.observation_space.shape[0] + 6,),  # type: ignore
-            dtype=np.float32,
-        )
-        self.observation_variables = self.env.get_wrapper_attr(
-            'observation_variables'
-        ) + [
-            'crf',
-            'heat_cap_mod',
-            'cop_plr_mod',
-            'cop_temp_mod',
-            'heat_cap',
-            'plr_current',
-        ]
-
-    def step(
-        self, action: Union[int, float, np.integer, np.ndarray, List[Any], Tuple[Any]]
-    ) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
-        """Modifies the :attr:`env` after calling :meth:`step` using :meth:`self.observation` on the returned observations."""
-        observation, _, terminated, truncated, info = self.env.step(action)
-        # Observation modified
-        new_obs = self.observation(observation)
-        # Recalculation of reward with this new info
-        obs_dict = dict(zip(self.get_wrapper_attr('observation_variables'), new_obs))
-        new_reward, new_terms = self.get_wrapper_attr('reward_fn')(obs_dict)
-        # info update
-        info.update({'reward': new_reward})
-        info.update(new_terms)
-        return new_obs, new_reward, terminated, truncated, info
-
-    def observation(self, obs: np.ndarray) -> np.ndarray:
-        # Get obs_dict with observation variables from original env
-        obs_dict = dict(zip(self.env.get_wrapper_attr('observation_variables'), obs))
-
-        if obs_dict['heat_source_load_side_heat_transfer_rate'] > 0:
-            # Temperature and part load ratio limit values are checked before
-            # modifier factors are calculated
-            temp_values = (
-                self.__check_limit_values(
-                    obs_dict['heat_source_load_side_outlet_temp'],
-                    (self.__MIN_X, self.__MAX_X),
-                ),
-                self.__check_limit_values(
-                    obs_dict['outdoor_temperature'], (self.__MIN_Y, self.__MAX_Y)
-                ),
-            )
-
-            # This is the heating capacitity modified by the working
-            # temperatures
-            heat_cap_mod = self.__biquadratic_curve(self.__CAP_COEFF, temp_values)
-            heat_cap = heat_cap_mod * self.__CAP_NOM
-
-            plr_current = (
-                obs_dict['heat_source_load_side_heat_transfer_rate'] / heat_cap
-            )
-            plr_value = self.__check_limit_values(
-                plr_current, (self.__MIN_PLR, self.__MAX_PLR)
-            )
-
-            if plr_current >= self.__MIN_PLR:
-                crf = 1
-            else:
-                crf = self.__CRF_COEFF[0] + self.__CRF_COEFF[1] * (
-                    plr_current / self.__MIN_PLR
-                )
-            cop = self.__COP_NOM * crf
-
-            cop_plr_mod = self.__quadratic_curve(self.__PLR_COEFF, plr_value)
-            cop_temp_mod = self.__biquadratic_curve(self.__COP_COEFF, temp_values)
-
-            obs_dict['heat_source_electricity_rate'] = (
-                (obs_dict['heat_source_load_side_heat_transfer_rate'] / cop)
-                * cop_plr_mod
-                * cop_temp_mod
-            )
-        else:
-            heat_cap_mod = 0
-            crf = 0
-            cop_plr_mod = 0
-            cop_temp_mod = 0
-            heat_cap = 0
-            plr_current = 0
-            obs_dict['heat_source_electricity_rate'] = 0
-            obs_dict['heat_source_load_side_heat_transfer_rate'] = 0
-            obs_dict['heat_source_load_side_mass_flow_rate'] = 0
-
-        # Include new variables in observation
-        obs_dict['crf'] = crf
-        obs_dict['heat_cap_mod'] = heat_cap_mod
-        obs_dict['cop_plr_mod'] = cop_plr_mod
-        obs_dict['cop_temp_mod'] = cop_temp_mod
-        obs_dict['heat_cap'] = heat_cap
-        obs_dict['plr_current'] = plr_current
-
-        return np.array(list(obs_dict.values()), dtype=np.float32)
-
-    def __check_limit_values(self, value: float, limits: tuple) -> float:
-        if value >= limits[1]:
-            value = limits[1]
-        elif value < limits[0]:
-            value = limits[0]
-        return value
-
-    def __quadratic_curve(self, coeff: tuple, values: float) -> float:
-        (a, b, c) = coeff
-        x1 = values
-        return a + b * x1 + c * x1**2
-
-    def __biquadratic_curve(self, coeff: tuple, values: tuple) -> float:
-        (a, b, c, d, e, f) = coeff
-        x1, x2 = values
-        return a + b * x1 + c * x1**2 + d * x2 + e * x2**2 + f * x1 * x2
-
-
-@store_init_metadata
-class BoilerEnergyWrapper(gym.ObservationWrapper):
-    pass
-
-
-@store_init_metadata
-class DiscreteSetpointControlWrapper(gym.ActionWrapper):
-    def __init__(self, env):
-        super().__init__(env)
-
-    def action(self, action):
-        action_ = np.array(deepcopy(action))
-        for i, _ in enumerate(action_):
-            if i > 4 and i < 10:
-                action_[i] = round(action_[i] * 2) / 2
-        return list(action_)
-
-
-@store_init_metadata
-class OfficeGridStorageSmoothingActionConstraintsWrapper(
-    gym.ActionWrapper
-):  # pragma: no cover
-    def __init__(self, env):
-        if (
-            env.get_wrapper_attr('building_path').split('/')[-1]
-            != 'OfficeGridStorageSmoothing.epJSON'
-        ):
-            raise ValueError(
-                'OfficeGridStorageSmoothingActionConstraintsWrapper: This wrapper is not valid for this environment.'
-            )
-        super().__init__(env)
-
-    def action(self, act: np.ndarray) -> np.ndarray:
-        """Due to Charge rate and Discharge rate can't be more than 0.0 simultaneously (in OfficeGridStorageSmoothing.epJSON),
-           this wrapper clips one of them to 0.0 when both have a value upper than 0.0 (randomly).
-
-        Args:
-            act (np.ndarray): Action to be clipped
-
-        Returns:
-            np.ndarray: Action Clipped
-        """
-        if self.get_wrapper_attr('flag_discrete'):
-            null_value = 0.0
-        else:
-            # -1.0 is 0.0 when action space transformation to simulator action space.
-            null_value = -1.0
-        if act[2] > null_value and act[3] > null_value:
-            rng = _get_np_random(self)
-            random_rate_index = rng.integers(2, 4)
-            act[random_rate_index] = null_value
-        return act

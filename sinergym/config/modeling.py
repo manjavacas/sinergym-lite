@@ -63,7 +63,6 @@ class ModelJSON(object):
         meters: Dict[str, str],
         max_ep_store: int,
         building_config: Optional[Dict[str, Any]] = None,
-        weather_conf: Optional[Dict[str, Any]] = None,
         np_random: Optional[np.random.Generator] = None,
     ):
         """Constructor. Variables and meters are required to update building model scheme.
@@ -75,8 +74,7 @@ class ModelJSON(object):
             variables (Dict[str, Tuple[str, str]]): Specification for EnergyPlus Output:Variable. The key name is custom, then tuple must be the original variable name and the output variable key.
             meters (Dict[str, str]): Specification for EnergyPlus Output:Meter. The key name is custom, then value is the original EnergyPlus Meters name.
             max_ep_store (int): Number of episodes directories will be stored in workspace_path.
-            building_config (Dict[str, Any]): Dict config with extra configuration which is required to modify building model (may be None).
-            weather_conf (Dict[str, Any]): Dict config with extra configuration which is required to modify weather (may be None).
+            building_config (Optional[Dict[str, Any]]): Dict config with extra configuration which is required to modify building model. Defaults to None.
             np_random (Optional[np.random.Generator]): Random number generator for reproducible randomness. If None, a default generator will be created. Defaults to None.
         """
 
@@ -137,11 +135,7 @@ class ModelJSON(object):
         self.episode_path: str = ''
         self.max_ep_store = max_ep_store
 
-        # Specific configuration for building model depending on the weather
-        # used
-        self.weather_conf = weather_conf
-
-        # Input/Output varibles
+        # Input/Output variables
         self._variables = variables
         self._meters = meters
 
@@ -217,99 +211,6 @@ class ModelJSON(object):
         self.logger.info('Adapting weather to building model.')
         self.logger.debug(f'Weather path: {self._weather_path.split('/')[-1]}')
 
-        # Apply weather_conf if exists
-        if self.weather_conf is not None:
-            self.apply_weather_conf()
-
-    def apply_weather_conf(self) -> None:
-        """Apply weather configuration to building model."""
-
-        if self.weather_conf:
-
-            if self.weather_conf.get('cap_nom_heating'):
-                list(self.building['HeatPump:PlantLoop:EIR:Heating'].values())[0][
-                    'reference_capacity'
-                ] = self.weather_conf['cap_nom_heating']
-
-            if self.weather_conf.get('cap_nom_cooling'):
-                list(self.building['HeatPump:PlantLoop:EIR:Cooling'].values())[0][
-                    'reference_capacity'
-                ] = self.weather_conf['cap_nom_cooling']
-
-            if self.weather_conf.get('window_type'):
-                filtered_surfaces = {
-                    key: value
-                    for key, value in self.building[
-                        'FenestrationSurface:Detailed'
-                    ].items()
-                    if key.endswith('_Win')
-                }
-                for definition in list(filtered_surfaces.values()):
-                    definition['construction_name'] = self.weather_conf['window_type']
-
-            if self.weather_conf.get('thickness_roof'):
-                filtered_surfaces = {
-                    key: value
-                    for key, value in self.building['Material'].items()
-                    if key.endswith('Roof_Insulation')
-                }
-                for definition in list(filtered_surfaces.values()):
-                    definition['thickness'] = self.weather_conf['thickness_roof']
-
-            if self.weather_conf.get('thickness_wall'):
-                filtered_surfaces = {
-                    key: value
-                    for key, value in self.building['Material'].items()
-                    if key.endswith('Wall_Insulation')
-                }
-                for definition in list(filtered_surfaces.values()):
-                    definition['thickness'] = self.weather_conf['thickness_wall']
-
-            if self.weather_conf.get('maximum_hot_water_flow'):
-                for i, definition in enumerate(
-                    list(
-                        self.building[
-                            'ZoneHVAC:LowTemperatureRadiant:VariableFlow'
-                        ].values()
-                    )
-                ):
-                    definition['maximum_hot_water_flow'] = self.weather_conf[
-                        'maximum_hot_water_flow'
-                    ][i]
-
-            if self.weather_conf.get('maximum_cold_water_flow'):
-                for i, definition in enumerate(
-                    list(
-                        self.building[
-                            'ZoneHVAC:LowTemperatureRadiant:VariableFlow'
-                        ].values()
-                    )
-                ):
-                    definition['maximum_cold_water_flow'] = self.weather_conf[
-                        'maximum_cold_water_flow'
-                    ][i]
-
-            design_keys = [
-                'setpoint_control_type',
-                'heating_control_throttling_range',
-                'cooling_control_throttling_range',
-            ]
-            applicable_design_keys = {
-                key: value
-                for key, value in self.weather_conf.items()
-                if key in design_keys
-            }
-
-            if applicable_design_keys:
-                designs = list(
-                    self.building[
-                        'ZoneHVAC:LowTemperatureRadiant:VariableFlow:Design'
-                    ].values()
-                )
-                for definition in designs:
-                    for key in applicable_design_keys:
-                        definition[key] = applicable_design_keys[key]
-
     def adapt_building_to_variables(self) -> None:
         """Replaces the default Output:Variable entries in the building model with custom variables.
 
@@ -366,16 +267,9 @@ class ModelJSON(object):
             next(iter(self.building['Timestep'].values()), {})[
                 'number_of_timesteps_per_hour'
             ] = self.building_config['timesteps_per_hour']
-            sizing_params = self.building.get('Sizing:Parameters', {})
-            if sizing_params:
-                next(iter(sizing_params.values()))['timesteps_in_averaging_window'] = (
-                    self.building_config['timesteps_per_hour']
-                )
 
-            self.logger.debug(
-                f'Building configuration: timesteps_per_hour set up to {
-                    self.building_config['timesteps_per_hour']}'
-            )
+            self.logger.debug(f'Building configuration: timesteps_per_hour set up to {
+                    self.building_config['timesteps_per_hour']}')
 
         # Runperiod datetimes --> Tuple(start_day, start_month, start_year,
         # end_day, end_month, end_year)
@@ -399,22 +293,12 @@ class ModelJSON(object):
             self.timestep_per_episode = int(self.episode_length / self.step_size)
 
             # Log updated values in terminal
-            self.logger.info(
-                f'Building configuration: runperiod updated to {
-                    self.runperiod}'
-            )
+            self.logger.info(f'Building configuration: runperiod updated to {
+                    self.runperiod}')
             self.logger.info(f'Updated episode length (seconds): {self.episode_length}')
             self.logger.info(f'Updated timestep size (seconds): {self.step_size}')
-            self.logger.info(
-                f'Updated timesteps per episode: {
-                    self.timestep_per_episode}'
-            )
-
-            # North axis
-            if self.building_config.get('north_axis'):
-                list(self.building['Building'].values())[0]['north_axis'] = (
-                    self.building_config['north_axis']
-                )
+            self.logger.info(f'Updated timesteps per episode: {
+                    self.timestep_per_episode}')
 
     def save_building_model(self) -> str:
         """Take current building model and save as epJSON in current episode path folder.
@@ -842,8 +726,7 @@ class ModelJSON(object):
                     if not isinstance(self.building_config[config_key], (tuple, list)):
                         self.logger.critical(
                             f'Building configuration: Runperiod specified in extra configuration must be a tuple or list (type detected {
-                                type(
-                                    self.building_config[config_key])})'
+                                type(self.building_config[config_key])}'
                         )
                         raise TypeError
                     if len(self.building_config[config_key]) != 6:
@@ -851,18 +734,6 @@ class ModelJSON(object):
                             'Building configuration: Runperiod specified in extra configuration must have 6 elements.'
                         )
                         raise ValueError
-                # North axis
-                elif config_key == 'north_axis':
-                    try:
-                        assert (
-                            self.building_config[config_key] >= 0.0
-                            and self.building_config[config_key] <= 360.0
-                        )
-                    except AssertionError as err:
-                        self.logger.critical(
-                            'Extra Config: North axis specified in extra configuration must be a float value between 0 and 360.'
-                        )
-                        raise err
                 else:
                     self.logger.error(
                         f'Building configuration: Key name specified in config called [{config_key}] is not available in Sinergym, it will be ignored.'

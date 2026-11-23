@@ -1,1 +1,1 @@
-"""Includes common utilities, controllers, rewards, wrappers and custom callbacks."""
+"""Common utilities, rewards, wrappers and logging."""

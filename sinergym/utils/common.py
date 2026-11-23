@@ -10,15 +10,9 @@ from typing import Any, Dict, Optional, Tuple, Type, Union
 import gymnasium as gym
 import numpy as np
 import pandas as pd
-import xlsxwriter
 import yaml
 from eppy.modeleditor import IDF
 from gymnasium.envs.registration import registry
-
-try:
-    from stable_baselines3.common.noise import NormalActionNoise
-except ImportError:
-    pass
 
 import sinergym
 from sinergym.utils.constants import LOG_COMMON_LEVEL
@@ -291,81 +285,6 @@ def eppy_element_to_dict(element: IDF) -> Dict[str, Dict[str, str]]:
     return {getattr(element, 'Name', '').lower(): fields}
 
 
-def export_schedulers_to_excel(
-    schedulers: Dict[str, Dict[str, Union[str, Dict[str, str]]]], path: str
-) -> None:  # pragma: no cover
-    """Exports scheduler information from a dictionary to an Excel file.
-
-    Args:
-        schedulers (Dict[str, Dict[str, Union[str, Dict[str, str]]]]): Dictionary with the correct format.
-        path (str): Relative path where the Excel file will be created.
-    """
-
-    # Creating workbook and sheet
-    workbook = xlsxwriter.Workbook(path)
-    worksheet = workbook.add_worksheet()
-
-    # Creating cell format configuration
-    keys_format = workbook.add_format(
-        {
-            'bold': True,
-            'font_size': 20,
-            'align': 'center',
-            'bg_color': 'gray',
-            'border': True,
-        }
-    )
-    cells_format = workbook.add_format({'align': 'center'})
-    actuator_format = workbook.add_format(
-        {'bold': True, 'align': 'center', 'bg_color': 'gray'}
-    )
-
-    # Headers
-    worksheet.write(0, 0, 'Name', keys_format)
-    worksheet.write(0, 1, 'Type', keys_format)
-
-    current_row = 1
-    max_col = 1
-
-    for key, info in schedulers.items():
-        worksheet.write(current_row, 0, key, actuator_format)
-        worksheet.write(current_row, 1, info.get('Type', 'Unknown'), cells_format)
-
-        col_offset = 2  # Offset after 'Type'
-        for object_name, values in info.items():
-            if isinstance(values, dict):
-                worksheet.write(current_row, col_offset, f'Name: {object_name}')
-                worksheet.write(
-                    current_row,
-                    col_offset + 1,
-                    f'Field: {
-                        values.get(
-                            "field_name",
-                            "N/A")}',
-                )
-                worksheet.write(
-                    current_row,
-                    col_offset + 2,
-                    f'Table type: {
-                        values.get(
-                            "table_name",
-                            "N/A")}',
-                )
-                col_offset += 3  # Advance columns according to the written data
-
-        max_col = max(max_col, col_offset)
-        current_row += 1
-
-    # Adjusting column width
-    worksheet.set_column(0, max_col, 40)
-
-    # Add object columns
-    for i, col in enumerate(range(2, max_col, 3), start=1):
-        worksheet.merge_range(0, col, 0, col + 2, f'OBJECT {i}', keys_format)
-
-    workbook.close()
-
-
 # ---------------------------------------------------------------------------- #
 #                          ORNSTEIN UHLENBECK PROCESS                          #
 # ---------------------------------------------------------------------------- #
@@ -545,18 +464,12 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
 
     weather_keys = conf['weather_specification']['keys']
     weather_files = conf['weather_specification']['weather_files']
-    weather_configs = conf['weather_specification'].get('weather_confs')
-    if not weather_configs:
-        weather_configs = [None for _ in weather_keys]
 
     # Check weathers configuration
     if len(weather_keys) != len(weather_files):
-        logger.error(
-            f'Weather files and id keys must have the same length: '
-            f'{
+        logger.error(f'Weather files and id keys must have the same length: ' f'{
                 len(weather_files)} weather files != {
-                len(weather_keys)} keys'
-        )
+                len(weather_keys)} keys')
         raise ValueError
 
     # Base ID and kwargs
@@ -587,13 +500,10 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
         }
 
     # Build environment configurations
-    for weather_id, weather_file, weather_conf in zip(
-        weather_keys, weather_files, weather_configs
-    ):
+    for weather_id, weather_file in zip(weather_keys, weather_files):
         configurations[f'{base_id}-{weather_id}-continuous-v1'] = {
             **base_kwargs,
             'weather_files': weather_file,
-            'weather_conf': weather_conf,
             'env_name': f'{base_id}-{weather_id}-continuous-v1',
         }
         # Build stochastic versions if weather variability is present
@@ -601,75 +511,11 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
             configurations[f'{base_id}-{weather_id}-continuous-stochastic-v1'] = {
                 **base_kwargs,
                 'weather_files': weather_file,
-                'weather_conf': weather_conf,
                 'weather_variability': weather_variability,
                 'env_name': f'{base_id}-{weather_id}-continuous-stochastic-v1',
             }
 
     return configurations
-
-
-# ---------------------------------------------------------------------------- #
-#                          Process YAML configurations                         #
-# ---------------------------------------------------------------------------- #
-
-
-def process_environment_parameters(env_params: dict) -> dict:  # pragma: no cover
-    # Transform required str's into Callables or lists in tuples
-    if env_params.get('action_space'):
-        env_params['action_space'] = eval(env_params['action_space'])
-
-    if env_params.get('variables'):
-        for variable_name, components in env_params['variables'].items():
-            env_params['variables'][variable_name] = tuple(components)
-
-    if env_params.get('actuators'):
-        for actuator_name, components in env_params['actuators'].items():
-            env_params['actuators'][actuator_name] = tuple(components)
-
-    if env_params.get('weather_variability'):
-        env_params['weather_variability'] = {
-            var_name: tuple(
-                tuple(param) if isinstance(param, list) else param
-                for param in var_params
-            )
-            for var_name, var_params in env_params['weather_variability'].items()
-        }
-
-    if env_params.get('reward'):
-        env_params['reward'] = import_from_path(env_params['reward'])
-
-    if env_params.get('reward_kwargs'):
-        for reward_param_name, reward_value in env_params.items():
-            if reward_param_name in [
-                'range_comfort_winter',
-                'range_comfort_summer',
-                'summer_start',
-                'summer_final',
-            ]:
-                env_params['reward_kwargs'][reward_param_name] = tuple(reward_value)
-
-    if env_params.get('building_config'):
-        if env_params['building_config'].get('runperiod'):
-            env_params['building_config']['runperiod'] = tuple(
-                env_params['building_config']['runperiod']
-            )
-    # Add more keys if needed...
-
-    return env_params
-
-
-def process_algorithm_parameters(alg_params: dict):  # pragma: no cover
-
-    # Transform required str's into Callables or list in tuples
-    if alg_params.get('train_freq') and isinstance(alg_params.get('train_freq'), list):
-        alg_params['train_freq'] = tuple(alg_params['train_freq'])
-
-    if alg_params.get('action_noise'):
-        alg_params['action_noise'] = eval(alg_params['action_noise'])
-    # Add more keys if needed...
-
-    return alg_params
 
 
 def process_wrapper_parameters(params: Dict[str, Any]) -> Dict[str, Any]:
@@ -678,54 +524,3 @@ def process_wrapper_parameters(params: Dict[str, Any]) -> Dict[str, Any]:
         if isinstance(param_value, str) and param_value.startswith('gym.spaces.'):
             params[param_name] = eval(param_value)
     return params
-
-
-# --------------------- Functions that are no longer used -------------------- #
-
-# def ranges_getter(output_path: str,
-#                   last_result: Optional[Dict[str, List[float]]] = None
-#                   ) -> Dict[str, List[float]]:  # pragma: no cover
-#     """Given a path with simulations outputs, this function is used to extract max and min absolute values of all episodes in each variable. If a dict ranges is given, will be updated.
-
-#     Args:
-#         output_path (str): Path with simulation output (Eplus-env-<env_name>).
-# last_result (Optional[Dict[str, List[float]]], optional): Last ranges
-# dict to be updated. This will be created if it is not given.
-
-#     Returns:
-#         Dict[str, List[float]]: list min,max of each variable as a key.
-
-#     """
-
-#     if last_result is not None:
-#         result = last_result
-#     else:
-#         result = {}
-
-#     content = os.listdir(output_path)
-#     for episode_path in content:
-#         if os.path.isdir(
-#             output_path +
-#             '/' +
-#                 episode_path) and episode_path.startswith('Eplus-env'):
-#             simulation_content = os.listdir(output_path + '/' + episode_path)
-
-#             if os.path.isdir(
-#                 output_path +
-#                 '/' +
-#                     episode_path):
-#                 monitor_path = output_path + '/' + episode_path + '/monitor.csv'
-#                 print('Reading ' + monitor_path + ' limits.')
-#                 data = pd.read_csv(monitor_path)
-
-#                 if len(result) == 0:
-#                     for column in data:
-#                         # variable : [min,max]
-#                         result[column] = [np.inf, -np.inf]
-
-#                 for column in data:
-#                     if np.min(data[column]) < result[column][0]:
-#                         result[column][0] = np.min(data[column])
-#                     if np.max(data[column]) > result[column][1]:
-#                         result[column][1] = np.max(data[column])
-#     return result

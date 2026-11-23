@@ -3,7 +3,7 @@ Gymnasium environment for simulation with EnergyPlus.
 """
 
 from queue import Empty, Full, Queue
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 import gymnasium as gym
 import numpy as np
@@ -36,7 +36,6 @@ class EplusEnv(gym.Env):
         self,
         building_file: str,
         weather_files: Union[str, List[str]],
-        weather_conf: Optional[Dict[str, Any]] = None,
         action_space: gym.spaces.Box = gym.spaces.Box(
             low=0, high=0, shape=(0,), dtype=np.float32
         ),
@@ -134,7 +133,6 @@ class EplusEnv(gym.Env):
         self.building_file = building_file
         # EPW file(s) (str or List of EPW's)
         self.weather_files = weather_files
-        self.weather_conf = weather_conf
 
         # ---------------------------------------------------------------------------- #
         #                  Variables, meters and actuators definition                  #
@@ -170,7 +168,6 @@ class EplusEnv(gym.Env):
             meters=self.meters,
             max_ep_store=self.max_ep_store,
             building_config=self.building_config,
-            weather_conf=self.weather_conf,
             np_random=self.np_random,
         )
 
@@ -189,9 +186,7 @@ class EplusEnv(gym.Env):
         self.last_obs: Dict[str, float] = {}
         self.last_info: Dict[str, Any] = {}
         self.last_action: np.ndarray = np.array([], dtype=np.float32)
-        self.last_context: Union[List[float], np.ndarray] = np.array(
-            [], dtype=np.float32
-        )
+        self.last_context: np.ndarray = np.array([], dtype=np.float32)
 
         # ---------------------------------------------------------------------------- #
         #                                   Simulator                                  #
@@ -225,22 +220,12 @@ class EplusEnv(gym.Env):
         # ---------------------------------------------------------------------------- #
         #                               Observation Space                              #
         # ---------------------------------------------------------------------------- #
-        # If block hardcoded for officegrid environment, will be fixed in
-        # future versions
-        if 'officegrid' in self.name:  # pragma: no cover
-            self._observation_space = gym.spaces.Box(
-                low=-6e11,
-                high=6e11,
-                shape=(len(time_variables) + len(variables) + len(meters),),
-                dtype=np.float32,
-            )
-        else:
-            self._observation_space = gym.spaces.Box(
-                low=-5e7,
-                high=5e7,
-                shape=(len(time_variables) + len(variables) + len(meters),),
-                dtype=np.float32,
-            )
+        self._observation_space = gym.spaces.Box(
+            low=-5e7,
+            high=5e7,
+            shape=(len(time_variables) + len(variables) + len(meters),),
+            dtype=np.float32,
+        )
 
         # ---------------------------------------------------------------------------- #
         #                                 Action Space                                 #
@@ -407,10 +392,8 @@ class EplusEnv(gym.Env):
 
         # check for simulation errors
         if self.energyplus_simulator.failed():
-            self.logger.critical(
-                f'EnergyPlus failed with exit code {
-                    self.energyplus_simulator.sim_results['exit_code']}'
-            )
+            self.logger.critical(f'EnergyPlus failed with exit code {
+                    self.energyplus_simulator.sim_results['exit_code']}')
             raise RuntimeError
 
         if self.energyplus_simulator.simulation_complete:
@@ -487,11 +470,44 @@ class EplusEnv(gym.Env):
     # ---------------------------------------------------------------------------- #
     #                       REAL-TIME BUILDING CONTEXT UPDATE                      #
     # ---------------------------------------------------------------------------- #
-    def update_context(self, context_values: Union[np.ndarray, List[float]]) -> None:
+    def update_context(
+        self, context_values: Union[np.ndarray, List[float], Dict[str, float]]
+    ) -> None:
         """Update real-time building context (actuators which are not controlled by the agent).
-        Args:
-            context_values (Union[np.ndarray, List[float]]): List of values to be updated in the building model.
+
+        This method supports two input formats:
+
+        - Full vector update (backwards-compatible): ``List[float]`` or ``np.ndarray`` with the same
+          length and order than ``self.context_variables``.
+        - Partial update by name: ``Dict[str, float]`` where keys are context variable names. Values
+          not provided are kept from the last applied context (``self.last_context``) or initialized
+          to zeros.
         """
+        # Allow partial context updates by variable name
+        if isinstance(context_values, dict):
+            # base vector: last_context
+            if self.last_context.size == 0:
+                self.logger.error(
+                    'Initial context is empty, please provide a valid initial context (initial_context argument) before doing a partial context update, or use the full vector update.'
+                )
+                raise ValueError(
+                    'Initial context is empty, please provide a valid initial context (initial_context argument) before doing a partial context update, or use the full vector update.'
+                )
+            else:
+                base = self.last_context.astype(np.float32, copy=True)
+
+            # apply updates
+            for var_name, value in context_values.items():
+                if var_name not in self.context:
+                    self.logger.warning(
+                        f'Unknown context variable "{var_name}". Known variables are: {self.context_variables}'
+                    )
+                    continue
+                idx = self.context_variables.index(var_name)
+                base[idx] = float(value)
+
+            context_values = base
+
         # Check context_values consistency with context variables
         if len(context_values) != len(self.context):
             self.logger.warning(
@@ -501,11 +517,76 @@ class EplusEnv(gym.Env):
 
         try:
             self.context_queue.put(context_values, block=False)
-            self.last_context = context_values
-        except Full:
-            self.logger.warning(
-                f'Context queue is full, context update with values {context_values} will be skipped.'
+            self.last_context = (
+                context_values
+                if isinstance(context_values, np.ndarray)
+                else np.asarray(context_values, dtype=np.float32)
             )
+        except Full:
+            # Queue has maxsize=1; replace pending context deterministically (avoid "random" skips
+            # when users update context right after reset, before callbacks consume the previous one).
+            try:
+                _ = self.context_queue.get(block=False)
+            except Empty:
+                pass
+            try:
+                self.context_queue.put(context_values, block=False)
+                self.last_context = context_values
+            except Full:
+                self.logger.warning(
+                    f'Context queue is full, context update with values {context_values} will be skipped.'
+                )
+
+    # ---------------------------------------------------------------------------- #
+    #                    CUSTOM CALLBACK REGISTRATION                              #
+    # ---------------------------------------------------------------------------- #
+
+    def register_callback(
+        self,
+        callback_name: str,
+        callback_func: Callable,
+        component_program_name: Optional[str] = None,
+    ) -> None:
+        """Register a custom EnergyPlus runtime callback (delegates to the simulator).
+
+        User callbacks are stored on the underlying simulator and apply from subsequent
+        episodes onward; use :py:meth:`clear_callbacks` or restart the environment to drop
+        them. Hooks are attached to EnergyPlus when the run starts (during :py:meth:`reset`).
+
+        The full list of valid ``callback_name`` values, ``component_program_name`` rules,
+        lifecycle notes, and examples are in :ref:`Custom callbacks`.
+
+        Args:
+            callback_name: EnergyPlus Python API runtime callback identifier.
+            callback_func: Usually ``callback_func(state)``; UserDefined callbacks also use
+                this signature—see :ref:`Custom callbacks`.
+            component_program_name: Required only for ``callback_user_defined_component_model``
+                (must match the UserDefined program name in the IDF); otherwise ``None``.
+
+        Raises:
+            ValueError: Invalid ``callback_name``, or invalid use of ``component_program_name``.
+        """
+        # Delegate to the underlying simulator
+        self.energyplus_simulator.register_simulator_callback(
+            callback_name, callback_func, component_program_name
+        )
+
+    def clear_callbacks(self) -> None:
+        """Clear all user-registered custom callbacks (delegates to the simulator).
+
+        Internal Sinergym callbacks (observations, actions, context, warmup, progress) are
+        unchanged. See :ref:`Custom callbacks` for semantics and interaction with EnergyPlus.
+        """
+        self.energyplus_simulator.clear_simulator_callbacks()
+
+    @property
+    def callbacks(self) -> Dict[str, List[str]]:
+        """User-registered callbacks: mapping from callback point to ``__name__`` lists.
+
+        Mirrors :attr:`~sinergym.simulators.eplus.EnergyPlus.registered_callbacks`. See
+        :ref:`Custom callbacks`.
+        """
+        return self.energyplus_simulator.registered_callbacks
 
     # ---------------------------------------------------------------------------- #
     #                           Environment functionality                          #
@@ -523,23 +604,19 @@ class EplusEnv(gym.Env):
         # OBSERVATION
         assert self._observation_space.shape
         if len(self.observation_variables) != self._observation_space.shape[0]:
-            self.logger.error(
-                f'Observation space ({
+            self.logger.error(f'Observation space ({
                     self._observation_space.shape[0]} variables) has not the same length than specified variable names ({
                     len(
-                        self.observation_variables)}).'
-            )
+                        self.observation_variables)}).')
             raise ValueError
 
         # ACTION
         assert self._action_space.shape
         if len(self.action_variables) != self._action_space.shape[0]:
-            self.logger.error(
-                f'Action space defined in environment( with {
+            self.logger.error(f'Action space defined in environment( with {
                     self._action_space.shape[0]} variables) has not the same length than specified action variable names ({
                     len(
-                        self.action_variables)} variables).'
-            )
+                        self.action_variables)} variables).')
             raise ValueError
 
         # CONTEXT
@@ -764,7 +841,6 @@ class EplusEnv(gym.Env):
         return {
             'building_file': self.building_file,
             'weather_files': self.weather_files,
-            'weather_conf': self.weather_conf,
             'action_space': self.action_space,
             'time_variables': self.time_variables,
             'variables': self.variables,
@@ -786,8 +862,7 @@ class EplusEnv(gym.Env):
         return cls(**data)
 
     def to_str(self):  # pragma: no cover
-        print(
-            f"""
+        print(f"""
     #==================================================================================#
         ENVIRONMENT NAME: {self.name}
     #==================================================================================#
@@ -835,5 +910,4 @@ class EplusEnv(gym.Env):
     - Meters: {self.meter_handlers}
     - Internal Context: {self.context_handlers}
 
-    """
-        )
+    """)

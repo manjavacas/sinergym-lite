@@ -1,63 +1,16 @@
-# Python stuff
+# Environment and EnergyPlus (recreated with ./setup_env.sh)
+.venv/
+.energyplus/
+
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-.ipynb_checkpoints
-*.egg-info
-
-# Other softwares
-EnergyPlus*/
-
-# Simulation outputs
-Eplus-*/
-Sinergym_output/
-
-#Socket.cfg in tests
-socket.cfg
-
-# Tensorboard mlflow and models outputs
-tensorboard*/
-*.zip
-best_model*/
-mlruns/
-
-# Google storage credentials
-google-storage.json
-
-# Google Cloud MLflow server start script
-start_mlflow_tracking.sh
-
-# Source docs _build directory generation using RST preview in Visual Studio Code
-docs/source/_build/
-docs/build/
-
-#dist folder for pypi packages
+*.egg-info/
+build/
 dist/
 
-# pytest output
-PYTEST*/
+# Sinergym simulation outputs
+Eplus-*-res*/
 
-#.pytest_cache
-.pytest_cache/
-
-#.pytype
-.pytype/
-
-#coverage
-.coverage
-codecov
-coverage.xml
-cov.xml
-
-#wandb
-wandb/
-artifacts/
-
-#plots
-plots/
-
-#fcntl
+# Misc
 .lock
-
-#ruff
-.ruff_cache/
