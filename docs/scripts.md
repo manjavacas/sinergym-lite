@@ -35,7 +35,7 @@ season, and the test suite.
 | `--episodes` | 3 | Episodes |
 | `--seed` | 1000 | Seed of the first episode |
 | `--no-weather-noise` | | Disable the weather noise |
-| `--random-setpoints` | | Random comfort setpoints per zone ([Environments](environment/environments.md#random-setpoints)) |
+| `--random-setpoints` | | Random comfort setpoints per zone ([Gymnasium envs](environment/environments.md#random-setpoints)) |
 | `--simulation-steps-per-hour` | 2 | Simulation steps per hour |
 | `--actions-per-hour` | 2 | Control steps per hour; it must divide the simulation steps per hour |
 
@@ -60,7 +60,7 @@ out/
 minutes by default). Columns:
 
 - the observation of the simulator at the end of the step (see
-  [Environments](environment/environments.md#observations));
+  [Gymnasium envs](environment/environments.md#observations));
 - the actuator values applied during the step: valves 0/1 and supply setpoint in °C,
   constant within a control step;
 - `reward` of the simulation step (the reward of a control step is the mean of its

@@ -1,4 +1,4 @@
-# Environments
+# Gymnasium envs
 
 This page describes the registered environments: the building and its heating system, the
 environment ids, the simulation and control steps, the weather noise and the seeds, the

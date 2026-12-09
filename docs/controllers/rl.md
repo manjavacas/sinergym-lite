@@ -121,7 +121,7 @@ Examples: [sac_continuous.yaml](../examples/sac_continuous.yaml) (`box`),
 ## Observations
 
 The agent observes the environment variables listed in `agent.observation_variables` (all 66
-by default, see [Environments](../environment/environments.md#observations)), in that order.
+by default, see [Gymnasium envs](../environment/environments.md#observations)), in that order.
 With random setpoints, `<zone>_air_temperature_setpoint` can be listed too. If `month`,
 `day_of_month` or `hour` are observed and `agent.datetime_encoding` is true, they are
 replaced by their sine and cosine. With `agent.normalize_observation`, `VecNormalize` normalises each observation

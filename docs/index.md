@@ -16,8 +16,8 @@ uv run python scripts/rbc.py             # rule-based controller, one heating se
 uv run python scripts/rl.py              # train and evaluate an agent
 ```
 
-- **[Environment](environment/README.md)**
-  - [Environments](environment/environments.md): environment ids, steps, weather noise and
+- **[Environments](environment/README.md)**
+  - [Gymnasium envs](environment/environments.md): environment ids, steps, weather noise and
     seeds, action spaces, observation variables, reward functions, wrappers, Python API.
   - [EnergyPlus model](environment/energyplus-model.md): time step, heat pump, water loop
     and circuits, envelope and internal loads, EnergyPlus warnings.

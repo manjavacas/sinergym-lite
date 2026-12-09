@@ -27,10 +27,10 @@ titles_from_headings:
 
 # Navigation bar: sections with an optional list of pages (dropdown menu)
 nav:
-  - title: Environment
+  - title: Environments
     url: /environment/
     children:
-      - title: Environments
+      - title: Gymnasium envs
         url: /environment/environments.html
       - title: EnergyPlus model
         url: /environment/energyplus-model.html
