@@ -1,144 +1,91 @@
-# Suppress known warning before any imports
-try:
-    import warnings
+"""Sinergym lite: EnergyPlus building simulations as Gymnasium environments.
 
-    warnings.filterwarnings("ignore", message=".*epw.data submodule is not installed.*")
-    # Silence known Pydantic v2 schema warnings from third-party libs
-    warnings.filterwarnings(
-        "ignore",
-        message=r"The 'repr' attribute with value .* was provided to the `Field\(\)` function",
-    )
-    warnings.filterwarnings(
-        "ignore",
-        message=r"The 'frozen' attribute with value .* was provided to the `Field\(\)` function",
-    )
-except ImportError:
-    pass
+Importing the package registers the environments defined in
+``sinergym/data/default_configuration`` (see :func:`ids`).
+"""
 
+import warnings
 
-import logging
-import os
-from typing import Union
+# Known warnings of third-party dependencies
+warnings.filterwarnings('ignore', message='.*epw.data submodule is not installed.*')
+warnings.filterwarnings(
+    'ignore',
+    message=r"The '(repr|frozen)' attribute with value .* was provided to the `Field\(\)` function",
+)
 
-import gymnasium as gym
-import numpy as np
-import yaml
-from gymnasium.envs.registration import WrapperSpec, register
+import os  # noqa: E402
+from typing import List  # noqa: E402
 
-from sinergym.utils.common import convert_conf_to_env_parameters, import_from_path
-from sinergym.utils.serialization import create_sinergym_yaml_serializers
+import gymnasium as gym  # noqa: E402
+import yaml  # noqa: E402
+from gymnasium.envs.registration import WrapperSpec, register  # noqa: E402
 
-# --------------------- Serialization of Sinergym in YAML -------------------- #
-create_sinergym_yaml_serializers()
-
-# ------------------------- Set __version__ in module ------------------------ #
+from sinergym.utils.common import (  # noqa: E402
+    convert_conf_to_env_parameters,
+    import_from_path,
+    parse_space,
+)
 
 try:
     from importlib.metadata import version as _get_version
 
-    __version__ = _get_version("sinergym")
+    __version__ = _get_version('sinergym')
 except Exception:
-    import os
     import tomllib
 
-    project_root = os.path.dirname(os.path.dirname(__file__))
-    pyproject_file = os.path.join(project_root, "pyproject.toml")
-    with open(pyproject_file, "rb") as f:
-        __version__ = tomllib.load(f)["tool"]["poetry"]["version"]
-
-# ------------------- Read environment configuration files ------------------- #
+    with open(os.path.join(os.path.dirname(os.path.dirname(__file__)), 'pyproject.toml'), 'rb') as f:
+        __version__ = tomllib.load(f)['project']['version']
 
 
-def register_envs_from_yaml(yaml_path: str):
-    """
-    Register environments from a YAML configuration file.
+def register_envs_from_yaml(yaml_path: str) -> None:
+    """Register the environments defined in a YAML configuration file.
 
-    :param yaml_path: Path to the YAML configuration file.
+    For each weather file, ``Eplus-<id_base>-<weather>-continuous-v1`` is registered
+    (unless ``only_discrete`` is true) and, when ``action_space_discrete`` is set, a
+    ``-discrete-v1`` version wrapped with :class:`~sinergym.utils.wrappers.DiscretizeEnv`
+    and the mapping ``DEFAULT_<ID_BASE>_DISCRETE_FUNCTION`` of
+    :mod:`sinergym.utils.constants`. Stochastic (``-stochastic-v1``) versions are
+    registered when ``weather_variability`` is set.
+
+    Args:
+        yaml_path (str): Path to the YAML configuration file.
     """
     with open(yaml_path, 'r') as yaml_conf:
         conf = yaml.safe_load(yaml_conf)
 
-    # configurations = Dict [key=environment_id, value=env_kwargs dict]
-    configurations = convert_conf_to_env_parameters(conf)
-
-    for env_id, env_kwargs in configurations.items():
-
+    for env_id, env_kwargs in convert_conf_to_env_parameters(conf).items():
         if not conf.get('only_discrete', False):
+            register(id=env_id, entry_point='sinergym.envs:EplusEnv', kwargs=env_kwargs)
 
-            register(
-                id=env_id,
-                entry_point='sinergym.envs:EplusEnv',
-                kwargs=env_kwargs,
-            )
-
-        # If discrete space is included, add the same environment with
-        # discretization
         if conf.get('action_space_discrete'):
-            # Copy the dictionary since is used by reference
-            env_kwargs_discrete = env_kwargs.copy()
-
-            # Action mapping must be included in constants.
-            discrete_function = f'DEFAULT_{
-                conf["id_base"].upper()}_DISCRETE_FUNCTION'
             action_mapping = import_from_path(
-                f'sinergym.utils.constants:{discrete_function}'
+                f'sinergym.utils.constants:DEFAULT_{conf["id_base"].upper()}_DISCRETE_FUNCTION'
             )
-
-            discrete_wrapper_spec = WrapperSpec(
+            discrete_wrapper = WrapperSpec(
                 name='DiscretizeEnv',
                 entry_point='sinergym.utils.wrappers:DiscretizeEnv',
                 kwargs={
-                    'discrete_space': eval(conf['action_space_discrete']),
+                    'discrete_space': parse_space(conf['action_space_discrete']),
                     'action_mapping': action_mapping,
                 },
             )
-            additional_wrappers = (discrete_wrapper_spec,)
-
-            env_kwargs_discrete['env_name'] = env_kwargs_discrete['env_name'].replace(
-                'continuous', 'discrete'
-            )
-
             register(
                 id=env_id.replace('continuous', 'discrete'),
                 entry_point='sinergym.envs:EplusEnv',
-                additional_wrappers=additional_wrappers,
-                kwargs=env_kwargs_discrete,
+                additional_wrappers=(discrete_wrapper,),
+                kwargs={
+                    **env_kwargs,
+                    'env_name': env_kwargs['env_name'].replace('continuous', 'discrete'),
+                },
             )
 
 
-# ------------------ Read default configuration files ------------------ #
-configuration_path = os.path.join(
-    os.path.dirname(__file__), 'data/default_configuration'
-)
-for root, dirs, files in os.walk(configuration_path):
-    for file in files:
-        # Obtain the whole path for each configuration file
-        file_path = os.path.join(root, file)
-        # For each conf file, set up environments
-        register_envs_from_yaml(file_path)
-
-# ---------------- Available Sinergym environment's ids getter --------------- #
+def ids() -> List[str]:
+    """Return the ids of the registered Sinergym environments."""
+    return [env_id for env_id in gym.envs.registration.registry if env_id.startswith('Eplus')]
 
 
-def ids():
-    return [
-        env_id
-        for env_id in gym.envs.registration.registry.keys()  # type: ignore
-        if env_id.startswith('Eplus')
-    ]
-
-
-# ----------------------------- Log level system ----------------------------- #
-def set_logger_level(name: str, level: Union[str, int]):
-    if name.upper() == 'WRAPPER' or name.upper() == 'WRAPPERS':
-        # Get all logger whose name contains 'WRAPPER'
-        for logger_name in logging.root.manager.loggerDict.keys():
-            if 'WRAPPER' in logger_name.upper():
-                logger = logging.getLogger(logger_name)
-                logger.setLevel(level)
-    else:
-        logger = logging.getLogger(name.upper())
-        logger.setLevel(level)
-        if name == 'ENVIRONMENT':
-            logger = logging.getLogger('Printer')
-            logger.setLevel(level)
+_configuration_path = os.path.join(os.path.dirname(__file__), 'data', 'default_configuration')
+for _file in sorted(os.listdir(_configuration_path)):
+    if _file.endswith(('.yaml', '.yml')):
+        register_envs_from_yaml(os.path.join(_configuration_path, _file))

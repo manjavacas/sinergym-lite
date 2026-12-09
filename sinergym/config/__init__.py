@@ -1,3 +1,5 @@
-"""Modeling python objects about simulation (building, weather, etc)."""
+"""Building model and weather files of an environment."""
 
 from .modeling import ModelJSON
+
+__all__ = ['ModelJSON']

@@ -1,0 +1,334 @@
+# Environment configuration: two-storey residential building in Stockholm heated by
+# floor heating (8 hydronic circuits) fed by an air-to-water heat pump.
+#   - Controlled by the agent: the on/off valve of the 5 main circuits (living room,
+#     kitchen, bedrooms 1-3) and the supply water temperature setpoint of the heat
+#     pump (25-45 C).
+#   - Not controlled by the agent: the 3 bathroom circuits, with a local room
+#     thermostat (20 C). Their valves ("Bath Valve", "BathBed2 Valve",
+#     "BathBed3 Valve") can be added to the actuators.
+# Format: https://ugr-sail.github.io/sinergym/compilation/main/pages/environments_registration.html
+# ---------------------------------------------------------------------------- #
+#                            BASE OF THE ENVIRONMENT IDS                        #
+# ---------------------------------------------------------------------------- #
+id_base: hp_hf_heating_residential
+
+# ---------------------------------------------------------------------------- #
+#                         BUILDING AND WEATHER SETTINGS                        #
+# ---------------------------------------------------------------------------- #
+building_file: hp_hf_heating_residential.epJSON
+
+# One environment per weather file: Eplus-<id_base>-<key>-...
+weather_specification:
+  weather_files:
+    - SWE_Stockholm.Arlanda.024600_IWEC.epw
+  keys:
+    - stockholm
+
+# ---------------------------------------------------------------------------- #
+#                         BUILDING EXTRA CONFIGURATION                         #
+# ---------------------------------------------------------------------------- #
+building_config:
+  # Heating season: 1 October - 30 April (both included)
+  # (start_day, start_month, start_year, end_day, end_month, end_year)
+  runperiod: [1, 10, 2022, 30, 4, 2023]
+  timesteps_per_hour: 2 # one control step every 30 minutes
+
+# ---------------------------------------------------------------------------- #
+#                        WEATHER VARIABILITY (OPTIONAL)                        #
+# ---------------------------------------------------------------------------- #
+# Ornstein-Uhlenbeck noise added to the weather of the -stochastic- environments:
+# EPW column: [sigma, mu, tau (hours)] or [sigma, mu, tau, [min, max]]; sigma, mu and
+# tau can be [low, high] ranges, sampled at every episode.
+weather_variability:
+  Dry Bulb Temperature:
+    - 1.0 # sigma
+    - 0.0 # mu
+    - 24.0 # tau
+  Relative Humidity:
+    - [2.0, 5.0]
+    - 0.0
+    - 24.0
+    - [0, 100] # var_range
+
+# ---------------------------------------------------------------------------- #
+#                          EPISODE FOLDERS KEPT ON DISK                        #
+# ---------------------------------------------------------------------------- #
+max_ep_store: 3
+
+# ---------------------------------------------------------------------------- #
+#                             OBSERVATION VARIABLES                            #
+# ---------------------------------------------------------------------------- #
+
+# --------------- TIME VARIABLES (same name as EnergyPlus API) --------------- #
+time_variables:
+  - month
+  - day_of_month
+  - day_of_week # 1 = Sunday ... 7 = Saturday
+  - hour
+# More variables in Data Transfer API: https://energyplus.readthedocs.io/en/latest/datatransfer.html
+
+# ----------------------------- OUTPUT:VARIABLES ----------------------------- #
+# Zone order everywhere: living, kitchen, bed1, bed2, bed3
+variables:
+
+  # ---------------------------------- OUTDOOR --------------------------------- #
+  Site Outdoor Air DryBulb Temperature:
+    variable_names: outdoor_temperature
+    keys: Environment
+  Site Outdoor Air Relative Humidity:
+    variable_names: outdoor_humidity
+    keys: Environment
+  Site Wind Speed:
+    variable_names: wind_speed
+    keys: Environment
+  Site Wind Direction:
+    variable_names: wind_direction
+    keys: Environment
+  Site Diffuse Solar Radiation Rate per Area:
+    variable_names: diffuse_solar_radiation
+    keys: Environment
+  Site Direct Solar Radiation Rate per Area:
+    variable_names: direct_solar_radiation
+    keys: Environment
+
+  # ---------------------------------- ZONES ---------------------------------- #
+  Zone Air Temperature:
+    variable_names:
+      - living_air_temperature
+      - kitchen_air_temperature
+      - bed1_air_temperature
+      - bed2_air_temperature
+      - bed3_air_temperature
+      - bath_air_temperature
+      - bath2_air_temperature
+      - bath3_air_temperature
+    keys:
+      - FirstFloor:LivingRoom
+      - FirstFloor:Kitchen
+      - SecondFloor:Bedroom01
+      - SecondFloor:Bedroom02
+      - SecondFloor:Bedroom03
+      - SecondFloor:Bath
+      - SecondFloor:BathXBed02
+      - SecondFloor:BathXBed03
+  Zone Operative Temperature:
+    variable_names:
+      - living_operative_temperature
+      - kitchen_operative_temperature
+      - bed1_operative_temperature
+      - bed2_operative_temperature
+      - bed3_operative_temperature
+    keys:
+      - FirstFloor:LivingRoom
+      - FirstFloor:Kitchen
+      - SecondFloor:Bedroom01
+      - SecondFloor:Bedroom02
+      - SecondFloor:Bedroom03
+  Zone Air Relative Humidity:
+    variable_names:
+      - living_air_humidity
+      - kitchen_air_humidity
+      - bed1_air_humidity
+      - bed2_air_humidity
+      - bed3_air_humidity
+    keys:
+      - FirstFloor:LivingRoom
+      - FirstFloor:Kitchen
+      - SecondFloor:Bedroom01
+      - SecondFloor:Bedroom02
+      - SecondFloor:Bedroom03
+  Zone People Occupant Count:
+    variable_names:
+      - living_occupancy
+      - kitchen_occupancy
+      - bed1_occupancy
+      - bed2_occupancy
+      - bed3_occupancy
+    keys:
+      - FirstFloor:LivingRoom
+      - FirstFloor:Kitchen
+      - SecondFloor:Bedroom01
+      - SecondFloor:Bedroom02
+      - SecondFloor:Bedroom03
+
+  # ---------------------- FLOOR HEATING CIRCUITS (5) -------------------------- #
+  # Floor surface temperature (room side) and slab temperature at the pipe plane,
+  # on the main floor surface of each circuit
+  Surface Inside Face Temperature:
+    variable_names:
+      - living_floor_temperature
+      - kitchen_floor_temperature
+      - bed1_floor_temperature
+      - bed2_floor_temperature
+      - bed3_floor_temperature
+    keys:
+      - FirstFloor:LivingRoom_GroundFloor_0_0_0
+      - FirstFloor:Kitchen_GroundFloor_0_0_1
+      - SecondFloor:Bedroom01_Floor_0_0_0
+      - SecondFloor:Bedroom02_Floor_0_0_1
+      - SecondFloor:Bedroom03_Floor_0_0_0
+  Surface Internal Source Location Temperature:
+    variable_names:
+      - living_slab_temperature
+      - kitchen_slab_temperature
+      - bed1_slab_temperature
+      - bed2_slab_temperature
+      - bed3_slab_temperature
+    keys:
+      - FirstFloor:LivingRoom_GroundFloor_0_0_0
+      - FirstFloor:Kitchen_GroundFloor_0_0_1
+      - SecondFloor:Bedroom01_Floor_0_0_0
+      - SecondFloor:Bedroom02_Floor_0_0_1
+      - SecondFloor:Bedroom03_Floor_0_0_0
+  Zone Radiant HVAC Mass Flow Rate:
+    variable_names:
+      - living_circuit_flow_rate
+      - kitchen_circuit_flow_rate
+      - bed1_circuit_flow_rate
+      - bed2_circuit_flow_rate
+      - bed3_circuit_flow_rate
+    keys:
+      - FirstFloor:LivingRoom Radiant Circuit
+      - FirstFloor:Kitchen Radiant Circuit
+      - SecondFloor:Bedroom01 Radiant Circuit
+      - SecondFloor:Bedroom02 Radiant Circuit
+      - SecondFloor:Bedroom03 Radiant Circuit
+  Zone Radiant HVAC Outlet Temperature:
+    variable_names:
+      - living_circuit_return_temperature
+      - kitchen_circuit_return_temperature
+      - bed1_circuit_return_temperature
+      - bed2_circuit_return_temperature
+      - bed3_circuit_return_temperature
+    keys:
+      - FirstFloor:LivingRoom Radiant Circuit
+      - FirstFloor:Kitchen Radiant Circuit
+      - SecondFloor:Bedroom01 Radiant Circuit
+      - SecondFloor:Bedroom02 Radiant Circuit
+      - SecondFloor:Bedroom03 Radiant Circuit
+  Zone Radiant HVAC Heating Rate:
+    variable_names:
+      - living_circuit_heating_rate
+      - kitchen_circuit_heating_rate
+      - bed1_circuit_heating_rate
+      - bed2_circuit_heating_rate
+      - bed3_circuit_heating_rate
+    keys:
+      - FirstFloor:LivingRoom Radiant Circuit
+      - FirstFloor:Kitchen Radiant Circuit
+      - SecondFloor:Bedroom01 Radiant Circuit
+      - SecondFloor:Bedroom02 Radiant Circuit
+      - SecondFloor:Bedroom03 Radiant Circuit
+
+  # -------------------------------- HEAT PUMP -------------------------------- #
+  Heat Pump Load Side Outlet Temperature:
+    variable_names: heat_pump_supply_temperature
+    keys: Heat Pump
+  Heat Pump Load Side Inlet Temperature:
+    variable_names: heat_pump_return_temperature
+    keys: Heat Pump
+  Heat Pump Load Side Mass Flow Rate:
+    variable_names: heat_pump_flow_rate
+    keys: Heat Pump
+  Heat Pump Load Side Heat Transfer Rate:
+    variable_names: heat_pump_heating_rate
+    keys: Heat Pump
+  Heat Pump Electricity Rate:
+    variable_names: heat_pump_electricity_rate
+    keys: Heat Pump
+  Heat Pump Part Load Ratio:
+    variable_names: heat_pump_part_load_ratio
+    keys: Heat Pump
+  Pump Electricity Rate:
+    variable_names: circulation_pump_electricity_rate
+    keys: HW Loop Supply Pump
+
+  # ---------------------------------- ENERGY ---------------------------------- #
+  # Heat pump + circulation pump electric power [W]
+  Facility Total HVAC Electricity Demand Rate:
+    variable_names: hvac_electricity_demand_rate
+    keys: Whole Building
+
+# ------------------------------- OUTPUT:METERS ------------------------------ #
+meters: {}
+
+# ---------------------------------------------------------------------------- #
+#                               ACTION VARIABLES                               #
+# ---------------------------------------------------------------------------- #
+
+# --------------------------- ACTUATORS TO CONTROL --------------------------- #
+# Valves: 0 = closed, 1 = open (full design flow through the circuit).
+# Supply water temperature setpoint of the heat pump [C].
+actuators:
+  Living Valve:
+    variable_name: living_valve
+    element_type: Schedule:Compact
+    value_type: Schedule Value
+  Kitchen Valve:
+    variable_name: kitchen_valve
+    element_type: Schedule:Compact
+    value_type: Schedule Value
+  Bed1 Valve:
+    variable_name: bed1_valve
+    element_type: Schedule:Compact
+    value_type: Schedule Value
+  Bed2 Valve:
+    variable_name: bed2_valve
+    element_type: Schedule:Compact
+    value_type: Schedule Value
+  Bed3 Valve:
+    variable_name: bed3_valve
+    element_type: Schedule:Compact
+    value_type: Schedule Value
+  Supply Water Temperature Setpoint:
+    variable_name: supply_water_setpoint
+    element_type: Schedule:Compact
+    value_type: Schedule Value
+
+# ---------------------------------------------------------------------------- #
+#                   DYNAMIC CONTEXT CONFIGURABLE IN REAL-TIME                  #
+# ---------------------------------------------------------------------------- #
+context: {}
+
+# ---------------------------------------------------------------------------- #
+#                                 ACTIONS SPACE                                #
+# ---------------------------------------------------------------------------- #
+# [living_valve, kitchen_valve, bed1_valve, bed2_valve, bed3_valve, supply_water_setpoint]
+action_space: gym.spaces.Box(low=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 25.0], dtype=np.float32), high=np.array([1.0, 1.0, 1.0, 1.0, 1.0, 45.0], dtype=np.float32), shape=(6,), dtype=np.float32)
+
+# Discrete version: 5 valves (0/1) and supply setpoint index i -> 25 + i C (1 C steps)
+action_space_discrete: gym.spaces.MultiDiscrete(nvec=np.array([2, 2, 2, 2, 2, 21]))
+
+only_discrete: true
+
+# ---------------------------------------------------------------------------- #
+#                                REWARD FUNCTION                               #
+# ---------------------------------------------------------------------------- #
+# R = - W * lambda_E * P_hvac[W] - (1 - W) * lambda_T * sum(comfort violations [C])
+# lambda_E = 1e-3 -> 1 kW of electric power weighs like 1 C of violation in one zone.
+reward: sinergym.utils.rewards:LinearReward
+
+reward_kwargs:
+  temperature_variables:
+    - living_air_temperature
+    - kitchen_air_temperature
+    - bed1_air_temperature
+    - bed2_air_temperature
+    - bed3_air_temperature
+  energy_variables:
+    - hvac_electricity_demand_rate
+  range_comfort_winter:
+    - 19.0
+    - 21.0
+  range_comfort_summer:
+    - 19.0
+    - 21.0
+  summer_start:
+    - 6
+    - 1
+  summer_final:
+    - 9
+    - 30
+  energy_weight: 0.5
+  lambda_energy: 0.001
+  lambda_temperature: 1.0

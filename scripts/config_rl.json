@@ -1,0 +1,31 @@
+{
+  "name": "ppo",
+  "algorithm": "PPO",
+  "policy": "MlpPolicy",
+  "algorithm_kwargs": {
+    "learning_rate": 0.0003,
+    "n_steps": 2048,
+    "batch_size": 64,
+    "n_epochs": 10,
+    "gamma": 0.99,
+    "ent_coef": 0.0,
+    "policy_kwargs": {
+      "net_arch": [64, 64],
+      "activation_fn": "Tanh"
+    }
+  },
+  "action_space": "auto",
+  "environment": {
+    "train_id": "Eplus-hp_hf_heating_residential-stockholm-discrete-v1",
+    "eval_id": "Eplus-hp_hf_heating_residential-stockholm-discrete-v1",
+    "runperiod": null
+  },
+  "training": {
+    "episodes": 30,
+    "eval_every": 5,
+    "seed": 0,
+    "device": "cpu",
+    "normalize_observation": true,
+    "normalize_reward": true
+  }
+}

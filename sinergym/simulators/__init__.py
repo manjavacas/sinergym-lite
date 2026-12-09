@@ -1,3 +1,5 @@
-"""Communication interface with simulators."""
+"""Interface with the EnergyPlus simulator."""
 
-from .eplus import VALID_CALLBACK_NAMES, EnergyPlus
+from .eplus import EnergyPlus
+
+__all__ = ['EnergyPlus']

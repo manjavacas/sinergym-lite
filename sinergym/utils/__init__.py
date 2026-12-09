@@ -1,1 +1,1 @@
-"""Common utilities, rewards, wrappers and logging."""
+"""Rewards, wrappers, controllers, evaluation helpers and logging."""

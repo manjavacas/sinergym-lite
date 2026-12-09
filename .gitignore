@@ -1,4 +1,4 @@
-# Environment and EnergyPlus (recreated with ./setup_env.sh)
+# Environment and EnergyPlus (created by ./setup_env.sh)
 .venv/
 .energyplus/
 
@@ -9,8 +9,9 @@ __pycache__/
 build/
 dist/
 
-# Sinergym simulation outputs
-Eplus-*-res*/
+# Tools
+.pytest_cache/
+.ruff_cache/
 
-# Misc
-.lock
+# Simulation outputs, results and figures
+out/

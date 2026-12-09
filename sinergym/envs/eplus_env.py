@@ -1,36 +1,37 @@
-"""
-Gymnasium environment for simulation with EnergyPlus.
-"""
+"""Gymnasium environment backed by an EnergyPlus simulation."""
 
 from queue import Empty, Full, Queue
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Type, Union
 
 import gymnasium as gym
 import numpy as np
-import yaml
 
 from sinergym.config import ModelJSON
 from sinergym.simulators import EnergyPlus
 from sinergym.utils.constants import LOG_ENV_LEVEL
-from sinergym.utils.logger import SimpleLogger, TerminalLogger
-from sinergym.utils.rewards import *
+from sinergym.utils.logger import TerminalLogger
+from sinergym.utils.rewards import BaseReward, LinearReward
+
+# (sigma, mu, tau) or (sigma, mu, tau, (min, max)); sigma, mu and tau can also be
+# (low, high) ranges, sampled uniformly at every reset.
+WeatherVariability = Dict[str, Tuple[Any, ...]]
 
 
 class EplusEnv(gym.Env):
+    """Gymnasium environment where each episode is one EnergyPlus run.
 
-    metadata = {'render_modes': ['human']}
+    ``reset`` prepares the episode folder (building model and weather file) and starts
+    EnergyPlus in a background thread; ``step`` sends one action and waits for the
+    observation of the next control step.
 
-    # ---------------------------------------------------------------------------- #
-    #                          Environment Terminal Logger                         #
-    # ---------------------------------------------------------------------------- #
+    Observations are ``float32`` arrays ordered as ``observation_variables`` (time
+    variables, then output variables, then meters). Actions are ordered as
+    ``action_variables``.
+    """
+
+    metadata = {'render_modes': []}
 
     logger = TerminalLogger().getLogger(name='ENVIRONMENT', level=LOG_ENV_LEVEL)
-
-    simple_printer = SimpleLogger().getLogger()
-
-    # ---------------------------------------------------------------------------- #
-    #                            ENVIRONMENT CONSTRUCTOR                           #
-    # ---------------------------------------------------------------------------- #
 
     def __init__(
         self,
@@ -45,98 +46,56 @@ class EplusEnv(gym.Env):
         actuators: Dict[str, Tuple[str, str, str]] = {},
         context: Dict[str, Tuple[str, str, str]] = {},
         initial_context: Optional[List[float]] = None,
-        weather_variability: Optional[
-            Dict[
-                str,
-                Union[
-                    Tuple[
-                        Union[float, Tuple[float, float]],
-                        Union[float, Tuple[float, float]],
-                        Union[float, Tuple[float, float]],
-                    ],
-                    Tuple[
-                        Union[float, Tuple[float, float]],
-                        Union[float, Tuple[float, float]],
-                        Union[float, Tuple[float, float]],
-                        Tuple[float, float],
-                    ],
-                ],
-            ]
-        ] = None,
-        reward: Any = LinearReward,
+        weather_variability: Optional[WeatherVariability] = None,
+        reward: Type[BaseReward] = LinearReward,
         reward_kwargs: Dict[str, Any] = {},
         max_ep_store: int = 10,
         env_name: str = 'eplus-env-v1',
         building_config: Optional[Dict[str, Any]] = None,
         seed: Optional[int] = None,
     ):
-        """Environment with EnergyPlus simulator.
-
-        Args:
-            building_file (str): Name of the JSON file with the building definition.
-            weather_files (Union[str,List[str]]): Name of the EPW file for weather conditions.
-                Can also be a list of weather files to sample randomly for each episode.
-            action_space (gym.spaces.Box, optional): Gym Action Space definition. Defaults to empty (no control).
-            time_variables (List[str]): EnergyPlus time variables to observe. Names must match E+ Data Transfer API method names. Defaults to empty list.
-            variables (Dict[str, Tuple[str, str]]): Specification for EnergyPlus Output:Variable. Key is custom name; value is tuple(original variable name, output key). Defaults to empty dict.
-            meters (Dict[str, str]): Specification for EnergyPlus Output:Meter. Key is custom; value is original meter name. Defaults to empty dict.
-            actuators (Dict[str, Tuple[str, str, str]]): Specification for EnergyPlus Input Actuators. Key is custom; value is tuple(actuator type, value type, original name). Defaults to empty dict.
-            context (Dict[str, Tuple[str, str, str]]): Specification for EnergyPlus Context. Key is custom; value is tuple(actuator type, value type, original name). Used for real-time building configuration. Defaults to empty dict.
-            initial_context (Optional[List[float]]): Initial context values to set in the building model. Defaults to None.
-            weather_variability (Optional[Dict[str, Tuple[
-                Union[float, Tuple[float, float]],
-                Union[float, Tuple[float, float]],
-                Union[float, Tuple[float, float]],
-                Optional[Tuple[float, float]]
-            ]]]):
-                Variation for weather data for Ornstein-Uhlenbeck process.
-
-                :param sigma: Standard deviation or range to sample from.
-                :type sigma: float or Tuple[float, float]
-                :param mu: Mean value or range to sample from.
-                :type mu: float or Tuple[float, float]
-                :param tau: Time constant or range to sample from.
-                :type tau: float or Tuple[float, float]
-                :param var_range: (optional) Tuple (min_val, max_val) for clipping the variable.
-                :type var_range: Tuple[float, float], optional
-                :default: None
-            reward (Any, optional): Reward function instance. Defaults to LinearReward.
-            reward_kwargs (Dict[str, Any], optional): Parameters to pass to the reward function. Defaults to empty dict.
-            max_ep_store (int, optional): Number of last episode folders to store. Defaults to 10.
-            env_name (str, optional): Env name for working directory generation. Defaults to 'eplus-env-v1'.
-            building_config (Optional[Dict[str, Any]], optional): Extra configuration for building. Defaults to None.
-            seed (Optional[int], optional): Seed for random number generator. Defaults to None.
         """
+        Args:
+            building_file (str): epJSON file name in ``sinergym/data/buildings`` (or a path).
+            weather_files (Union[str, List[str]]): EPW file name(s) in
+                ``sinergym/data/weather``. With a list, one file is sampled per episode.
+            action_space (gym.spaces.Box): Action space; one dimension per actuator.
+                Defaults to an empty space (no control).
+            time_variables (List[str]): EnergyPlus ``api.exchange`` time methods to observe
+                (e.g. ``'month'``, ``'hour'``). Defaults to [].
+            variables (Dict[str, Tuple[str, str]]): Output variables to observe:
+                ``{name: (EnergyPlus variable, key)}``. Defaults to {}.
+            meters (Dict[str, str]): Meters to observe: ``{name: EnergyPlus meter}``.
+                Defaults to {}.
+            actuators (Dict[str, Tuple[str, str, str]]): Actuators controlled by the agent:
+                ``{name: (component type, control type, actuator key)}``. Defaults to {}.
+            context (Dict[str, Tuple[str, str, str]]): Actuators not controlled by the agent
+                that can be changed during the episode with :meth:`update_context`, with
+                the same format as ``actuators``. Defaults to {}.
+            initial_context (Optional[List[float]]): Context values applied at every reset.
+                Defaults to None.
+            weather_variability (Optional[WeatherVariability]): Ornstein-Uhlenbeck noise
+                added to EPW columns at every reset: ``{column: (sigma, mu, tau)}`` or
+                ``{column: (sigma, mu, tau, (min, max))}``. Defaults to None.
+            reward (Type[BaseReward]): Reward class. Defaults to LinearReward.
+            reward_kwargs (Dict[str, Any]): Arguments of the reward class. Defaults to {}.
+            max_ep_store (int): Number of most recent episode folders kept on disk.
+                Defaults to 10.
+            env_name (str): Name of the environment and of its output folder.
+                Defaults to ``'eplus-env-v1'``.
+            building_config (Optional[Dict[str, Any]]): Changes applied to the building
+                model, e.g. ``{'runperiod': [d, m, y, d, m, y], 'timesteps_per_hour': 2}``.
+                Defaults to None.
+            seed (Optional[int]): Seed of the random generator (weather selection and
+                noise). If set, the seed given to ``reset`` is ignored. Defaults to None.
+        """
+        self.logger.info(f'Creating environment {env_name}.')
 
-        self.simple_printer.info(
-            '#==============================================================================================#'
-        )
-        self.logger.info('Creating Gymnasium environment.')
-        self.logger.info(f'Name: {env_name}')
-        self.simple_printer.info(
-            '#==============================================================================================#'
-        )
-
-        # ---------------------------------------------------------------------------- #
-        #                                     seed                                     #
-        # ---------------------------------------------------------------------------- #
-        # Set the entropy, if seed is None, a random seed will be chosen
         self.seed = seed
-        # Use modern numpy Generator API instead of global state
-        # If seed is None, Generator will use a random seed from OS
         self.np_random = np.random.Generator(np.random.PCG64(self.seed))
 
-        # ---------------------------------------------------------------------------- #
-        #                                     Paths                                    #
-        # ---------------------------------------------------------------------------- #
-        # building file
         self.building_file = building_file
-        # EPW file(s) (str or List of EPW's)
         self.weather_files = weather_files
-
-        # ---------------------------------------------------------------------------- #
-        #                  Variables, meters and actuators definition                  #
-        # ---------------------------------------------------------------------------- #
 
         self.time_variables = time_variables
         self.variables = variables
@@ -144,22 +103,15 @@ class EplusEnv(gym.Env):
         self.actuators = actuators
         self.context = context
 
-        # ---------------------------------------------------------------------------- #
-        #                    Define observation and action variables                   #
-        # ---------------------------------------------------------------------------- #
-
         self.observation_variables = (
             self.time_variables + list(self.variables.keys()) + list(self.meters.keys())
         )
         self.action_variables = list(self.actuators.keys())
         self.context_variables = list(self.context.keys())
 
-        # ---------------------------------------------------------------------------- #
-        #                               Building modeling                              #
-        # ---------------------------------------------------------------------------- #
+        # Building model and episode folders
         self.max_ep_store = max_ep_store
         self.building_config = building_config
-
         self.model = ModelJSON(
             env_name=env_name,
             json_file=self.building_file,
@@ -171,28 +123,21 @@ class EplusEnv(gym.Env):
             np_random=self.np_random,
         )
 
-        # ---------------------------------------------------------------------------- #
-        #                             Gymnasium attributes                             #
-        # ---------------------------------------------------------------------------- #
         self.name = env_name
         self.episode = 0
         self.timestep = 0
-        # Queues for E+ Python API communication
+
+        # Queues shared with the simulator thread (one item at a time)
         self.obs_queue = Queue(maxsize=1)
         self.info_queue = Queue(maxsize=1)
         self.act_queue = Queue(maxsize=1)
         self.context_queue = Queue(maxsize=1)
-        # last obs, action and info
+
         self.last_obs: Dict[str, float] = {}
         self.last_info: Dict[str, Any] = {}
         self.last_action: np.ndarray = np.array([], dtype=np.float32)
         self.last_context: np.ndarray = np.array([], dtype=np.float32)
 
-        # ---------------------------------------------------------------------------- #
-        #                                   Simulator                                  #
-        # ---------------------------------------------------------------------------- #
-
-        # EnergyPlus simulator
         self.energyplus_simulator = EnergyPlus(
             name=env_name,
             obs_queue=self.obs_queue,
@@ -206,239 +151,153 @@ class EplusEnv(gym.Env):
             context=self.context,
         )
 
-        # ---------------------------------------------------------------------------- #
-        #                          reset default options                               #
-        # ---------------------------------------------------------------------------- #
-        self.default_options = {}
-        # Weather Variability
+        # Options used by reset when no options are given
+        self.default_options: Dict[str, Any] = {}
         if weather_variability:
             self.default_options['weather_variability'] = weather_variability
         if initial_context:
             self.default_options['initial_context'] = initial_context
-        # ... more reset option implementations here
 
-        # ---------------------------------------------------------------------------- #
-        #                               Observation Space                              #
-        # ---------------------------------------------------------------------------- #
         self._observation_space = gym.spaces.Box(
             low=-5e7,
             high=5e7,
-            shape=(len(time_variables) + len(variables) + len(meters),),
+            shape=(len(self.observation_variables),),
             dtype=np.float32,
         )
-
-        # ---------------------------------------------------------------------------- #
-        #                                 Action Space                                 #
-        # ---------------------------------------------------------------------------- #
         self._action_space = action_space
 
-        # ---------------------------------------------------------------------------- #
-        #                                    Reward                                    #
-        # ---------------------------------------------------------------------------- #
         self.reward_kwargs = reward_kwargs
         self.reward_fn = reward(**reward_kwargs)
 
-        # ---------------------------------------------------------------------------- #
-        #                        Environment definition checker                        #
-        # ---------------------------------------------------------------------------- #
-        self.logger.debug('Passing the environment checker...')
         self._check_eplus_env()
+        self.logger.info('Environment created.')
 
-        # ---------------------------------------------------------------------------- #
-        #                 Save environment configuration as a YAML file                #
-        # ---------------------------------------------------------------------------- #
-        self.save_config()
+    # ---------------------------------- Episode ---------------------------------- #
 
-        self.logger.info('Environment created successfully.')
-
-    # ---------------------------------------------------------------------------- #
-    #                                     RESET                                    #
-    # ---------------------------------------------------------------------------- #
     def reset(
         self, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
-        """Reset the environment.
+        """Stop the running episode (if any) and start a new one.
 
         Args:
-            seed (Optional[int]): The seed that is used to initialize the environment's episode (np_random). If global seed was configured in environment, reset seed will not be applied. Defaults to None.
-            options (Optional[Dict[str, Any]]):Additional information to specify how the environment is reset. Defaults to None.
+            seed (Optional[int]): Seed for this episode. Ignored when the environment
+                was created with a seed. Defaults to None.
+            options (Optional[Dict[str, Any]]): ``weather_variability`` and/or
+                ``initial_context`` for this episode. Defaults to the constructor values.
 
         Returns:
-            Tuple[np.ndarray,Dict[str,Any]]: Current observation and info context with additional information.
-        """
+            Tuple[np.ndarray, Dict[str, Any]]: First observation and info dict.
 
-        # If global seed was configured, reset seed will not be applied.
-        # Otherwise, create a new generator for this episode with the provided seed
-        if not self.seed:
-            if seed is not None:
-                self.np_random = np.random.Generator(np.random.PCG64(seed))
-            else:
-                # If no seed provided, create a new generator with random seed
-                self.np_random = np.random.Generator(np.random.PCG64())
-            # Update the model's generator reference
+        Raises:
+            RuntimeError: If EnergyPlus stops or does not answer before the first
+                observation.
+        """
+        if self.seed is None:
+            self.np_random = np.random.Generator(np.random.PCG64(seed))
             self.model.np_random = self.np_random
 
-        # Apply options if exists, else default options
         reset_options = options if options else self.default_options
 
         self.episode += 1
         self.timestep = 0
 
-        # Stop old thread of old episode if exists
         self.energyplus_simulator.stop()
 
-        self.last_obs = dict(
-            zip(self.observation_variables, self.observation_space.sample())
-        )
+        self.last_obs = dict(zip(self.observation_variables, self.observation_space.sample()))
         self.last_info = {'timestep': self.timestep}
 
-        # ------------------------ Preparation for new episode ----------------------- #
-        self.simple_printer.info(
-            '#----------------------------------------------------------------------------------------------#'
-        )
-        self.logger.info('Starting a new episode.')
-        self.logger.info(f'Episode {self.episode}: {self.name}')
-        self.simple_printer.info(
-            '#----------------------------------------------------------------------------------------------#'
-        )
-        # Get new episode working dir
+        self.logger.info(f'Starting episode {self.episode}: {self.name}')
+
+        # Episode folder with the building model and (possibly noisy) weather file
         self.episode_dir = self.model.set_episode_working_dir()
-        # get weather path
         self.model.update_weather_path()
-        # Readapt building to epw
         self.model.adapt_building_to_epw()
-        # Getting building, weather and Energyplus output directory
-        eplus_working_building_path = self.model.save_building_model()
-        eplus_working_weather_path = self.model.apply_weather_variability(
+        building_path = self.model.save_building_model()
+        weather_path = self.model.apply_weather_variability(
             weather_variability=reset_options.get('weather_variability')
         )
-        eplus_working_out_path = self.episode_dir + '/' + 'output'
-        self.logger.info(f'Saving episode output path in {eplus_working_out_path}.')
-        self.logger.debug(f'Path: {eplus_working_out_path}')
+        output_path = self.episode_dir + '/output'
+        self.logger.debug(f'EnergyPlus output path: {output_path}')
 
-        # Set initial context if exists
         if reset_options.get('initial_context'):
             self.update_context(reset_options['initial_context'])
 
         self.energyplus_simulator.start(
-            building_path=eplus_working_building_path,
-            weather_path=eplus_working_weather_path,
-            output_path=eplus_working_out_path,
+            building_path=building_path,
+            weather_path=weather_path,
+            output_path=output_path,
             episode=self.episode,
         )
 
-        # wait for E+ warmup to complete
         if not self.energyplus_simulator.warmup_complete:
-            self.logger.debug('Waiting for finishing WARMUP process.')
-            self.energyplus_simulator.warmup_queue.get()
-            self.logger.debug('WARMUP process finished.')
-
-        # Wait to receive simulation first observation and info
-        try:
-            obs = self.obs_queue.get(timeout=10)
-        except Empty:  # pragma: no cover
-            self.logger.warning(
-                'Reset: Observation queue empty, returning a random observation (not real). Probably EnergyPlus initialization is failing.'
-            )
-            obs = self.last_obs
-
-        try:
-            info = self.info_queue.get(timeout=10)
-        except Empty:  # pragma: no cover
-            info = self.last_info
-            self.logger.warning(
-                'Reset: info queue empty, returning an empty info dictionary (not real). Probably EnergyPlus initialization is failing.'
-            )
+            self._wait_simulator(self.energyplus_simulator.warmup_queue)
+        obs = self._wait_simulator(self.obs_queue)
+        info = self._wait_simulator(self.info_queue)
 
         info.update({'timestep': self.timestep})
         self.last_obs = obs
         self.last_info = info
 
-        self.logger.info(f'Episode {self.episode} started.')
-
-        self.logger.debug(f'RESET observation received: {obs}')
-        self.logger.debug(f'RESET info received: {info}')
-
+        self.logger.debug(f'Reset observation: {obs}')
         return np.fromiter(obs.values(), dtype=np.float32), info
 
-    # ---------------------------------------------------------------------------- #
-    #                                     STEP                                     #
-    # ---------------------------------------------------------------------------- #
-    def step(
-        self, action: np.ndarray
-    ) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
-        """Sends action to the environment.
+    def step(self, action: np.ndarray) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
+        """Apply an action during one control step.
 
         Args:
-            action (np.ndarray): Action selected by the agent.
+            action (np.ndarray): Action contained in ``action_space``.
 
         Returns:
-            Tuple[np.ndarray, float, bool, Dict[str, Any]]: Observation for next timestep, reward obtained, Whether the episode has ended or not, Whether episode has been truncated or not, and a dictionary with extra information
-        """
+            Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]: Observation, reward,
+            terminated (always False), truncated (True when the run period is over) and
+            info. ``info`` contains the date, the action, the timestep and the reward
+            terms.
 
-        # timestep +1 and flags initialization
+        Raises:
+            ValueError: If the action is not in the action space.
+            RuntimeError: If EnergyPlus failed.
+        """
         self.timestep += 1
         terminated, truncated = False, False
 
-        # Check action is correct for environment
         if not self._action_space.contains(action):
-            self.logger.error(
-                f'Invalid action: {action} (check type is np.ndarray with np.float32 values too)'
-            )
-            raise ValueError(
-                f'Action {action} is not valid for {
-                    self._action_space} (check type is np.ndarray with np.float32 values too)'
-            )
+            msg = f'Action {action} is not valid for {self._action_space}.'
+            self.logger.error(msg)
+            raise ValueError(msg)
 
-        # check for simulation errors
         if self.energyplus_simulator.failed():
-            self.logger.critical(f'EnergyPlus failed with exit code {
-                    self.energyplus_simulator.sim_results['exit_code']}')
-            raise RuntimeError
-
-        if self.energyplus_simulator.simulation_complete:
-            self.logger.debug(
-                'Trying STEP in a simulation completed, changing TRUNCATED flag to TRUE.'
+            msg = (
+                'EnergyPlus failed with exit code '
+                f'{self.energyplus_simulator.sim_results["exit_code"]}.'
             )
-            truncated = True
-            obs = self.last_obs
-            info = self.last_info
-        else:
-            # Enqueue action (received by EnergyPlus through dedicated callback)
-            # then wait to get the next observation.
-            # Timeout is set to 2s to handle end of simulation cases, which happens asynchronously
-            # and materializes by worker thread waiting on this queue (EnergyPlus callback
-            # not consuming yet/anymore).
-            # Timeout value can be increased if E+ timestep takes longer.
+            self.logger.critical(msg)
+            raise RuntimeError(msg)
+
+        transition = False
+        if not self.energyplus_simulator.simulation_complete:
+            # The end of the simulation is asynchronous: if the queues do not answer
+            # in time, the run period is over.
             timeout = 2
             try:
                 self.act_queue.put(action, timeout=timeout)
                 self.last_action = action
-                self.last_obs = obs = self.obs_queue.get(timeout=timeout)
-                self.last_info = info = self.info_queue.get(timeout=timeout)
+                self.last_obs = self.obs_queue.get(timeout=timeout)
+                self.last_info = self.info_queue.get(timeout=timeout)
+                transition = True
             except (Full, Empty):
-                self.logger.debug(
-                    'STEP queues not receive value, simulation must be completed. changing TRUNCATED flag to TRUE'
-                )
-                truncated = True
-                # No real transition happened, roll back timestep counter
-                self.timestep -= 1
-                obs = self.last_obs
-                info = self.last_info
+                pass
+        if not transition:
+            # End of the run period: the last observation is returned again and the
+            # timestep counter is not increased
+            truncated = True
+            self.timestep -= 1
+        obs, info = self.last_obs, self.last_info
 
-        # Calculate reward
-        reward, rw_terms = self.reward_fn(obs)
+        reward, reward_terms = self.reward_fn(obs)
 
-        # Update info with
-        info.update({'action': action.tolist(), 'timestep': self.timestep})
-        info.update(rw_terms)
+        info.update({'action': np.asarray(action).tolist(), 'timestep': self.timestep})
+        info.update(reward_terms)
         self.last_info = info
-
-        # self.logger.debug(f'STEP observation: {obs}')
-        # self.logger.debug(f'STEP reward: {reward}')
-        # self.logger.debug(f'STEP terminated: {terminated}')
-        # self.logger.debug(f'STEP truncated: {truncated}')
-        # self.logger.debug(f'STEP info: {info}')
 
         return (
             np.fromiter(obs.values(), dtype=np.float32),
@@ -448,466 +307,209 @@ class EplusEnv(gym.Env):
             info,
         )
 
-    # ---------------------------------------------------------------------------- #
-    #                                RENDER (empty)                                #
-    # ---------------------------------------------------------------------------- #
-    def render(self, mode: str = 'human') -> None:
-        """Environment rendering.
-
-        Args:
-            mode (str, optional): Mode for rendering. Defaults to 'human'.
-        """
-        pass
-
-    # ---------------------------------------------------------------------------- #
-    #                                     CLOSE                                    #
-    # ---------------------------------------------------------------------------- #
     def close(self) -> None:
-        """End simulation."""
+        """Stop the running episode."""
         self.energyplus_simulator.stop()
-        self.logger.info(f'Environment closed. [{self.name}]')
+        self.logger.info(f'Environment closed: {self.name}')
 
-    # ---------------------------------------------------------------------------- #
-    #                       REAL-TIME BUILDING CONTEXT UPDATE                      #
-    # ---------------------------------------------------------------------------- #
     def update_context(
         self, context_values: Union[np.ndarray, List[float], Dict[str, float]]
     ) -> None:
-        """Update real-time building context (actuators which are not controlled by the agent).
-
-        This method supports two input formats:
-
-        - Full vector update (backwards-compatible): ``List[float]`` or ``np.ndarray`` with the same
-          length and order than ``self.context_variables``.
-        - Partial update by name: ``Dict[str, float]`` where keys are context variable names. Values
-          not provided are kept from the last applied context (``self.last_context``) or initialized
-          to zeros.
-        """
-        # Allow partial context updates by variable name
-        if isinstance(context_values, dict):
-            # base vector: last_context
-            if self.last_context.size == 0:
-                self.logger.error(
-                    'Initial context is empty, please provide a valid initial context (initial_context argument) before doing a partial context update, or use the full vector update.'
-                )
-                raise ValueError(
-                    'Initial context is empty, please provide a valid initial context (initial_context argument) before doing a partial context update, or use the full vector update.'
-                )
-            else:
-                base = self.last_context.astype(np.float32, copy=True)
-
-            # apply updates
-            for var_name, value in context_values.items():
-                if var_name not in self.context:
-                    self.logger.warning(
-                        f'Unknown context variable "{var_name}". Known variables are: {self.context_variables}'
-                    )
-                    continue
-                idx = self.context_variables.index(var_name)
-                base[idx] = float(value)
-
-            context_values = base
-
-        # Check context_values consistency with context variables
-        if len(context_values) != len(self.context):
-            self.logger.warning(
-                f'Context values must have the same length than context variables specified, and values must be in the same order. The context space is {
-                    self.context}, but values {context_values} were specified.'
-            )
-
-        try:
-            self.context_queue.put(context_values, block=False)
-            self.last_context = (
-                context_values
-                if isinstance(context_values, np.ndarray)
-                else np.asarray(context_values, dtype=np.float32)
-            )
-        except Full:
-            # Queue has maxsize=1; replace pending context deterministically (avoid "random" skips
-            # when users update context right after reset, before callbacks consume the previous one).
-            try:
-                _ = self.context_queue.get(block=False)
-            except Empty:
-                pass
-            try:
-                self.context_queue.put(context_values, block=False)
-                self.last_context = context_values
-            except Full:
-                self.logger.warning(
-                    f'Context queue is full, context update with values {context_values} will be skipped.'
-                )
-
-    # ---------------------------------------------------------------------------- #
-    #                    CUSTOM CALLBACK REGISTRATION                              #
-    # ---------------------------------------------------------------------------- #
-
-    def register_callback(
-        self,
-        callback_name: str,
-        callback_func: Callable,
-        component_program_name: Optional[str] = None,
-    ) -> None:
-        """Register a custom EnergyPlus runtime callback (delegates to the simulator).
-
-        User callbacks are stored on the underlying simulator and apply from subsequent
-        episodes onward; use :py:meth:`clear_callbacks` or restart the environment to drop
-        them. Hooks are attached to EnergyPlus when the run starts (during :py:meth:`reset`).
-
-        The full list of valid ``callback_name`` values, ``component_program_name`` rules,
-        lifecycle notes, and examples are in :ref:`Custom callbacks`.
+        """Set the value of the context actuators.
 
         Args:
-            callback_name: EnergyPlus Python API runtime callback identifier.
-            callback_func: Usually ``callback_func(state)``; UserDefined callbacks also use
-                this signature—see :ref:`Custom callbacks`.
-            component_program_name: Required only for ``callback_user_defined_component_model``
-                (must match the UserDefined program name in the IDF); otherwise ``None``.
+            context_values (Union[np.ndarray, List[float], Dict[str, float]]): One value
+                per context variable, in the order of ``context_variables``, or a dict
+                ``{name: value}`` that updates only some of them (requires a previous
+                full update or ``initial_context``).
 
         Raises:
-            ValueError: Invalid ``callback_name``, or invalid use of ``component_program_name``.
+            ValueError: If a partial update is requested before any full update.
         """
-        # Delegate to the underlying simulator
-        self.energyplus_simulator.register_simulator_callback(
-            callback_name, callback_func, component_program_name
-        )
+        if isinstance(context_values, dict):
+            if self.last_context.size == 0:
+                msg = 'A full context (or initial_context) is required before a partial update.'
+                self.logger.error(msg)
+                raise ValueError(msg)
+            base = self.last_context.astype(np.float32, copy=True)
+            for name, value in context_values.items():
+                if name not in self.context:
+                    self.logger.warning(
+                        f'Unknown context variable "{name}" (known: {self.context_variables}).'
+                    )
+                    continue
+                base[self.context_variables.index(name)] = float(value)
+            context_values = base
 
-    def clear_callbacks(self) -> None:
-        """Clear all user-registered custom callbacks (delegates to the simulator).
-
-        Internal Sinergym callbacks (observations, actions, context, warmup, progress) are
-        unchanged. See :ref:`Custom callbacks` for semantics and interaction with EnergyPlus.
-        """
-        self.energyplus_simulator.clear_simulator_callbacks()
-
-    @property
-    def callbacks(self) -> Dict[str, List[str]]:
-        """User-registered callbacks: mapping from callback point to ``__name__`` lists.
-
-        Mirrors :attr:`~sinergym.simulators.eplus.EnergyPlus.registered_callbacks`. See
-        :ref:`Custom callbacks`.
-        """
-        return self.energyplus_simulator.registered_callbacks
-
-    # ---------------------------------------------------------------------------- #
-    #                           Environment functionality                          #
-    # ---------------------------------------------------------------------------- #
-
-    def save_config(self) -> None:
-        """Save environment configuration as a YAML file."""
-        with open(f'{self.workspace_path}/env_config.pyyaml', 'w') as f:
-            yaml.dump(
-                data=self.unwrapped, stream=f, default_flow_style=False, sort_keys=False
+        if len(context_values) != len(self.context):
+            self.logger.warning(
+                f'Context values {context_values} do not match the context variables '
+                f'{self.context_variables}.'
             )
 
-    def _check_eplus_env(self) -> None:
-        """This method checks that environment definition is correct and it has not inconsistencies."""
-        # OBSERVATION
-        assert self._observation_space.shape
-        if len(self.observation_variables) != self._observation_space.shape[0]:
-            self.logger.error(f'Observation space ({
-                    self._observation_space.shape[0]} variables) has not the same length than specified variable names ({
-                    len(
-                        self.observation_variables)}).')
-            raise ValueError
+        values = np.asarray(context_values, dtype=np.float32)
+        # Replace a pending value that the simulator has not consumed yet
+        try:
+            self.context_queue.get(block=False)
+        except Empty:
+            pass
+        self.context_queue.put(values, block=False)
+        self.last_context = values
 
-        # ACTION
-        assert self._action_space.shape
-        if len(self.action_variables) != self._action_space.shape[0]:
-            self.logger.error(f'Action space defined in environment( with {
-                    self._action_space.shape[0]} variables) has not the same length than specified action variable names ({
-                    len(
-                        self.action_variables)} variables).')
-            raise ValueError
+    # ---------------------------------- Helpers ---------------------------------- #
 
-        # CONTEXT
-        if self.default_options.get('initial_context'):
-            if len(self.context_variables) != len(
-                self.default_options['initial_context']
-            ):
-                raise ValueError(
-                    f'Initial context values must have the same length than context variables specified, and values must be in the same order. The context variables are {
-                        self.context_variables}, but values {self.default_options['initial_context']} were specified.'
-                )
-
-        # WEATHER VARIABILITY
-        if 'weather_variability' in self.default_options:
-
-            def validate_params(params):
-                """Validate weather variability parameters."""
-                if not isinstance(params, tuple):
-                    raise ValueError(
-                        f'Invalid parameter for Ornstein-Uhlenbeck process: {params}. '
-                        'It must be a tuple of 3 or 4 elements.'
-                    )
-                if len(params) not in (3, 4):
-                    raise ValueError(
-                        f'Invalid parameter for Ornstein-Uhlenbeck process: {params}. '
-                        'It must have exactly 3 or 4 values.'
-                    )
-
-                # Extract elements
-                ou_params_dict = {
-                    'sigma': params[0],
-                    'mu': params[1],
-                    'tau': params[2],
-                }
-                var_range = params[3] if len(params) == 4 else None
-
-                # Validate sigma, mu, tau
-                for ou_name, value in ou_params_dict.items():
-                    if not isinstance(value, (int, float, tuple, list)):
-                        raise ValueError(
-                            f'Invalid {ou_name} for Ornstein-Uhlenbeck process: {value}. '
-                            'It must be a number or a tuple/list of two numbers (range).'
-                        )
-                    if isinstance(value, (tuple, list)) and len(value) != 2:
-                        raise ValueError(
-                            f'Invalid {ou_name} tuple for Ornstein-Uhlenbeck process: {value}. '
-                            'It must have exactly two values (range).'
-                        )
-
-                # Validate var_range if provided
-                if var_range:
-                    if not (
-                        isinstance(var_range, (tuple, list)) and len(var_range) == 2
-                    ):
-                        raise ValueError(
-                            f'Invalid var_range for Ornstein-Uhlenbeck process: {var_range}. '
-                            'It must be a tuple/list of two numbers (min_val, max_val).'
-                        )
-                    if not all(isinstance(v, (int, float)) for v in var_range):
-                        raise ValueError(
-                            f'Invalid values in var_range: {var_range}. Both must be numbers.'
-                        )
-
-            try:
-                # Validate each weather variability parameter
-                for _, params in self.default_options['weather_variability'].items():
-                    validate_params(params)
-            except ValueError as err:
-                self.logger.critical(str(err))
-                raise err
-
-    # ---------------------------------------------------------------------------- #
-    #                                  Properties                                  #
-    # ---------------------------------------------------------------------------- #
-
-    def set_seed(self, seed: Optional[int]) -> None:
-        """Set seed for random number generator.
+    def _wait_simulator(self, queue: Queue, timeout: float = 600.0) -> Any:
+        """Get an item from a simulator queue.
 
         Args:
-            seed (Optional[int]): Seed for random number generator.
+            queue (Queue): Warmup, observation or info queue.
+            timeout (float): Maximum waiting time [s]. Defaults to 600.
+
+        Returns:
+            Any: Item from the queue.
+
+        Raises:
+            RuntimeError: If some EnergyPlus names are invalid, if EnergyPlus stops, or if
+                it does not answer within ``timeout`` seconds.
         """
-        self.seed = seed
-        self.np_random = np.random.Generator(np.random.PCG64(self.seed))
-        # Update the model's generator reference
-        self.model.np_random = self.np_random
+        waited = 0.0
+        while True:
+            try:
+                return queue.get(timeout=1)
+            except Empty:
+                waited += 1
+                simulator = self.energyplus_simulator
+                if simulator.handler_errors:
+                    msg = (
+                        'Invalid EnergyPlus names in the environment configuration: '
+                        f'{simulator.handler_errors}. Check the available names in '
+                        f'{self.workspace_path}/data_available.txt'
+                    )
+                elif not simulator.thread_alive:
+                    msg = (
+                        'EnergyPlus stopped before the episode started (exit code '
+                        f'{simulator.sim_results.get("exit_code")}). See '
+                        f'{self.episode_dir}/output/eplusout.err'
+                    )
+                elif waited >= timeout:
+                    msg = f'EnergyPlus did not answer in {timeout} seconds.'
+                else:
+                    continue
+                self.logger.critical(msg)
+                raise RuntimeError(msg)
 
-    # ---------------------------------- Spaces ---------------------------------- #
+    def _check_eplus_env(self) -> None:
+        """Check that spaces, variable names and default options are consistent.
 
-    @property  # pragma: no cover
-    def action_space(self) -> gym.spaces.Space[Any] | gym.spaces.Space[Any]:
-        return getattr(self, '_action_space')
+        Raises:
+            ValueError: If a check fails.
+        """
+        n_obs = self._observation_space.shape[0]  # type: ignore
+        if len(self.observation_variables) != n_obs:
+            raise ValueError(
+                f'Observation space has {n_obs} dimensions but '
+                f'{len(self.observation_variables)} observation variables are defined.'
+            )
 
-    @action_space.setter  # pragma: no cover
+        n_act = self._action_space.shape[0]  # type: ignore
+        if len(self.action_variables) != n_act:
+            raise ValueError(
+                f'Action space has {n_act} dimensions but '
+                f'{len(self.action_variables)} actuators are defined.'
+            )
+
+        initial_context = self.default_options.get('initial_context')
+        if initial_context and len(initial_context) != len(self.context_variables):
+            raise ValueError(
+                f'initial_context {initial_context} does not match the context variables '
+                f'{self.context_variables}.'
+            )
+
+        for column, params in self.default_options.get('weather_variability', {}).items():
+            if not isinstance(params, tuple) or len(params) not in (3, 4):
+                raise ValueError(
+                    f'Weather variability of "{column}" must be (sigma, mu, tau) or '
+                    f'(sigma, mu, tau, (min, max)); got {params}.'
+                )
+            for value in params[:3]:
+                if not isinstance(value, (int, float)) and not (
+                    isinstance(value, (tuple, list)) and len(value) == 2
+                ):
+                    raise ValueError(
+                        f'Weather variability of "{column}": {value} must be a number or '
+                        'a (low, high) range.'
+                    )
+            if len(params) == 4 and not (
+                isinstance(params[3], (tuple, list)) and len(params[3]) == 2
+            ):
+                raise ValueError(
+                    f'Weather variability of "{column}": range {params[3]} must be (min, max).'
+                )
+
+    # -------------------------------- Properties -------------------------------- #
+
+    @property
+    def action_space(self) -> gym.spaces.Space[Any]:
+        return self._action_space
+
+    @action_space.setter
     def action_space(self, space: gym.spaces.Space[Any]):
         self._action_space = space
 
-    @property  # pragma: no cover
-    def observation_space(self) -> gym.spaces.Space[Any] | gym.spaces.Space[Any]:
-        return getattr(self, '_observation_space')
+    @property
+    def observation_space(self) -> gym.spaces.Space[Any]:
+        return self._observation_space
 
-    @observation_space.setter  # pragma: no cover
+    @observation_space.setter
     def observation_space(self, space: gym.spaces.Space[Any]):
         self._observation_space = space
 
-    @property  # pragma: no cover
-    def is_discrete(self) -> bool:
-        if isinstance(self.action_space, gym.spaces.Box):
-            return False
-        elif (
-            isinstance(self.action_space, gym.spaces.Discrete)
-            or isinstance(self.action_space, gym.spaces.MultiDiscrete)
-            or isinstance(self.action_space, gym.spaces.MultiBinary)
-        ):
-            return True
-        else:
-            self.logger.warning('Action space is not continuous or discrete?')
-            return False
-
-    # -------------------------------- Environment ------------------------------- #
-    def get_obs_dict(self, obs: np.ndarray) -> Dict[str, float]:
-        """Get the observation as a dictionary.
-
-        Args:
-            obs (np.ndarray): Observation array.
-
-        Returns:
-            Dict[str, float]: Dictionary mapping observation variable names to their values.
-        """
-        obs_vars = self.get_wrapper_attr('observation_variables')
-
-        assert len(obs) == len(
-            obs_vars
-        ), "Observation array length does not match observation variables length"
-
-        return dict(zip(obs_vars, obs))
-
-    # --------------------------------- Simulator -------------------------------- #
-
-    @property  # pragma: no cover
-    def var_handlers(self) -> Optional[Dict[str, int]]:
-        return self.energyplus_simulator.var_handlers
-
-    @property  # pragma: no cover
-    def meter_handlers(self) -> Optional[Dict[str, int]]:
-        return self.energyplus_simulator.meter_handlers
-
-    @property  # pragma: no cover
-    def actuator_handlers(self) -> Optional[Dict[str, int]]:
-        return self.energyplus_simulator.actuator_handlers
-
-    @property  # pragma: no cover
-    def context_handlers(self) -> Optional[Dict[str, int]]:
-        return self.energyplus_simulator.context_handlers
-
-    @property  # pragma: no cover
-    def available_handlers(self) -> Optional[str]:
-        return self.energyplus_simulator.available_data
-
-    @property  # pragma: no cover
+    @property
     def is_running(self) -> bool:
+        """True while an EnergyPlus episode is running."""
         return self.energyplus_simulator.is_running
 
-    # ------------------------------ Building model ------------------------------ #
-    @property  # pragma: no cover
+    @property
     def runperiod(self) -> Dict[str, int]:
+        """Start and end dates of an episode and number of steps per hour."""
         return self.model.runperiod
 
-    @property  # pragma: no cover
+    @property
     def episode_length(self) -> float:
+        """Episode length [s]."""
         return self.model.episode_length
 
-    @property  # pragma: no cover
+    @property
     def timestep_per_episode(self) -> int:
+        """Number of control steps of an episode."""
         return self.model.timestep_per_episode
 
-    @property  # pragma: no cover
+    @property
     def step_size(self) -> float:
+        """Control step [s]."""
         return self.model.step_size
 
-    @property  # pragma: no cover
-    def zone_names(self) -> list:
+    @property
+    def zone_names(self) -> List[str]:
+        """Thermal zones of the building."""
         return self.model.zone_names
 
-    @property  # pragma: no cover
-    def schedulers(self) -> Dict[str, Dict[str, Union[str, Dict[str, str]]]]:
-        return self.model.schedulers
-
-    # ----------------------------------- Paths ---------------------------------- #
-
-    @property  # pragma: no cover
+    @property
     def workspace_path(self) -> str:
+        """Output folder of this environment."""
         return self.model.workspace_path
 
-    @property  # pragma: no cover
+    @property
     def episode_path(self) -> Optional[str]:
+        """Folder of the current episode."""
         return self.model.episode_path
 
-    @property  # pragma: no cover
+    @property
     def building_path(self) -> str:
+        """Path of the building model (epJSON) of the current episode."""
         return self.model.building_path
 
-    @property  # pragma: no cover
+    @property
     def weather_path(self) -> str:
+        """Path of the weather file (EPW) of the current episode."""
         return self.model.weather_path
-
-    @property  # pragma: no cover
-    def ddy_path(self) -> Optional[str]:
-        return self.model.ddy_path
-
-    @property  # pragma: no cover
-    def idd_path(self) -> Optional[str]:
-        return self.model.idd_path
-
-    # ---------------------------- formats and prints ---------------------------- #
-
-    def to_dict(self) -> Dict[str, Any]:  # pragma: no cover
-        """Convert the environment instance to a Python dictionary.
-
-        Returns:
-            Dict[str, Any]: Environment configuration.
-        """
-        return {
-            'building_file': self.building_file,
-            'weather_files': self.weather_files,
-            'action_space': self.action_space,
-            'time_variables': self.time_variables,
-            'variables': self.variables,
-            'meters': self.meters,
-            'actuators': self.actuators,
-            'context': self.context,
-            'initial_context': self.default_options.get('initial_context'),
-            'weather_variability': self.default_options.get('weather_variability'),
-            'reward': self.reward_fn.__class__,
-            'reward_kwargs': self.reward_kwargs,
-            'max_ep_store': self.max_ep_store,
-            'env_name': self.name,
-            'building_config': self.building_config,
-            'seed': self.seed,
-        }
-
-    @classmethod  # pragma: no cover
-    def from_dict(cls, data):
-        return cls(**data)
-
-    def to_str(self):  # pragma: no cover
-        print(f"""
-    #==================================================================================#
-        ENVIRONMENT NAME: {self.name}
-    #==================================================================================#
-    #----------------------------------------------------------------------------------#
-                                    ENVIRONMENT INFO:
-    #----------------------------------------------------------------------------------#
-    - Building file: {self.building_path}
-    - Zone names: {self.zone_names}
-    - Weather file(s): {self.weather_files}
-    - Current weather used: {self.weather_path}
-    - Episodes executed: {self.episode}
-    - Workspace directory: {self.workspace_path}
-    - Reward function: {self.reward_fn}
-    - Reset default options: {self.default_options}
-    - Run period: {self.runperiod}
-    - Episode length (seconds): {self.episode_length}
-    - Number of timesteps in an episode: {self.timestep_per_episode}
-    - Timestep size (seconds): {self.step_size}
-    - It is discrete?: {self.is_discrete}
-    - seed: {self.seed}
-    #----------------------------------------------------------------------------------#
-                                    ENVIRONMENT SPACE:
-    #----------------------------------------------------------------------------------#
-    - Observation space: {self.observation_space}
-    - Observation variables: {self.observation_variables}
-    - Action space: {self.action_space}
-    - Action variables: {self.action_variables}
-    #==================================================================================#
-                                        SIMULATOR
-    #==================================================================================#
-    *NOTE: To have information about available handlers and controlled elements, it is
-    required to do env reset before to print information.*
-
-    Is running? : {self.is_running}
-    #----------------------------------------------------------------------------------#
-                                    AVAILABLE ELEMENTS:
-    #----------------------------------------------------------------------------------#
-    *Some variables cannot be here depending if it is defined Output:Variable field
-     in building model. See documentation for more information.*
-    #----------------------------------------------------------------------------------#
-                                    CONTROLLED ELEMENTS:
-    #----------------------------------------------------------------------------------#
-    - Actuators: {self.actuator_handlers}
-    - Variables: {self.var_handlers}
-    - Meters: {self.meter_handlers}
-    - Internal Context: {self.context_handlers}
-
-    """)

@@ -1,5 +1,6 @@
-"""
-Class for connecting EnergyPlus with Python using pyenergyplus API.
+"""EnergyPlus simulator that runs an episode through the pyenergyplus API in a background thread.
+
+Observations, actions and context values are exchanged with the Gymnasium environment via queues.
 """
 
 import sys
@@ -7,46 +8,22 @@ import threading
 from ctypes import c_void_p
 from pathlib import Path
 from queue import Empty, Queue
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
+from pyenergyplus import runtime as eplus_runtime
 from pyenergyplus.api import EnergyPlusAPI
 from tqdm import tqdm
 
-from sinergym.utils.common import *
 from sinergym.utils.constants import LOG_SIM_LEVEL
 from sinergym.utils.logger import TerminalLogger
 
-# List of valid callback names that can be registered by users
-VALID_CALLBACK_NAMES = [
-    'callback_after_component_get_input',
-    'callback_after_new_environment_warmup_complete',
-    'callback_after_predictor_after_hvac_managers',
-    'callback_after_predictor_before_hvac_managers',
-    'callback_begin_new_environment',
-    'callback_begin_system_timestep_before_predictor',
-    'callback_begin_zone_timestep_after_init_heat_balance',
-    'callback_begin_zone_timestep_before_init_heat_balance',
-    'callback_begin_zone_timestep_before_set_current_weather',
-    'callback_end_system_sizing',
-    'callback_end_system_timestep_after_hvac_reporting',
-    'callback_end_system_timestep_before_hvac_reporting',
-    'callback_end_zone_sizing',
-    'callback_end_zone_timestep_after_zone_reporting',
-    'callback_end_zone_timestep_before_zone_reporting',
-    'callback_inside_system_iteration_loop',
-    'callback_message',
-    'callback_progress',
-    'callback_register_external_hvac_manager',
-    'callback_unitary_system_sizing',
-    'callback_user_defined_component_model',
-]
-
 
 class EnergyPlus(object):
+    """Runs EnergyPlus episodes for a Gymnasium environment.
 
-    # ---------------------------------------------------------------------------- #
-    #                           Simulator Terminal Logger                          #
-    # ---------------------------------------------------------------------------- #
+    Each call to ``start`` runs one episode in a daemon thread. Callbacks registered on the
+    EnergyPlus state exchange data with the environment through queues at every zone timestep.
+    """
 
     logger = TerminalLogger().getLogger(name='SIMULATOR', level=LOG_SIM_LEVEL)
 
@@ -63,54 +40,57 @@ class EnergyPlus(object):
         actuators: Dict[str, Tuple[str, str, str]] = {},
         context: Dict[str, Tuple[str, str, str]] = {},
     ):
-        """EnergyPlus runner class. This class run an episode in a thread when start() is called.
+        """Create the simulator; no EnergyPlus run is started until ``start`` is called.
 
         Args:
-            name (str): Name of the environment which is using the simulator.
-            obs_queue (Queue): Observation queue for Gymnasium environment communication.
-            info_queue (Queue): Extra information dict queue for Gymnasium environment communication.
-            act_queue (Queue): Action queue for Gymnasium environment communication.
-            context_queue (Queue): Context queue for Gymnasium environment communication, modifying internal states.
-            time_variables (List[str]): EnergyPlus time variables we want to observe. The name of the variable must match with the name of the E+ Data Transfer API method name. Defaults to empty list
-            variables (Dict[str, Tuple[str, str]]): Specification for EnergyPlus Output:Variable. The key name is custom, then tuple must be the original variable name and the output variable key. Defaults to empty dict.
-            meters (Dict[str, str]): Specification for EnergyPlus Output:Meter. The key name is custom, then value is the original EnergyPlus Meters name.
-            actuators (Dict[str, Tuple[str, str, str]]): Specification for EnergyPlus Input Actuators. The key name is custom, then value is a tuple with actuator type, value type and original actuator name. Defaults to empty dict.
-            context (Dict[str, Tuple[str, str, str]]): Specification for EnergyPlus Context Actuators. The key name is custom, then value is a tuple with actuator type, value type and original actuator name. These values are processed as real-time building configuration instead of real-time control. Defaults to empty dict.
+            name (str): Name of the environment using the simulator, also used as thread name.
+            obs_queue (Queue): Queue where the simulator puts one observation dict per timestep
+                (time variables, variables and meters, keyed by their custom names).
+            info_queue (Queue): Queue where the simulator puts one info dict per timestep.
+            act_queue (Queue): Queue where the environment puts each action: a sequence with one
+                value per actuator, in the order of ``actuators``.
+            context_queue (Queue): Queue where the environment puts context values: a sequence
+                with one value per context actuator, in the order of ``context``.
+            time_variables (List[str]): Names of ``api.exchange`` methods that take only the state
+                (for example ``'month'`` or ``'hour'``), read at every timestep. Defaults to [].
+            variables (Dict[str, Tuple[str, str]]): Output variables to observe: custom name ->
+                (variable name, key value). Defaults to {}.
+            meters (Dict[str, str]): Meters to observe: custom name -> meter name. Defaults to {}.
+            actuators (Dict[str, Tuple[str, str, str]]): Actuators controlled by the agent:
+                custom name -> (component type, control type, actuator key). Defaults to {}.
+            context (Dict[str, Tuple[str, str, str]]): Actuators used as building context
+                (configuration changed during the episode rather than control), with the same
+                format as ``actuators``. Defaults to {}.
         """
-
-        # ---------------------------------------------------------------------------- #
-        #                               Attributes set up                              #
-        # ---------------------------------------------------------------------------- #
         self.name = name
-        # ------------------------- Gym communication queues ------------------------- #
+
         self.obs_queue = obs_queue
         self.info_queue = info_queue
         self.act_queue = act_queue
         self.context_queue = context_queue
 
-        # ------------------------------ Warmup process ------------------------------ #
+        # Receives True when EnergyPlus finishes warmup (see _warmup_complete)
         self.warmup_queue = Queue()
         self.warmup_complete = False
 
-        # -------------------------------- API Objects ------------------------------- #
         self.api = EnergyPlusAPI()
         self.exchange = self.api.exchange
 
-        # --------------------------------- Handlers --------------------------------- #
+        # EnergyPlus handles, resolved once API data is available (see _init_handlers)
         self.var_handlers: Optional[Dict[str, int]] = None
         self.meter_handlers: Optional[Dict[str, int]] = None
         self.actuator_handlers: Optional[Dict[str, int]] = None
         self.context_handlers: Optional[Dict[str, int]] = None
         self.available_data: Optional[str] = None
+        # Names of variables/meters/actuators that do not exist in the model
+        self.handler_errors: List[str] = []
 
-        # --------------------- Simulation elements to read/write -------------------- #
         self.time_variables = time_variables
         self.variables = variables
         self.meters = meters
         self.actuators = actuators
         self.context = context
 
-        # ----------------------------- Simulation thread ---------------------------- #
         self.energyplus_thread: Optional[threading.Thread] = None
         self.energyplus_state: Optional[c_void_p] = None
         self.sim_results: Dict[str, Any] = {}
@@ -119,102 +99,74 @@ class EnergyPlus(object):
         self.simulation_complete = False
         self.progress_bar = None
         self.episode = None
+        # Callbacks registered by this simulator (see _release_callbacks)
+        self._callback_refs: List[Any] = []
 
-        # ----------------------------------- Paths ---------------------------------- #
         self._building_path: Optional[str] = None
         self._weather_path: Optional[str] = None
         self._output_path: Optional[str] = None
 
-        # ------------------- Custom callbacks for user registration ------------------ #
-        # Dictionary to track user-registered callbacks:
-        # {callback_name: [list of (callback_func, component_program_name) tuples]}
-        # component_program_name is only used for 'callback_user_defined_component_model'; None otherwise.
-        self._custom_callbacks: Dict[str, List[Tuple[Callable, Optional[str]]]] = {}
-
         self.logger.debug('Energyplus simulator initialized.')
 
-    # ---------------------------------------------------------------------------- #
-    #                                 Main methods                                 #
-    # ---------------------------------------------------------------------------- #
+    # ----------------------------- Episode control ------------------------------ #
+
     def start(
         self, building_path: str, weather_path: str, output_path: str, episode: int
     ) -> None:
-        """Initializes all callbacks and handlers using EnergyPlus API, prepare the simulation system
-           and start running the simulation in a Python thread.
+        """Start an episode: create an EnergyPlus state, register the callbacks and run it.
+
+        EnergyPlus runs in a daemon thread and this method returns immediately; the
+        environment then waits on ``warmup_queue`` and ``obs_queue``.
 
         Args:
-            building_path (str): EnergyPlus input description file path.
-            weather_path (str): EnergyPlus weather path.
-            output_path (str): Path where EnergyPlus process is going to allocate its output files.
-            episode (int): Number of the episode to run (useful to show in progress bar).
+            building_path (str): Path of the building model (epJSON) to simulate.
+            weather_path (str): Path of the EPW weather file.
+            output_path (str): Directory where EnergyPlus writes its output files.
+            episode (int): Episode number, shown in the progress bar.
         """
-        # -------------------------------- Attributes -------------------------------- #
         self.episode = episode
 
-        # ------------------------------ Path attributes ----------------------------- #
         self._building_path = building_path
         self._weather_path = weather_path
         self._output_path = output_path
 
-        # ------------------------- Initiate Energyplus state ------------------------ #
         self.energyplus_state = self.api.state_manager.new_state()
-
-        # --------------------- Disable default Energyplus Output -------------------- #
         self.api.runtime.set_console_output_status(self.energyplus_state, False)
 
-        # ------------------------ Progress bar for simulation ----------------------- #
         self.progress_bar = None
 
-        # ------------------- Register user-defined custom callbacks ------------------ #
-        # Note: Custom callbacks are registered before the main Sinergym callbacks to ensure they don't override the main callbacks.
-        # Register all user-registered custom callbacks with the EnergyPlus API
-        for callback_name, callback_funcs in self._custom_callbacks.items():
-            for callback_func, component_program_name in callback_funcs:
-                # Get the callback method from the runtime API
-                callback_method = getattr(self.api.runtime, callback_name)
-                # callback_user_defined_component_model requires an extra component_program_name argument
-                if callback_name == 'callback_user_defined_component_model':
-                    callback_method(self.energyplus_state, callback_func, component_program_name)  # type: ignore
-                else:
-                    callback_method(self.energyplus_state, callback_func)  # type: ignore
-                self.logger.debug(
-                    f"Registered custom callback '{callback_name}' with EnergyPlus API."
-                )
+        # pyenergyplus appends every registered callback to the module-level list
+        # all_callbacks; the snapshot identifies the ones added below as this instance's.
+        known_callbacks = {id(cb) for cb in eplus_runtime.all_callbacks}
 
-        # ------------------------- Main Callbacks definition ------------------------ #
         self.api.runtime.callback_progress(
             self.energyplus_state, self._progress_update  # type: ignore
         )
-
-        # register callback used to signal warmup complete
         self.api.runtime.callback_after_new_environment_warmup_complete(
             self.energyplus_state, self._warmup_complete  # type: ignore
         )
-
-        # register callback used to collect observations
+        # Callbacks on the same calling point run in registration order: the observation
+        # is sent first, then the action is awaited and applied, then the context.
         self.api.runtime.callback_end_zone_timestep_after_zone_reporting(
             self.energyplus_state, self._collect_obs_and_info  # type: ignore
         )
-
-        # register callback used to send actions
         self.api.runtime.callback_end_zone_timestep_after_zone_reporting(
             self.energyplus_state, self._process_action  # type: ignore
         )
-
-        # register callback used to process context
         self.api.runtime.callback_end_zone_timestep_after_zone_reporting(
             self.energyplus_state, self._process_context  # type: ignore
         )
 
-        # ------------------- Run EnergyPlus in a non-blocking way ------------------- #
-        def _run_energyplus(runtime, cmd_args, state, results):
-            self.logger.debug(f'Running EnergyPlus with args: {cmd_args}')
+        self._callback_refs = [
+            cb for cb in eplus_runtime.all_callbacks if id(cb) not in known_callbacks
+        ]
 
-            # start simulation
+        def _run_energyplus(runtime, cmd_args, state, results):
+            """Thread target: run EnergyPlus to the end and store its exit code in results."""
+            self.logger.debug(f'Running EnergyPlus with args: {cmd_args}')
             results["exit_code"] = runtime.run_energyplus(state, cmd_args)
             self.simulation_complete = True
 
-        # ------------------ Creating the thread and start execution ----------------- #
         self.energyplus_thread = threading.Thread(
             target=_run_energyplus,
             name=self.name,
@@ -231,29 +183,28 @@ class EnergyPlus(object):
         self.logger.debug('Energyplus thread started.')
 
     def stop(self) -> None:
-        """It forces the simulation ends, cleans all communication queues, thread is deleted (joined) and simulator attributes are
-        reset (except handlers, to not initialize again if there is a next thread execution).
+        """Stop the running episode, if any, and reset the simulator for the next one.
+
+        Marks the simulation as complete (the callbacks then ask EnergyPlus to stop), joins
+        the thread, empties the queues, releases this instance's callbacks, deletes the
+        EnergyPlus state and resets the episode flags. The resolved handles are kept and
+        reused in the next episode.
         """
         if self.energyplus_thread:
-            # Kill progress bar
             if self.progress_bar is not None:
                 self.progress_bar.close()
-            # Set simulation as complete and force thread to finish
             self.simulation_complete = True
-            # Unblock action thread if needed
+            # _process_action may be blocked on act_queue.get(): a dummy action lets the
+            # thread reach the next callback, which stops the simulation.
             if self.act_queue.empty():
                 self.act_queue.put([0] * len(self.actuators))
-            # Wait to thread to finish (without control)
             self.energyplus_thread.join()
             self._flush_queues()
-            # Delete thread
             self.energyplus_thread = None
-            # Clean runtime callbacks
-            self.api.runtime.clear_callbacks()
-            # Clean Energyplus state
+            self._release_callbacks()
             if self.energyplus_state:
                 self.api.state_manager.delete_state(self.energyplus_state)
-            # Set flags to default value
+                self.energyplus_state = None
             self.sim_results = {}
             self.warmup_complete = False
             self.initialized_handlers = False
@@ -263,40 +214,34 @@ class EnergyPlus(object):
             self.logger.debug('Energyplus thread stopped.')
 
     def failed(self) -> bool:
-        """Method to determine if simulation has failed.
+        """Whether EnergyPlus finished with an error.
 
         Returns:
-            bool: Flag to describe this state
+            bool: True if the exit code is positive; False while running or after success.
         """
         return self.sim_results.get("exit_code", -1) > 0
 
     def make_eplus_args(self) -> List[str]:
-        """Transform attributes defined in class instance into energyplus bash command
+        """Build the EnergyPlus command-line arguments for the current episode.
 
         Returns:
-            List[str]: List of the argument components for energyplus bash command
+            List[str]: ``['-w', weather_path, '-d', output_path, building_path]``.
         """
-        eplus_args = []
-        eplus_args += [
-            "-w",
-            self._weather_path,
-            "-d",
-            self._output_path,
-            self._building_path,
-        ]
-        return eplus_args
+        return ['-w', self._weather_path, '-d', self._output_path, self._building_path]  # type: ignore
 
-    # ---------------------------------------------------------------------------- #
-    #                              Auxiliary methods                               #
-    # ---------------------------------------------------------------------------- #
-
-    # ------------------------------- Progress Bar ------------------------------- #
+    # --------------------------- EnergyPlus callbacks --------------------------- #
 
     def _progress_update(self, percent: int) -> None:
+        """Progress callback: update the tqdm bar with the percentage of the run completed.
+
+        Calls before the system is ready are ignored, so the bar starts after warmup.
+
+        Args:
+            percent (int): Percentage completed, as reported by EnergyPlus.
+        """
         if self.system_ready:
 
             if not self.progress_bar:
-                # Progress bar for simulation
                 self.progress_bar = tqdm(
                     total=100,
                     desc=f'Simulation Progress [Episode {self.episode}]',
@@ -314,18 +259,24 @@ class EnergyPlus(object):
             self.progress_bar.set_postfix_str(f'{percent}% completed')
             self.progress_bar.refresh()
 
-    # ------------------------------ Initialization ------------------------------ #
-
     def _warmup_complete(self, state: Any) -> None:
+        """Callback run after the warmup of each simulation environment: signal warmup_queue.
+
+        Args:
+            state (Any): EnergyPlus state (unused).
+        """
         self.warmup_complete = True
         self.warmup_queue.put(True)
         self.logger.debug('Warmup process has been completed successfully.')
 
     def _init_system(self, state_argument: c_void_p) -> None:
-        """Indicate whether system are ready to work. After waiting to API data is available, handlers are initialized, and warmup flag is correct.
+        """Set ``system_ready`` once the handles are initialized and warmup is over.
+
+        Called by the timestep callbacks until the system is ready; before that they do not
+        exchange data with the environment.
 
         Args:
-            state_argument (c_void_p): EnergyPlus API state
+            state_argument (c_void_p): EnergyPlus state.
         """
         if not self.system_ready:
             self._init_handlers(state_argument)
@@ -337,13 +288,19 @@ class EnergyPlus(object):
                 self.logger.info('System is ready.')
 
     def _init_handlers(self, state_argument: c_void_p) -> None:
-        """initialize sensors/actuators handlers to interact with during simulation.
+        """Resolve the variable, meter, actuator and context handles once API data is ready.
+
+        Handles are resolved only if they are not set yet, so later episodes reuse them. The
+        list of available API data is written to ``data_available.txt`` in the environment
+        workspace (two levels above the output path). If a name does not exist in the model,
+        its specification is stored in ``handler_errors`` and the simulation is stopped.
 
         Args:
-            state_argument (c_void_p): EnergyPlus API state
-
+            state_argument (c_void_p): EnergyPlus state.
         """
-        # api data must be fully ready, else nothing happens
+        # Invalid names were found: the simulation is being stopped
+        if self.handler_errors:
+            return
         if (
             self.exchange.api_data_fully_ready(state_argument)
             and not self.initialized_handlers
@@ -354,36 +311,30 @@ class EnergyPlus(object):
                 or self.meter_handlers is None
                 or self.actuator_handlers is None
             ):
-                # Get variable handlers using variables info
                 self.var_handlers = {
                     key: self.exchange.get_variable_handle(state_argument, *var)
                     for key, var in self.variables.items()
                 }
 
-                # Get meter handlers using meters info
                 self.meter_handlers = {
                     key: self.exchange.get_meter_handle(state_argument, meter)
                     for key, meter in self.meters.items()
                 }
 
-                # Get actuator handlers using actuators info
                 self.actuator_handlers = {
                     key: self.exchange.get_actuator_handle(state_argument, *actuator)
                     for key, actuator in self.actuators.items()
                 }
 
-                # Get context handlers using context info
                 self.context_handlers = {
                     key: self.exchange.get_actuator_handle(state_argument, *context)
                     for key, context in self.context.items()
                 }
 
-                # Save available_data information
                 self.available_data = self.exchange.list_available_api_data_csv(
                     state_argument
                 ).decode('utf-8')
 
-                # write available_data.csv in parent output_path
                 if self._output_path:
                     parent_dir = (
                         Path(self._output_path).parent.parent.absolute().__str__()
@@ -397,76 +348,68 @@ class EnergyPlus(object):
                 with open(parent_dir + '/data_available.txt', "w") as txt_file:
                     txt_file.writelines([line + '\n' for line in data])
 
-                # Check handlers specified exists
-                for variable_name, handle_value in self.var_handlers.items():
-                    if handle_value < 0:
+                # An invalid handle (-1) would silently return zeros, so the simulation is
+                # stopped and the environment raises an error (see EplusEnv._wait_simulator).
+                self.handler_errors = [
+                    f'{kind} {name} {spec}'
+                    for kind, handlers, specs in [
+                        ('variable', self.var_handlers, self.variables),
+                        ('meter', self.meter_handlers, self.meters),
+                        ('actuator', self.actuator_handlers, self.actuators),
+                        ('context', self.context_handlers, self.context),
+                    ]
+                    for name, handle_value in handlers.items()
+                    if handle_value < 0
+                    for spec in [specs[name]]
+                ]
+                if self.handler_errors:
+                    for error in self.handler_errors:
                         self.logger.error(
-                            f'Variable handlers: {variable_name} is not an available variable, check your variable names and be sure that exists in <env-path>/data_available.txt'
+                            f'Not available in the building model: {error}. '
+                            'Check the names in <env-path>/data_available.txt'
                         )
-                        # raise ValueError
-
-                for meter_name, handle_value in self.meter_handlers.items():
-                    if handle_value < 0:
-                        self.logger.error(
-                            f'Meter handlers: {meter_name} is not an available meter, check your meter names and be sure that exists in <env-path>/data_available.txt'
-                        )
-                        # raise ValueError
-
-                for actuator_name, handle_value in self.actuator_handlers.items():
-                    if handle_value < 0:
-                        self.logger.error(
-                            f'Actuator handlers: {actuator_name} is not an available actuator, check your actuator names and be sure that exists in <env-path>/data_available.txt'
-                        )
-                        # raise ValueError
+                    self.api.runtime.stop_simulation(state_argument)
+                    return
 
                 self.logger.info('handlers initialized.')
 
             self.logger.info('handlers are ready.')
             self.initialized_handlers = True
 
-    # ---------------------------- Gymnasium iteration --------------------------- #
-
     def _collect_obs_and_info(self, state_argument: c_void_p) -> None:
-        """EnergyPlus callback that collects output variables and info
-        values and enqueue them in each simulation timestep.
+        """Callback at the end of each zone timestep: put the observation and info dicts.
+
+        Puts the current time variables, variables and meters in ``obs_queue`` and the date
+        and elapsed time in ``info_queue``. Once the episode is marked complete it only asks
+        EnergyPlus to stop, so the thread can finish without using the queues.
 
         Args:
-            state_argument (c_void_p): EnergyPlus API state
+            state_argument (c_void_p): EnergyPlus state.
         """
-        # if simulation is completed or not initialized --> do nothing
         if self.simulation_complete:
-            self.api.runtime.stop_simulation(self.energyplus_state)  # type: ignore
-        # Check system is ready (only is executed is not)
-        self._init_system(self.energyplus_state)  # type: ignore
+            self.api.runtime.stop_simulation(state_argument)
+            return
+        self._init_system(state_argument)
         if not self.system_ready:
             return
 
-        # Obtain observation (time_variables, variables and meters) values in dict
-        # format
         self.next_obs = {
-            # time variables (calling in exchange module directly)
+            # Time variables are api.exchange methods called by name with the state
             **{
-                t_variable: eval(
-                    'self.exchange.' + t_variable + '(self.energyplus_state)',
-                    {'self': self},
-                )
+                t_variable: getattr(self.exchange, t_variable)(state_argument)
                 for t_variable in self.time_variables
             },
-            # variables (getting value from handlers)
             **{
                 key: self.exchange.get_variable_value(state_argument, handle)
                 for key, handle in self.var_handlers.items()  # type: ignore
             },
-            # meters (getting value from handlers)
             **{
                 key: self.exchange.get_meter_value(state_argument, handle)
                 for key, handle in self.meter_handlers.items()  # type: ignore
             },
         }
 
-        # Mount the info dict in queue
         self.next_info = {
-            # 'timestep': self.exchange.system_time_step(state_argument),
             'time_elapsed(hours)': self.exchange.current_sim_time(state_argument),
             'month': self.exchange.month(state_argument),
             'day': self.exchange.day_of_month(state_argument),
@@ -474,31 +417,27 @@ class EnergyPlus(object):
             'is_raining': self.exchange.is_raining(state_argument),
         }
 
-        # Put in the queues the observation and info
-        # self.logger.debug(f 'OBSERVATION put in QUEUE: {self.next_obs}')
         self.obs_queue.put(self.next_obs)
-        # self.logger.debug(f'INFO put in QUEUE: {self.next_obs}')
         self.info_queue.put(self.next_info)
 
     def _process_action(self, state_argument: c_void_p) -> None:
-        """EnergyPlus callback that sets output actuator value(s) from last received action.
+        """Callback at the end of each zone timestep: wait for an action and apply it.
+
+        Blocks the EnergyPlus thread on ``act_queue`` until the environment sends the next
+        action, then writes its values to the actuators in the order of ``actuators``.
 
         Args:
-            state_argument (c_void_p): EnergyPlus API state
+            state_argument (c_void_p): EnergyPlus state.
         """
-
-        # If simulation is complete or not initialized --> do nothing
         if self.simulation_complete:
-            self.api.runtime.stop_simulation(self.energyplus_state)  # type: ignore
-        # Check system is ready (only is executed is not)
-        self._init_system(self.energyplus_state)  # type: ignore
+            self.api.runtime.stop_simulation(state_argument)
+            return
+        self._init_system(state_argument)
         if not self.system_ready:
             return
-        # Get next action from queue and check type
         next_action = self.act_queue.get()
-        # self.logger.debug(f'ACTION get from queue: {next_action}')
+        # The action may be the dummy one put by stop() to unblock this thread
         if not self.simulation_complete:
-            # Set the action values obtained in actuator handlers
             for i, (_, act_handle) in enumerate(
                 self.actuator_handlers.items()
             ):  # type: ignore
@@ -508,29 +447,24 @@ class EnergyPlus(object):
                     actuator_value=next_action[i],
                 )
 
-                # self.logger.debug(
-                #     f'Set in actuator {act_name} value {next_action[i]}.')
-
     def _process_context(self, state_argument: c_void_p) -> None:
-        """EnergyPlus callback that sets actuator as a building context, instead of control.
+        """Callback at the end of each zone timestep: apply pending context values, if any.
+
+        Reads ``context_queue`` without blocking and writes the values to the context
+        actuators in the order of ``context``; nothing is written when the queue is empty.
 
         Args:
-            state_argument (c_void_p): EnergyPlus API state
+            state_argument (c_void_p): EnergyPlus state.
         """
-
-        # If simulation is complete or not initialized --> do nothing
         if self.simulation_complete:
-            self.api.runtime.stop_simulation(self.energyplus_state)  # type: ignore
-        # Check system is ready (only is executed is not)
-        self._init_system(self.energyplus_state)  # type: ignore
+            self.api.runtime.stop_simulation(state_argument)
+            return
+        self._init_system(state_argument)
         if not self.system_ready:
             return
-        # Get next action from queue and check type
         try:
             next_context = self.context_queue.get(block=False)
             if not self.simulation_complete:
-                # Set the context values obtained in context handlers
-                # (actuators)
                 for i, (_, context_handle) in enumerate(
                     self.context_handlers.items()
                 ):  # type: ignore
@@ -542,8 +476,10 @@ class EnergyPlus(object):
         except Empty:
             pass
 
+    # --------------------------------- Cleanup ---------------------------------- #
+
     def _flush_queues(self) -> None:
-        """It empties all values allocated in observation, action and warmup queues"""
+        """Empty the observation, action, info, context and warmup queues."""
         for q in [
             self.obs_queue,
             self.act_queue,
@@ -555,80 +491,30 @@ class EnergyPlus(object):
                 q.get()
         self.logger.debug('Simulator queues emptied.')
 
-    # ---------------------------------------------------------------------------- #
-    #                         Custom Callback Registration                          #
-    # ---------------------------------------------------------------------------- #
+    def _release_callbacks(self) -> None:
+        """Remove the callbacks registered by this instance from pyenergyplus' global list.
 
-    def register_simulator_callback(
-        self,
-        callback_name: str,
-        callback_func: Callable,
-        component_program_name: Optional[str] = None,
-    ) -> None:
-        """Validate and queue a user callback for EnergyPlus (applied when the run starts).
-
-        Callables are stored until the simulation registers them at run start.
-        User-facing documentation, the full list of ``callback_name`` values, and examples
-        are in :ref:`Custom callbacks` section.
-
-        Raises:
-            ValueError: Invalid ``callback_name`` or invalid ``component_program_name`` usage.
+        pyenergyplus keeps every registered callback in a module-level list so that it is not
+        garbage collected while EnergyPlus can call it. ``api.runtime.clear_callbacks()``
+        empties the whole list, which also frees the callbacks of other simulations running
+        in the same process (for example an evaluation environment next to the training
+        one): their EnergyPlus would then call freed memory and hang or crash. Call only
+        after the EnergyPlus thread of this instance has finished.
         """
-        # Validate callback name
-        if callback_name not in VALID_CALLBACK_NAMES:
-            raise ValueError(
-                f"Invalid callback name: '{callback_name}'. "
-                f"Valid callback names are: {VALID_CALLBACK_NAMES}"
-            )
+        mine = {id(cb) for cb in self._callback_refs}
+        eplus_runtime.all_callbacks[:] = [
+            cb for cb in eplus_runtime.all_callbacks if id(cb) not in mine
+        ]
+        self._callback_refs = []
 
-        # Validate component_program_name usage
-        if callback_name == 'callback_user_defined_component_model':
-            if component_program_name is None:
-                raise ValueError(
-                    "'component_program_name' is required for 'callback_user_defined_component_model'. "
-                    "Provide the UserDefined component model name from the IDF."
-                )
-        else:
-            if component_program_name is not None:
-                raise ValueError(
-                    f"'component_program_name' is only valid for 'callback_user_defined_component_model', "
-                    f"not for '{callback_name}'."
-                )
-
-        # Store the callback as a (func, component_program_name) tuple
-        if callback_name not in self._custom_callbacks:
-            self._custom_callbacks[callback_name] = []
-        self._custom_callbacks[callback_name].append(
-            (callback_func, component_program_name)
-        )
-
-        self.logger.info(f"Registered custom callback '{callback_name}' successfully.")
-
-    def clear_simulator_callbacks(self) -> None:
-        """Clear tracked user callbacks (see :ref:`Custom callbacks`).
-
-        Does not remove internal Sinergym communication callbacks. EnergyPlus runtime hooks
-        are torn down with the simulation lifecycle (e.g. when :meth:`stop` runs).
-        """
-        self._custom_callbacks.clear()
-        self.logger.info("All custom callbacks have been cleared.")
-
-    @property
-    def registered_callbacks(self) -> Dict[str, List[str]]:
-        """``{callback_point: [callable __name__, ...]}`` for user callbacks.
-
-        See :ref:`Custom callbacks`. The environment exposes the same data via its
-        ``callbacks`` property.
-        """
-        return {
-            callback_name: [func.__name__ for func, _ in funcs]
-            for callback_name, funcs in self._custom_callbacks.items()
-        }
-
-    # ---------------------------------------------------------------------------- #
-    #                                  Properties                                  #
-    # ---------------------------------------------------------------------------- #
+    # -------------------------------- Properties -------------------------------- #
 
     @property
     def is_running(self) -> bool:
+        """Whether an episode has been started and not stopped (its thread may have ended)."""
         return self.energyplus_thread is not None
+
+    @property
+    def thread_alive(self) -> bool:
+        """Whether the EnergyPlus simulation thread is still executing."""
+        return self.energyplus_thread is not None and self.energyplus_thread.is_alive()

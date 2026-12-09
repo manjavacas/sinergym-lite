@@ -1,12 +1,9 @@
 #:schema null
-# -------------------------------------------------------------------------- #
-#                          Sinergym package metadata                         #
-# -------------------------------------------------------------------------- #
+# -------------------------------- Package -------------------------------- #
 [project]
-
 name = "sinergym"
 version = "3.12.4"
-description = "Sinergym lite: minimal Sinergym trimmed down to simulate the radiant residential building (radiant_residential_building.epJSON) with EnergyPlus through a Gymnasium interface"
+description = "Sinergym lite: a residential building with heat pump and hydronic floor heating, simulated with EnergyPlus through a Gymnasium interface"
 
 authors = [
     { name = "Alejandro Campoy Nieves", email = "alejandroac79@gmail.com" },
@@ -15,17 +12,14 @@ authors = [
     { name = "Miguel Molina" },
     { name = "Juan Gómez" },
 ]
-
 maintainers = [
     { name = "Alejandro Campoy Nieves", email = "alejandroac79@gmail.com" },
-    { name = "Antonio Manjavacas"}
+    { name = "Antonio Manjavacas" },
 ]
 
 license = "MIT"
 license-files = ["LICENSE"]
-
 readme = "README.md"
-
 keywords = [
     "deep-reinforcement-learning",
     "buildings",
@@ -33,16 +27,12 @@ keywords = [
     "control",
     "energy-optimization",
 ]
-
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
     "Programming Language :: Python :: 3.12",
     "Operating System :: OS Independent",
 ]
 
-# --------- PEP 621 compatible dependencies system (pip, build, flit ...) ----- #
 requires-python = ">=3.12"
-
 dependencies = [
     "gymnasium>=1.2.0",
     "numpy>=2.3.2",
@@ -53,33 +43,48 @@ dependencies = [
     "pyyaml>=6.0.2",
 ]
 
-
-# ---------------------------- Project URLs ---------------------------- #
 [project.urls]
 Homepage = "https://github.com/ugr-sail/sinergym"
 Repository = "https://github.com/ugr-sail/sinergym"
 Documentation = "https://ugr-sail.github.io/sinergym"
 
-# -------------------------------------------------------------------------- #
-#                        Poetry-specific configuration                       #
-# -------------------------------------------------------------------------- #
+# --------------------------- Dependency groups --------------------------- #
+# All groups are installed by `uv sync`; skip one with `uv sync --no-group <name>`.
+[dependency-groups]
+dev = ["pytest>=8.0"]
+# scripts/rl.py. torch is installed from the CPU-only index.
+rl = [
+    "sb3-contrib>=2.9.2",
+    "stable-baselines3>=2.7",
+    "torch>=2.8",
+]
+# scripts/plot_results.py
+plots = ["matplotlib>=3.11.2"]
+
+[tool.uv]
+default-groups = ["dev", "rl", "plots"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+# -------------------------------- Build -------------------------------- #
 [tool.poetry]
 package-mode = true
-
-# Include (equivalent to MANIFEST.in)
 include = ["sinergym/data/**"]
-# Part of proyect you want to exclude in packaging
-# exclude = []
 
-# -------------------------------------------------------------------------- #
-#                           third parties settings                           #
-# -------------------------------------------------------------------------- #
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
 
-# ------------------------- Type checking (pyright) ------------------------ #
+# -------------------------------- Tools -------------------------------- #
 [tool.pyright]
-include = ["sinergym", "experiment.py", "try_env.py"]
+include = ["sinergym", "tests", "scripts"]
 typeCheckingMode = "basic"
-# Only type-checking, for the rest use black and ruff
 reportMissingImports = false
 reportUnusedImport = false
 reportMissingModuleSource = false
@@ -88,53 +93,22 @@ reportOptionalMemberAccess = false
 reportAttributeAccessIssue = false
 reportUnusedVariable = true
 
-# ------------------------- Code formatting (black) ------------------------ #
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:The epw.data submodule is not installed"]
+
 [tool.black]
-line-length = 88
+line-length = 100
 target-version = ["py312"]
 skip-string-normalization = true
-include = '\.pyi?$'
-exclude = '''
-/(
-    \.git
-  | \.venv
-  | \.mypy_cache
-  | \.pytest_cache
-  | build
-  | dist
-  | venv
-)/
-'''
 
-# ------------------------- Import sorting (ruff) ------------------------- #
 [tool.ruff]
-# Apply autofix where possible
-fix = false
-exclude = [
-    ".git",
-    "__pycache__",
-    "build",
-    "dist",
-    "venv",
-    ".mypy_cache",
-    ".pytest_cache"
-]
-
+line-length = 100
+exclude = [".git", "__pycache__", "build", "dist", ".venv", "out"]
 
 [tool.ruff.lint]
-select = [
-    # "F",  # Pyflakes: unused variables/imports, simple errors
-    "I",  # Isort-like: import order
-    # "E",  # Pycodestyle: minor style errors
-]
+select = ["F", "E9", "I"]
 
 [tool.ruff.lint.isort]
 known-third-party = ["gymnasium"]
 known-first-party = ["sinergym"]
-
-# -------------------------------------------------------------------------- #
-#                         Poetry build configuration                         #
-# -------------------------------------------------------------------------- #
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"

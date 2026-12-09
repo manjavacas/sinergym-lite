@@ -14,53 +14,24 @@
             ]
         }
     },
-    "Boiler:HotWater": {
-        "Boiler": {
-            "boiler_flow_mode": "NotModulated",
-            "boiler_water_inlet_node_name": "Boiler Water Inlet Node",
-            "boiler_water_outlet_node_name": "Boiler Water Outlet Node",
-            "design_water_flow_rate": "Autosize",
-            "efficiency_curve_temperature_evaluation_variable": "LeavingBoiler",
-            "fuel_type": "NaturalGas",
-            "maximum_part_load_ratio": 1.0,
-            "minimum_part_load_ratio": 0.0,
-            "nominal_capacity": "Autosize",
-            "nominal_thermal_efficiency": 0.89,
-            "normalized_boiler_efficiency_curve_name": "CondensingBoilerEff",
-            "on_cycle_parasitic_electric_load": 25.0,
-            "optimum_part_load_ratio": 1.0,
-            "sizing_factor": 1.0,
-            "water_outlet_upper_temperature_limit": 100.0
-        }
-    },
     "Branch": {
-        "Boiler HW Loop Supply Side Branch": {
+        "FirstFloor:Kitchen Radiant Circuit Branch": {
             "components": [
                 {
-                    "component_inlet_node_name": "Boiler Water Inlet Node",
-                    "component_name": "Boiler",
-                    "component_object_type": "Boiler:HotWater",
-                    "component_outlet_node_name": "Boiler Water Outlet Node"
+                    "component_inlet_node_name": "FirstFloor:Kitchen Radiant Circuit Inlet Node",
+                    "component_name": "FirstFloor:Kitchen Radiant Circuit",
+                    "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
+                    "component_outlet_node_name": "FirstFloor:Kitchen Radiant Circuit Outlet Node"
                 }
             ]
         },
-        "FirstFloor:Kitchen Radiant surface Aux HW Loop Demand Side Branch": {
+        "FirstFloor:LivingRoom Radiant Circuit Branch": {
             "components": [
                 {
-                    "component_inlet_node_name": "FirstFloor:Kitchen Radiant surface Hot Water Inlet Node",
-                    "component_name": "FirstFloor:Kitchen Radiant surface",
+                    "component_inlet_node_name": "FirstFloor:LivingRoom Radiant Circuit Inlet Node",
+                    "component_name": "FirstFloor:LivingRoom Radiant Circuit",
                     "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "component_outlet_node_name": "FirstFloor:Kitchen Radiant surface Hot Water Outlet Node"
-                }
-            ]
-        },
-        "FirstFloor:LivingRoom Radiant surface Aux HW Loop Demand Side Branch": {
-            "components": [
-                {
-                    "component_inlet_node_name": "FirstFloor:LivingRoom Radiant surface Hot Water Inlet Node",
-                    "component_name": "FirstFloor:LivingRoom Radiant surface",
-                    "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "component_outlet_node_name": "FirstFloor:LivingRoom Radiant surface Hot Water Outlet Node"
+                    "component_outlet_node_name": "FirstFloor:LivingRoom Radiant Circuit Outlet Node"
                 }
             ]
         },
@@ -104,33 +75,93 @@
                 }
             ]
         },
-        "SecondFloor:Bedroom01 Radiant surface Aux HW Loop Demand Side Branch": {
+        "SecondFloor:Bedroom01 Radiant Circuit Branch": {
             "components": [
                 {
-                    "component_inlet_node_name": "SecondFloor:Bedroom01 Radiant surface Hot Water Inlet Node",
-                    "component_name": "SecondFloor:Bedroom01 Radiant surface",
+                    "component_inlet_node_name": "SecondFloor:Bedroom01 Radiant Circuit Inlet Node",
+                    "component_name": "SecondFloor:Bedroom01 Radiant Circuit",
                     "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "component_outlet_node_name": "SecondFloor:Bedroom01 Radiant surface Hot Water Outlet Node"
+                    "component_outlet_node_name": "SecondFloor:Bedroom01 Radiant Circuit Outlet Node"
                 }
             ]
         },
-        "SecondFloor:Bedroom02 Radiant surface Aux HW Loop Demand Side Branch": {
+        "SecondFloor:Bedroom02 Radiant Circuit Branch": {
             "components": [
                 {
-                    "component_inlet_node_name": "SecondFloor:Bedroom02 Radiant surface Hot Water Inlet Node",
-                    "component_name": "SecondFloor:Bedroom02 Radiant surface",
+                    "component_inlet_node_name": "SecondFloor:Bedroom02 Radiant Circuit Inlet Node",
+                    "component_name": "SecondFloor:Bedroom02 Radiant Circuit",
                     "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "component_outlet_node_name": "SecondFloor:Bedroom02 Radiant surface Hot Water Outlet Node"
+                    "component_outlet_node_name": "SecondFloor:Bedroom02 Radiant Circuit Outlet Node"
                 }
             ]
         },
-        "SecondFloor:Bedroom03 Radiant surface Aux HW Loop Demand Side Branch": {
+        "SecondFloor:Bedroom03 Radiant Circuit Branch": {
             "components": [
                 {
-                    "component_inlet_node_name": "SecondFloor:Bedroom03 Radiant surface Hot Water Inlet Node",
-                    "component_name": "SecondFloor:Bedroom03 Radiant surface",
+                    "component_inlet_node_name": "SecondFloor:Bedroom03 Radiant Circuit Inlet Node",
+                    "component_name": "SecondFloor:Bedroom03 Radiant Circuit",
                     "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "component_outlet_node_name": "SecondFloor:Bedroom03 Radiant surface Hot Water Outlet Node"
+                    "component_outlet_node_name": "SecondFloor:Bedroom03 Radiant Circuit Outlet Node"
+                }
+            ]
+        },
+        "SecondFloor:Bath Radiant Circuit Branch": {
+            "components": [
+                {
+                    "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
+                    "component_name": "SecondFloor:Bath Radiant Circuit",
+                    "component_inlet_node_name": "SecondFloor:Bath Radiant Circuit Inlet Node",
+                    "component_outlet_node_name": "SecondFloor:Bath Radiant Circuit Outlet Node"
+                }
+            ]
+        },
+        "SecondFloor:BathXBed02 Radiant Circuit Branch": {
+            "components": [
+                {
+                    "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
+                    "component_name": "SecondFloor:BathXBed02 Radiant Circuit",
+                    "component_inlet_node_name": "SecondFloor:BathXBed02 Radiant Circuit Inlet Node",
+                    "component_outlet_node_name": "SecondFloor:BathXBed02 Radiant Circuit Outlet Node"
+                }
+            ]
+        },
+        "SecondFloor:BathXBed03 Radiant Circuit Branch": {
+            "components": [
+                {
+                    "component_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
+                    "component_name": "SecondFloor:BathXBed03 Radiant Circuit",
+                    "component_inlet_node_name": "SecondFloor:BathXBed03 Radiant Circuit Inlet Node",
+                    "component_outlet_node_name": "SecondFloor:BathXBed03 Radiant Circuit Outlet Node"
+                }
+            ]
+        },
+        "HW Loop Demand Bypass Branch": {
+            "components": [
+                {
+                    "component_object_type": "Pipe:Adiabatic",
+                    "component_name": "HW Loop Demand Bypass Pipe",
+                    "component_inlet_node_name": "HW Loop Demand Bypass Inlet Node",
+                    "component_outlet_node_name": "HW Loop Demand Bypass Outlet Node"
+                }
+            ]
+        },
+        "HW Loop Minimum Circulation Branch": {
+            "components": [
+                {
+                    "component_object_type": "LoadProfile:Plant",
+                    "component_name": "HW Loop Minimum Circulation",
+                    "component_inlet_node_name": "HW Loop Minimum Circulation Inlet Node",
+                    "component_outlet_node_name": "HW Loop Minimum Circulation Outlet Node"
+                }
+            ]
+        },
+        "Heat Pump Branch": {
+            "components": [
+                {
+                    "component_object_type": "HeatPump:PlantLoop:EIR:Heating",
+                    "component_name": "Heat Pump",
+                    "component_inlet_node_name": "Heat Pump Water Inlet Node",
+                    "component_outlet_node_name": "Heat Pump Water Outlet Node"
                 }
             ]
         }
@@ -142,19 +173,34 @@
                     "branch_name": "HW Loop Demand Side Inlet Branch"
                 },
                 {
-                    "branch_name": "SecondFloor:Bedroom03 Radiant surface Aux HW Loop Demand Side Branch"
+                    "branch_name": "FirstFloor:LivingRoom Radiant Circuit Branch"
                 },
                 {
-                    "branch_name": "SecondFloor:Bedroom02 Radiant surface Aux HW Loop Demand Side Branch"
+                    "branch_name": "FirstFloor:Kitchen Radiant Circuit Branch"
                 },
                 {
-                    "branch_name": "SecondFloor:Bedroom01 Radiant surface Aux HW Loop Demand Side Branch"
+                    "branch_name": "SecondFloor:Bedroom01 Radiant Circuit Branch"
                 },
                 {
-                    "branch_name": "FirstFloor:LivingRoom Radiant surface Aux HW Loop Demand Side Branch"
+                    "branch_name": "SecondFloor:Bedroom02 Radiant Circuit Branch"
                 },
                 {
-                    "branch_name": "FirstFloor:Kitchen Radiant surface Aux HW Loop Demand Side Branch"
+                    "branch_name": "SecondFloor:Bedroom03 Radiant Circuit Branch"
+                },
+                {
+                    "branch_name": "SecondFloor:Bath Radiant Circuit Branch"
+                },
+                {
+                    "branch_name": "SecondFloor:BathXBed02 Radiant Circuit Branch"
+                },
+                {
+                    "branch_name": "SecondFloor:BathXBed03 Radiant Circuit Branch"
+                },
+                {
+                    "branch_name": "HW Loop Minimum Circulation Branch"
+                },
+                {
+                    "branch_name": "HW Loop Demand Bypass Branch"
                 },
                 {
                     "branch_name": "HW Loop Demand Side Outlet Branch"
@@ -167,7 +213,7 @@
                     "branch_name": "HW Loop Supply Side Inlet Branch"
                 },
                 {
-                    "branch_name": "Boiler HW Loop Supply Side Branch"
+                    "branch_name": "Heat Pump Branch"
                 },
                 {
                     "branch_name": "HW Loop Supply Side Outlet Branch"
@@ -2604,19 +2650,34 @@
         "HW Loop Demand Mixer": {
             "branches": [
                 {
-                    "inlet_branch_name": "SecondFloor:Bedroom03 Radiant surface Aux HW Loop Demand Side Branch"
+                    "inlet_branch_name": "FirstFloor:LivingRoom Radiant Circuit Branch"
                 },
                 {
-                    "inlet_branch_name": "SecondFloor:Bedroom02 Radiant surface Aux HW Loop Demand Side Branch"
+                    "inlet_branch_name": "FirstFloor:Kitchen Radiant Circuit Branch"
                 },
                 {
-                    "inlet_branch_name": "SecondFloor:Bedroom01 Radiant surface Aux HW Loop Demand Side Branch"
+                    "inlet_branch_name": "SecondFloor:Bedroom01 Radiant Circuit Branch"
                 },
                 {
-                    "inlet_branch_name": "FirstFloor:LivingRoom Radiant surface Aux HW Loop Demand Side Branch"
+                    "inlet_branch_name": "SecondFloor:Bedroom02 Radiant Circuit Branch"
                 },
                 {
-                    "inlet_branch_name": "FirstFloor:Kitchen Radiant surface Aux HW Loop Demand Side Branch"
+                    "inlet_branch_name": "SecondFloor:Bedroom03 Radiant Circuit Branch"
+                },
+                {
+                    "inlet_branch_name": "SecondFloor:Bath Radiant Circuit Branch"
+                },
+                {
+                    "inlet_branch_name": "SecondFloor:BathXBed02 Radiant Circuit Branch"
+                },
+                {
+                    "inlet_branch_name": "SecondFloor:BathXBed03 Radiant Circuit Branch"
+                },
+                {
+                    "inlet_branch_name": "HW Loop Minimum Circulation Branch"
+                },
+                {
+                    "inlet_branch_name": "HW Loop Demand Bypass Branch"
                 }
             ],
             "outlet_branch_name": "HW Loop Demand Side Outlet Branch"
@@ -2624,7 +2685,7 @@
         "HW Loop Supply Mixer": {
             "branches": [
                 {
-                    "inlet_branch_name": "Boiler HW Loop Supply Side Branch"
+                    "inlet_branch_name": "Heat Pump Branch"
                 }
             ],
             "outlet_branch_name": "HW Loop Supply Side Outlet Branch"
@@ -2634,19 +2695,34 @@
         "HW Loop Demand Splitter": {
             "branches": [
                 {
-                    "outlet_branch_name": "SecondFloor:Bedroom03 Radiant surface Aux HW Loop Demand Side Branch"
+                    "outlet_branch_name": "FirstFloor:LivingRoom Radiant Circuit Branch"
                 },
                 {
-                    "outlet_branch_name": "SecondFloor:Bedroom02 Radiant surface Aux HW Loop Demand Side Branch"
+                    "outlet_branch_name": "FirstFloor:Kitchen Radiant Circuit Branch"
                 },
                 {
-                    "outlet_branch_name": "SecondFloor:Bedroom01 Radiant surface Aux HW Loop Demand Side Branch"
+                    "outlet_branch_name": "SecondFloor:Bedroom01 Radiant Circuit Branch"
                 },
                 {
-                    "outlet_branch_name": "FirstFloor:LivingRoom Radiant surface Aux HW Loop Demand Side Branch"
+                    "outlet_branch_name": "SecondFloor:Bedroom02 Radiant Circuit Branch"
                 },
                 {
-                    "outlet_branch_name": "FirstFloor:Kitchen Radiant surface Aux HW Loop Demand Side Branch"
+                    "outlet_branch_name": "SecondFloor:Bedroom03 Radiant Circuit Branch"
+                },
+                {
+                    "outlet_branch_name": "SecondFloor:Bath Radiant Circuit Branch"
+                },
+                {
+                    "outlet_branch_name": "SecondFloor:BathXBed02 Radiant Circuit Branch"
+                },
+                {
+                    "outlet_branch_name": "SecondFloor:BathXBed03 Radiant Circuit Branch"
+                },
+                {
+                    "outlet_branch_name": "HW Loop Minimum Circulation Branch"
+                },
+                {
+                    "outlet_branch_name": "HW Loop Demand Bypass Branch"
                 }
             ],
             "inlet_branch_name": "HW Loop Demand Side Inlet Branch"
@@ -2654,7 +2730,7 @@
         "HW Loop Supply Splitter": {
             "branches": [
                 {
-                    "outlet_branch_name": "Boiler HW Loop Supply Side Branch"
+                    "outlet_branch_name": "Heat Pump Branch"
                 }
             ],
             "inlet_branch_name": "HW Loop Supply Side Inlet Branch"
@@ -2687,24 +2763,12 @@
             "layer_4": "Plywood (Heavyweight)_.01",
             "outside_layer": "Plasterboard_.013"
         },
-        "Dbl LoE (e2=.1) Clr 6mm/13mm Arg - 1001": {
-            "layer_2": "1004",
-            "layer_3": "3",
-            "outside_layer": "42"
-        },
         "Heated Floor with floor covering - Ground": {
             "layer_2": "Cast Concrete_.1",
             "layer_3": "EPS Expanded Polystyrene (Standard)_.08",
             "layer_4": "Limestone soft_.045",
             "layer_5": "Ceramic/porcelain_.0095",
             "outside_layer": "Urea Formaldehyde Foam_.08"
-        },
-        "Heated Floor with floor covering - Ground_Rev": {
-            "layer_2": "Limestone soft_.045",
-            "layer_3": "EPS Expanded Polystyrene (Standard)_.08",
-            "layer_4": "Cast Concrete_.1",
-            "layer_5": "Urea Formaldehyde Foam_.08",
-            "outside_layer": "Ceramic/porcelain_.0095"
         },
         "Heated Floor with floor covering - Internal": {
             "layer_2": "Cast Concrete (Dense)_.1",
@@ -2748,15 +2812,6 @@
             "layer_5": "0.625 in. gypsum board_.008",
             "outside_layer": "Ceramic/porcelain_.0095"
         },
-        "IRTSurface": {
-            "outside_layer": "IRTMaterial"
-        },
-        "LinearBridgingConstruction": {
-            "outside_layer": "LinearBridgingLayer"
-        },
-        "PU_pipe": {
-            "outside_layer": "PU"
-        },
         "Partition - 2 x 1 in. (2x25mm) gypsum plasterboard with 4 in. (100mm) cavity": {
             "layer_2": "6_RVAL_2",
             "layer_3": "Gypsum Plasterboard_.025",
@@ -2773,9 +2828,6 @@
         "Puerta interior del proyecto_Rev": {
             "outside_layer": "Painted Oak_.035"
         },
-        "Sgl Clr 3mm - 1002": {
-            "outside_layer": "2"
-        },
         "Sweden Glazing - 1001": {
             "layer_2": "1001",
             "layer_3": "50",
@@ -2788,12 +2840,6 @@
             "layer_3": "Concrete Block (Medium)_.1",
             "layer_4": "Gypsum Plastering_.013",
             "outside_layer": "Brickwork Outer_.1"
-        },
-        "Wall - Energy code standard - Heavyweight_Rev": {
-            "layer_2": "Concrete Block (Medium)_.1",
-            "layer_3": "XPS Extruded Polystyrene  - CO2 Blowing_.0794",
-            "layer_4": "Brickwork Outer_.1",
-            "outside_layer": "Gypsum Plastering_.013"
         }
     },
     "ConstructionProperty:InternalHeatSource": {
@@ -2842,27 +2888,48 @@
         }
     },
     "Curve:Biquadratic": {
-        "CondensingBoilerEff": {
-            "coefficient1_constant": 1.124970374,
-            "coefficient2_x": 0.014963852,
-            "coefficient3_x_2": -0.02599835,
-            "coefficient4_y": 0.0,
-            "coefficient5_y_2": -1.40464e-06,
-            "coefficient6_x_y": -0.00153624,
-            "maximum_value_of_x": 1.0,
-            "maximum_value_of_y": 85.0,
-            "minimum_value_of_x": 0.1,
-            "minimum_value_of_y": 30.0
+        "Heat Pump CapFT": {
+            "coefficient1_constant": 0.9819834328296544,
+            "coefficient2_x": -0.0006885986096624759,
+            "coefficient3_x_2": -3.332771301509123e-05,
+            "coefficient4_y": 0.014109903890925543,
+            "coefficient5_y_2": -5.3419515793967295e-05,
+            "coefficient6_x_y": -5.3909404124716826e-05,
+            "minimum_value_of_x": 25.0,
+            "maximum_value_of_x": 55.0,
+            "minimum_value_of_y": -25.0,
+            "maximum_value_of_y": 20.0,
+            "minimum_curve_output": 0.3,
+            "maximum_curve_output": 1.3,
+            "input_unit_type_for_x": "Temperature",
+            "input_unit_type_for_y": "Temperature",
+            "output_unit_type": "Dimensionless"
+        },
+        "Heat Pump EIRFT": {
+            "coefficient1_constant": 0.6634212880158712,
+            "coefficient2_x": 0.003886790689751869,
+            "coefficient3_x_2": 0.0003691456278445049,
+            "coefficient4_y": -0.01017810048006266,
+            "coefficient5_y_2": 0.00034542594485431356,
+            "coefficient6_x_y": -0.0008054756089964394,
+            "minimum_value_of_x": 25.0,
+            "maximum_value_of_x": 55.0,
+            "minimum_value_of_y": -25.0,
+            "maximum_value_of_y": 20.0,
+            "minimum_curve_output": 0.4,
+            "maximum_curve_output": 4.0,
+            "input_unit_type_for_x": "Temperature",
+            "input_unit_type_for_y": "Temperature",
+            "output_unit_type": "Dimensionless"
         }
     },
-    "Curve:Cubic": {
-        "New style low temperature boiler": {
-            "coefficient1_constant": 0.83888652,
-            "coefficient2_x": 0.132579019,
-            "coefficient3_x_2": -0.17028503,
-            "coefficient4_x_3": 0.047468326,
-            "maximum_value_of_x": 1,
-            "minimum_value_of_x": 0.1
+    "Curve:Quadratic": {
+        "Heat Pump EIRfPLR": {
+            "coefficient1_constant": 1.2,
+            "coefficient2_x": -1.0,
+            "coefficient3_x_2": 0.8,
+            "minimum_value_of_x": 0.0,
+            "maximum_value_of_x": 1.0
         }
     },
     "Daylighting:Controls": {
@@ -3529,6 +3596,30 @@
             "surface_temperature_upper_limit": 2000
         }
     },
+    "HeatPump:PlantLoop:EIR:Heating": {
+        "Heat Pump": {
+            "load_side_inlet_node_name": "Heat Pump Water Inlet Node",
+            "load_side_outlet_node_name": "Heat Pump Water Outlet Node",
+            "condenser_type": "AirSource",
+            "source_side_inlet_node_name": "Heat Pump Outdoor Air Inlet Node",
+            "source_side_outlet_node_name": "Heat Pump Outdoor Air Outlet Node",
+            "load_side_reference_flow_rate": "Autosize",
+            "source_side_reference_flow_rate": "Autosize",
+            "reference_capacity": 12000.0,
+            "reference_coefficient_of_performance": 4.5,
+            "sizing_factor": 1.0,
+            "capacity_modifier_function_of_temperature_curve_name": "Heat Pump CapFT",
+            "electric_input_to_output_ratio_modifier_function_of_temperature_curve_name": "Heat Pump EIRFT",
+            "electric_input_to_output_ratio_modifier_function_of_part_load_ratio_curve_name": "Heat Pump EIRfPLR",
+            "heat_pump_sizing_method": "HeatingCapacity",
+            "control_type": "Load",
+            "flow_mode": "VariableSpeedPumping",
+            "minimum_part_load_ratio": 0.25,
+            "minimum_source_inlet_temperature": -25.0,
+            "maximum_source_inlet_temperature": 35.0,
+            "heat_pump_defrost_control": "None"
+        }
+    },
     "Lights": {
         "FirstFloor:Kitchen General lighting": {
             "design_level_calculation_method": "Watts/Area",
@@ -3617,6 +3708,15 @@
             "schedule_name": "Dwell_DomBed_Light",
             "watts_per_floor_area": 3.4,
             "zone_or_zonelist_or_space_or_spacelist_name": "SecondFloor:Bedroom03"
+        }
+    },
+    "LoadProfile:Plant": {
+        "HW Loop Minimum Circulation": {
+            "inlet_node_name": "HW Loop Minimum Circulation Inlet Node",
+            "outlet_node_name": "HW Loop Minimum Circulation Outlet Node",
+            "load_schedule_name": "Minimum Circulation Load",
+            "peak_flow_rate": 5e-05,
+            "flow_rate_fraction_schedule_name": "Always On"
         }
     },
     "Material": {
@@ -3740,16 +3840,6 @@
             "thickness": 0.1,
             "visible_absorptance": 0.6
         },
-        "PU": {
-            "conductivity": 400,
-            "density": 8960,
-            "roughness": "Smooth",
-            "solar_absorptance": 0.7,
-            "specific_heat": 385,
-            "thermal_absorptance": 0.9,
-            "thickness": 0.001,
-            "visible_absorptance": 0.7
-        },
         "Painted Oak_.035": {
             "conductivity": 0.19,
             "density": 700,
@@ -3801,47 +3891,16 @@
             "visible_absorptance": 0.6
         }
     },
-    "Material:InfraredTransparent": {
-        "IRTMaterial": {}
-    },
     "Material:NoMass": {
-        "5_RVAL_2": {
-            "roughness": "Rough",
-            "solar_absorptance": 0.7,
-            "thermal_absorptance": 0.9,
-            "thermal_resistance": 0.15,
-            "visible_absorptance": 0.7
-        },
         "6_RVAL_2": {
             "roughness": "Rough",
             "solar_absorptance": 0.7,
             "thermal_absorptance": 0.9,
             "thermal_resistance": 0.15,
             "visible_absorptance": 0.7
-        },
-        "LinearBridgingLayer": {
-            "roughness": "Rough",
-            "solar_absorptance": 0.01,
-            "thermal_absorptance": 0.01,
-            "thermal_resistance": 0.6267,
-            "visible_absorptance": 0.01
         }
     },
     "NodeList": {
-        "Aux HW Loop Setpoint Manager 1 Node List": {
-            "nodes": [
-                {
-                    "node_name": "HX Supply Side Outlet Node"
-                }
-            ]
-        },
-        "Aux HW Loop Setpoint Manager Node List": {
-            "nodes": [
-                {
-                    "node_name": "Aux HW Loop Supply Side Outlet"
-                }
-            ]
-        },
         "HW Loop Setpoint Manager Node List": {
             "nodes": [
                 {
@@ -3948,14 +4007,8 @@
             "zone_or_zonelist_or_space_or_spacelist_name": "SecondFloor:Bedroom03"
         }
     },
-    "OutdoorAir:NodeList": {
-        "OutdoorAir:NodeList 1": {
-            "nodes": [
-                {
-                    "node_or_nodelist_name": "DHW Loop Water Heater Outdoor Air Node"
-                }
-            ]
-        }
+    "OutdoorAir:Node": {
+        "Heat Pump Outdoor Air Inlet Node": {}
     },
     "Output:Constructions": {
         "Output:Constructions 1": {
@@ -3972,12 +4025,6 @@
                     "key": "DisplayExtraWarnings"
                 }
             ]
-        }
-    },
-    "Output:Surfaces:Drawing": {
-        "Output:Surfaces:Drawing 1": {
-            "report_specifications_1": "Triangulate3DFace",
-            "report_type": "DXF"
         }
     },
     "Output:Surfaces:List": {
@@ -4036,171 +4083,10 @@
             ]
         }
     },
-    "Output:Variable": {
-        "Output:Variable 1": {
-            "key_value": "Environment",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Site Outdoor Air Drybulb Temperature"
-        },
-        "Output:Variable 2": {
-            "key_value": "Environment",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Site Outdoor Air Relative Humidity"
-        },
-        "Output:Variable 3": {
-            "key_value": "Environment",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Site Wind Speed"
-        },
-        "Output:Variable 4": {
-            "key_value": "Environment",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Site Wind Direction"
-        },
-        "Output:Variable 5": {
-            "key_value": "Environment",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Site Diffuse Solar Radiation Rate per Area"
-        },
-        "Output:Variable 6": {
-            "key_value": "Environment",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Site Direct Solar Radiation Rate per Area"
-        },
-        "Output:Variable 7": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Thermostat Heating Setpoint Temperature"
-        },
-        "Output:Variable 8": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Thermostat Cooling Setpoint Temperature"
-        },
-        "Output:Variable 9": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Air Temperature"
-        },
-        "Output:Variable 10": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Air Relative Humidity"
-        },
-        "Output:Variable 11": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Thermal Comfort Mean Radiant Temperature"
-        },
-        "Output:Variable 12": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Thermal Comfort Clothing Value"
-        },
-        "Output:Variable 13": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Thermal Comfort Fanger Model PPD"
-        },
-        "Output:Variable 14": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone People Occupant Count"
-        },
-        "Output:Variable 15": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "People Air Temperature"
-        },
-        "Output:Variable 16": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Radiant HVAC Mass Flow Rate"
-        },
-        "Output:Variable 17": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Radiant HVAC Outlet Temperature"
-        },
-        "Output:Variable 18": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Zone Radiant HVAC Inlet Temperature"
-        },
-        "Output:Variable 19": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Surface Internal Source Location Temperature"
-        },
-        "Output:Variable 20": {
-            "key_value": "*",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Surface Internal User Specified Location Temperature"
-        },
-        "Output:Variable 21": {
-            "key_value": "Boiler",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Boiler NaturalGas Rate"
-        },
-        "Output:Variable 22": {
-            "key_value": "Boiler",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Boiler Part Load Ratio"
-        },
-        "Output:Variable 23": {
-            "key_value": "Boiler",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Boiler Inlet Temperature"
-        },
-        "Output:Variable 24": {
-            "key_value": "Boiler",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Boiler Outlet Temperature"
-        },
-        "Output:Variable 25": {
-            "key_value": "Heating high water temperature schedule: Always 65.00",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        },
-        "Output:Variable 26": {
-            "key_value": "Heat Source Availability",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        },
-        "Output:Variable 27": {
-            "key_value": "Living Radiant Availavility",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        },
-        "Output:Variable 28": {
-            "key_value": "Kitchen Radiant Availavility",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        },
-        "Output:Variable 29": {
-            "key_value": "Bed1 Radiant Availavility",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        },
-        "Output:Variable 30": {
-            "key_value": "Bed2 Radiant Availavility",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        },
-        "Output:Variable 31": {
-            "key_value": "Bed3 Radiant Availavility",
-            "reporting_frequency": "Timestep",
-            "variable_name": "Schedule Value"
-        }
-    },
+    "Output:Variable": {},
     "Output:VariableDictionary": {
         "Output:VariableDictionary 1": {
             "key_field": "regular"
-        }
-    },
-    "OutputControl:IlluminanceMap:Style": {
-        "OutputControl:IlluminanceMap:Style 1": {
-            "column_separator": "Tab"
         }
     },
     "OutputControl:ReportingTolerances": {
@@ -4365,14 +4251,18 @@
         "HW Loop Supply Side Outlet Branch Pipe": {
             "inlet_node_name": "HW Loop Supply Side Outlet Branch Pipe Inlet",
             "outlet_node_name": "HW Loop Supply Side Outlet"
+        },
+        "HW Loop Demand Bypass Pipe": {
+            "inlet_node_name": "HW Loop Demand Bypass Inlet Node",
+            "outlet_node_name": "HW Loop Demand Bypass Outlet Node"
         }
     },
     "PlantEquipmentList": {
         "HW Loop Scheme 1 Range 1 Equipment List": {
             "equipment": [
                 {
-                    "equipment_name": "Boiler",
-                    "equipment_object_type": "Boiler:HotWater"
+                    "equipment_object_type": "HeatPump:PlantLoop:EIR:Heating",
+                    "equipment_name": "Heat Pump"
                 }
             ]
         }
@@ -4380,7 +4270,7 @@
     "PlantEquipmentOperation:HeatingLoad": {
         "HW Loop Scheme 1": {
             "load_range_1_lower_limit": 0.0,
-            "load_range_1_upper_limit": 1e+15,
+            "load_range_1_upper_limit": 1000000000000000.0,
             "range_1_equipment_list_name": "HW Loop Scheme 1 Range 1 Equipment List"
         }
     },
@@ -4403,9 +4293,9 @@
             "load_distribution_scheme": "SequentialLoad",
             "loop_temperature_setpoint_node_name": "HW Loop Supply Side Outlet",
             "maximum_loop_flow_rate": "Autosize",
-            "maximum_loop_temperature": 100.0,
+            "maximum_loop_temperature": 60.0,
             "minimum_loop_flow_rate": 0.0,
-            "minimum_loop_temperature": 10.0,
+            "minimum_loop_temperature": 5.0,
             "plant_equipment_operation_scheme_name": "HW Loop Operation",
             "plant_loop_demand_calculation_scheme": "SingleSetpoint",
             "plant_loop_volume": "Autocalculate",
@@ -4434,7 +4324,7 @@
         }
     },
     "RunPeriod": {
-        "Sitio (01-01:31-12)": {
+        "Heating season (Oct-Apr)": {
             "apply_weekend_holiday_rule": "Yes",
             "begin_day_of_month": 1,
             "begin_month": 10,
@@ -4609,81 +4499,6 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Air distribution effectiveness (always 1)": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bath Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Bath Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
         "Bath Heating SP SCHED": {
             "data": [
                 {
@@ -4701,7 +4516,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Bath Radiant Availavility": {
+        "Bath Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -4715,141 +4531,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bath Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bath Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "BathB2 Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "BathB3 Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "BathBed2 Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "BathBed2 Heating SP SCHED": {
             "data": [
@@ -4868,7 +4550,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "BathBed2 Radiant Availavility": {
+        "BathBed2 Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -4882,59 +4565,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "BathBed2 Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "BathBed2 Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "BathBed3 Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "BathBed3 Heating SP SCHED": {
             "data": [
@@ -4953,7 +4584,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "BathBed3 Radiant Availavility": {
+        "BathBed3 Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -4967,100 +4599,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "BathBed3 Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "BathBed3 Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed1 Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Bed1 Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "Bed1 Heating SP SCHED": {
             "data": [
@@ -5079,7 +4618,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Bed1 Radiant Availavility": {
+        "Bed1 Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -5093,100 +4633,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed1 Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed1 Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed2 Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Bed2 Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "Bed2 Heating SP SCHED": {
             "data": [
@@ -5205,7 +4652,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Bed2 Radiant Availavility": {
+        "Bed2 Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -5219,100 +4667,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed2 Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed2 Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed3 Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Bed3 Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "Bed3 Heating SP SCHED": {
             "data": [
@@ -5331,7 +4686,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Bed3 Radiant Availavility": {
+        "Bed3 Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -5345,47 +4701,12 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed3 Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Bed3 Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "Clothing Schedule 1656": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5426,7 +4747,7 @@
         "Clothing Schedule 1664": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5467,7 +4788,7 @@
         "Clothing Schedule 1671": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5508,7 +4829,7 @@
         "Clothing Schedule 1678": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5549,7 +4870,7 @@
         "Clothing Schedule 1688": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5590,7 +4911,7 @@
         "Clothing Schedule 1704": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5631,7 +4952,7 @@
         "Clothing Schedule 2035": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5672,7 +4993,7 @@
         "Clothing Schedule 2044": {
             "data": [
                 {
-                    "field": "Through: 4/1"
+                    "field": "Through: 4/30"
                 },
                 {
                     "field": "For: AllDays"
@@ -5710,142 +5031,6 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Control type schedule: Always 4": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 4.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Cooling Fanger comfort setpoint: Always  0.1": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.1
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Cooling fraction schedule": {
-            "data": [
-                {
-                    "field": "Through: 31 Dec"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Fraction"
-        },
-        "Cooling high control temperature schedule: Always 26.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Cooling high water temperature schedule: Always 15.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 15.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Cooling low control temperature schedule: Always 22.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 22.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Cooling low water temperature schedule: Always 10.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 10.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Cooling set point schedule": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 24.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
         "Default Air Velocity for Comfort Calculations": {
             "data": [
                 {
@@ -5859,66 +5044,6 @@
                 },
                 {
                     "field": 0.137
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Design Days Only": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: SummerDesignDay WinterDesignDay"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "For: AllOtherDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Domestic hot water setpoint temperature: Always 50.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 50.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Domestic hot water setpoint temperature: Always 55.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 55.0
                 }
             ],
             "schedule_type_limits_name": "Any Number"
@@ -7357,23 +6482,6 @@
             ],
             "schedule_type_limits_name": "Fraction"
         },
-        "Generic contaminant setpoint: Always 0.5ppm": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.5
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
         "Heat Source Availability": {
             "data": [
                 {
@@ -7391,7 +6499,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Heating Fanger comfort setpoint: Always -0.5": {
+        "Supply Water Temperature Setpoint": {
+            "schedule_type_limits_name": "Temperature",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -7403,221 +6512,9 @@
                     "field": "Until: 24:00"
                 },
                 {
-                    "field": -0.5
+                    "field": 35.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating fraction schedule": {
-            "data": [
-                {
-                    "field": "Through: 31 Dec"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Fraction"
-        },
-        "Heating high control temperature schedule: Always 21.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 21.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating high water temperature schedule: Always 50.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 50.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating high water temperature schedule: Always 65.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 37.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating low control temperature schedule: Always 15.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 15.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating low water temperature schedule: Always 30.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 30.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating low water temperature schedule: Always 40": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 37.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Heating set point schedule": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Hot Water flow set point temperature: Always 80.0 C": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 80.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Kitchen Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Kitchen Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "Kitchen Heating SP SCHED": {
             "data": [
@@ -7636,7 +6533,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Kitchen Radiant Availavility": {
+        "Kitchen Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -7650,100 +6548,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Kitchen Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Kitchen Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Living Control type schedule: CoolingHeating": {
-            "data": [
-                {
-                    "field": "Through: 3/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "Through: 9/30"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 2.0
-                },
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: Alldays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Living Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "Living Heating SP SCHED": {
             "data": [
@@ -7762,7 +6567,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Living Radiant Availavility": {
+        "Living Valve": {
+            "schedule_type_limits_name": "On/Off",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -7776,144 +6582,7 @@
                 {
                     "field": 1.0
                 }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Living Radiant Cooling SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 26.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Living Radiant Heating SP SCHED": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Loop high setpoint temperature: Always 32.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 32.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Loop low setpoint temperature: Always 15.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 15.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Max CO2 concentration: Always 900ppm": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 900.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Min CO2 concentration: Always 600ppm": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 600.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Off": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Off 24/7": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
+            ]
         },
         "On": {
             "data": [
@@ -7945,92 +6614,6 @@
                 },
                 {
                     "field": 1.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "OnSummerDesignDay": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: SummerDesignDay"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "For: AllOtherDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "OnWinterDesignDay": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: WinterDesignDay"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 1.0
-                },
-                {
-                    "field": "For: AllOtherDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "OpaqueShade": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Relative humidity setpoint schedule: Always 50.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 50.0
                 }
             ],
             "schedule_type_limits_name": "Any Number"
@@ -8214,49 +6797,6 @@
             ],
             "schedule_type_limits_name": "Fraction"
         },
-        "TypOperativeTempControlSch": {
-            "data": [
-                {
-                    "field": "Through: 31 Dec"
-                },
-                {
-                    "field": "For: SummerDesignDay WinterDesignDay"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.0
-                },
-                {
-                    "field": "For: AllOtherDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 0.5
-                }
-            ],
-            "schedule_type_limits_name": "Temperature"
-        },
-        "Water heater ambient temperature schedule: Always 20.00": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 20.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
         "Work efficiency": {
             "data": [
                 {
@@ -8274,7 +6814,8 @@
             ],
             "schedule_type_limits_name": "Any Number"
         },
-        "Zone CO2 setpoint: Always 900ppm": {
+        "Radiant Full Flow Control Temperature": {
+            "schedule_type_limits_name": "Temperature",
             "data": [
                 {
                     "field": "Through: 12/31"
@@ -8286,405 +6827,75 @@
                     "field": "Until: 24:00"
                 },
                 {
-                    "field": 900.0
-                }
-            ],
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Zone Comfort Control Type Sched": {
-            "data": [
-                {
-                    "field": "Through: 12/31"
-                },
-                {
-                    "field": "For: AllDays"
-                },
-                {
-                    "field": "Until: 24:00"
-                },
-                {
-                    "field": 4.0
-                }
-            ],
-            "schedule_type_limits_name": "Control Type"
-        }
-    },
-    "Schedule:Day:Hourly": {
-        "0": {
-            "hour_1": 0,
-            "hour_2": 0,
-            "hour_3": 0,
-            "hour_4": 0,
-            "hour_5": 0,
-            "hour_6": 0,
-            "hour_7": 0,
-            "hour_8": 0,
-            "hour_9": 0,
-            "hour_10": 0,
-            "hour_11": 0,
-            "hour_12": 0,
-            "hour_13": 0,
-            "hour_14": 0,
-            "hour_15": 0,
-            "hour_16": 0,
-            "hour_17": 0,
-            "hour_18": 0,
-            "hour_19": 0,
-            "hour_20": 0,
-            "hour_21": 0,
-            "hour_22": 0,
-            "hour_23": 0,
-            "hour_24": 0,
-            "schedule_type_limits_name": "Any Number"
-        },
-        "50": {
-            "hour_1": 50,
-            "hour_2": 50,
-            "hour_3": 50,
-            "hour_4": 50,
-            "hour_5": 50,
-            "hour_6": 50,
-            "hour_7": 50,
-            "hour_8": 50,
-            "hour_9": 50,
-            "hour_10": 50,
-            "hour_11": 50,
-            "hour_12": 50,
-            "hour_13": 50,
-            "hour_14": 50,
-            "hour_15": 50,
-            "hour_16": 50,
-            "hour_17": 50,
-            "hour_18": 50,
-            "hour_19": 50,
-            "hour_20": 50,
-            "hour_21": 50,
-            "hour_22": 50,
-            "hour_23": 50,
-            "hour_24": 50,
-            "schedule_type_limits_name": "Any Number"
-        },
-        "Off": {
-            "hour_1": 0,
-            "hour_2": 0,
-            "hour_3": 0,
-            "hour_4": 0,
-            "hour_5": 0,
-            "hour_6": 0,
-            "hour_7": 0,
-            "hour_8": 0,
-            "hour_9": 0,
-            "hour_10": 0,
-            "hour_11": 0,
-            "hour_12": 0,
-            "hour_13": 0,
-            "hour_14": 0,
-            "hour_15": 0,
-            "hour_16": 0,
-            "hour_17": 0,
-            "hour_18": 0,
-            "hour_19": 0,
-            "hour_20": 0,
-            "hour_21": 0,
-            "hour_22": 0,
-            "hour_23": 0,
-            "hour_24": 0,
-            "schedule_type_limits_name": "Fraction"
-        },
-        "Summer Control Type Day Sch": {
-            "hour_1": 4,
-            "hour_2": 4,
-            "hour_3": 4,
-            "hour_4": 4,
-            "hour_5": 4,
-            "hour_6": 4,
-            "hour_7": 4,
-            "hour_8": 4,
-            "hour_9": 4,
-            "hour_10": 4,
-            "hour_11": 4,
-            "hour_12": 4,
-            "hour_13": 4,
-            "hour_14": 4,
-            "hour_15": 4,
-            "hour_16": 4,
-            "hour_17": 4,
-            "hour_18": 4,
-            "hour_19": 4,
-            "hour_20": 4,
-            "hour_21": 4,
-            "hour_22": 4,
-            "hour_23": 4,
-            "hour_24": 4,
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Summer Control Type Day Sch - cool": {
-            "hour_1": 2,
-            "hour_2": 2,
-            "hour_3": 2,
-            "hour_4": 2,
-            "hour_5": 2,
-            "hour_6": 2,
-            "hour_7": 2,
-            "hour_8": 2,
-            "hour_9": 2,
-            "hour_10": 2,
-            "hour_11": 2,
-            "hour_12": 2,
-            "hour_13": 2,
-            "hour_14": 2,
-            "hour_15": 2,
-            "hour_16": 2,
-            "hour_17": 2,
-            "hour_18": 2,
-            "hour_19": 2,
-            "hour_20": 2,
-            "hour_21": 2,
-            "hour_22": 2,
-            "hour_23": 2,
-            "hour_24": 2,
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Winter Control Type Day Sch": {
-            "hour_1": 4,
-            "hour_2": 4,
-            "hour_3": 4,
-            "hour_4": 4,
-            "hour_5": 4,
-            "hour_6": 4,
-            "hour_7": 4,
-            "hour_8": 4,
-            "hour_9": 4,
-            "hour_10": 4,
-            "hour_11": 4,
-            "hour_12": 4,
-            "hour_13": 4,
-            "hour_14": 4,
-            "hour_15": 4,
-            "hour_16": 4,
-            "hour_17": 4,
-            "hour_18": 4,
-            "hour_19": 4,
-            "hour_20": 4,
-            "hour_21": 4,
-            "hour_22": 4,
-            "hour_23": 4,
-            "hour_24": 4,
-            "schedule_type_limits_name": "Control Type"
-        },
-        "Winter Control Type Day Sch - heat": {
-            "hour_1": 1,
-            "hour_2": 1,
-            "hour_3": 1,
-            "hour_4": 1,
-            "hour_5": 1,
-            "hour_6": 1,
-            "hour_7": 1,
-            "hour_8": 1,
-            "hour_9": 1,
-            "hour_10": 1,
-            "hour_11": 1,
-            "hour_12": 1,
-            "hour_13": 1,
-            "hour_14": 1,
-            "hour_15": 1,
-            "hour_16": 1,
-            "hour_17": 1,
-            "hour_18": 1,
-            "hour_19": 1,
-            "hour_20": 1,
-            "hour_21": 1,
-            "hour_22": 1,
-            "hour_23": 1,
-            "hour_24": 1,
-            "schedule_type_limits_name": "Control Type"
-        },
-        "dhw_profile_day_holidays": {
-            "hour_1": 0,
-            "hour_2": 0,
-            "hour_3": 0,
-            "hour_4": 0,
-            "hour_5": 0,
-            "hour_6": 0,
-            "hour_7": 0,
-            "hour_8": 0,
-            "hour_9": 0,
-            "hour_10": 0,
-            "hour_11": 0,
-            "hour_12": 0,
-            "hour_13": 0,
-            "hour_14": 0,
-            "hour_15": 0,
-            "hour_16": 0,
-            "hour_17": 0,
-            "hour_18": 0,
-            "hour_19": 0,
-            "hour_20": 0,
-            "hour_21": 0,
-            "hour_22": 0,
-            "hour_23": 0,
-            "hour_24": 0,
-            "schedule_type_limits_name": "fraction"
-        },
-        "dhw_profile_day_week": {
-            "hour_1": 0.006,
-            "hour_2": 0.003,
-            "hour_3": 0.001,
-            "hour_4": 0.001,
-            "hour_5": 0.003,
-            "hour_6": 0.097,
-            "hour_7": 0.142,
-            "hour_8": 0.19,
-            "hour_9": 0,
-            "hour_10": 0,
-            "hour_11": 0,
-            "hour_12": 0,
-            "hour_13": 0,
-            "hour_14": 0,
-            "hour_15": 0.033,
-            "hour_16": 0.038,
-            "hour_17": 0.043,
-            "hour_18": 0.058,
-            "hour_19": 0.11,
-            "hour_20": 0.103,
-            "hour_21": 0.06,
-            "hour_22": 0.047,
-            "hour_23": 0.041,
-            "hour_24": 0.024,
-            "schedule_type_limits_name": "fraction"
-        },
-        "dhw_profile_day_weekend": {
-            "hour_1": 0.006,
-            "hour_2": 0.003,
-            "hour_3": 0.001,
-            "hour_4": 0.001,
-            "hour_5": 0.003,
-            "hour_6": 0.021,
-            "hour_7": 0.075,
-            "hour_8": 0.079,
-            "hour_9": 0.076,
-            "hour_10": 0.067,
-            "hour_11": 0.061,
-            "hour_12": 0.05,
-            "hour_13": 0.042,
-            "hour_14": 0.038,
-            "hour_15": 0.033,
-            "hour_16": 0.038,
-            "hour_17": 0.043,
-            "hour_18": 0.058,
-            "hour_19": 0.068,
-            "hour_20": 0.065,
-            "hour_21": 0.06,
-            "hour_22": 0.047,
-            "hour_23": 0.041,
-            "hour_24": 0.024,
-            "schedule_type_limits_name": "fraction"
-        }
-    },
-    "Schedule:Week:Compact": {
-        "dhw_profile": {
-            "data": [
-                {
-                    "daytype_list": "Weekdays",
-                    "schedule_day_name": "dhw_profile_day_week"
-                },
-                {
-                    "daytype_list": "Weekends",
-                    "schedule_day_name": "dhw_profile_day_weekend"
-                },
-                {
-                    "daytype_list": "Holiday",
-                    "schedule_day_name": "dhw_profile_day_holidays"
-                },
-                {
-                    "daytype_list": "AllOtherDays",
-                    "schedule_day_name": "dhw_profile_day_week"
+                    "field": 50.0
                 }
             ]
-        }
-    },
-    "Schedule:Week:Daily": {
-        "Off": {
-            "customday1_schedule_day_name": "Off",
-            "customday2_schedule_day_name": "Off",
-            "friday_schedule_day_name": "Off",
-            "holiday_schedule_day_name": "Off",
-            "monday_schedule_day_name": "Off",
-            "saturday_schedule_day_name": "Off",
-            "summerdesignday_schedule_day_name": "Off",
-            "sunday_schedule_day_name": "Off",
-            "thursday_schedule_day_name": "Off",
-            "tuesday_schedule_day_name": "Off",
-            "wednesday_schedule_day_name": "Off",
-            "winterdesignday_schedule_day_name": "Off"
         },
-        "Summer Control Type Week Sch": {
-            "customday1_schedule_day_name": "Summer Control Type Day Sch",
-            "customday2_schedule_day_name": "Summer Control Type Day Sch",
-            "friday_schedule_day_name": "Summer Control Type Day Sch",
-            "holiday_schedule_day_name": "Summer Control Type Day Sch",
-            "monday_schedule_day_name": "Summer Control Type Day Sch",
-            "saturday_schedule_day_name": "Summer Control Type Day Sch",
-            "summerdesignday_schedule_day_name": "Summer Control Type Day Sch",
-            "sunday_schedule_day_name": "Summer Control Type Day Sch",
-            "thursday_schedule_day_name": "Summer Control Type Day Sch",
-            "tuesday_schedule_day_name": "Summer Control Type Day Sch",
-            "wednesday_schedule_day_name": "Summer Control Type Day Sch",
-            "winterdesignday_schedule_day_name": "Summer Control Type Day Sch"
-        },
-        "Summer Control Type Week Sch - cool": {
-            "customday1_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "customday2_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "friday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "holiday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "monday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "saturday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "summerdesignday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "sunday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "thursday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "tuesday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "wednesday_schedule_day_name": "Summer Control Type Day Sch - cool",
-            "winterdesignday_schedule_day_name": "Summer Control Type Day Sch - cool"
-        },
-        "Winter Control Type Week Sch": {
-            "customday1_schedule_day_name": "Winter Control Type Day Sch",
-            "customday2_schedule_day_name": "Winter Control Type Day Sch",
-            "friday_schedule_day_name": "Winter Control Type Day Sch",
-            "holiday_schedule_day_name": "Winter Control Type Day Sch",
-            "monday_schedule_day_name": "Winter Control Type Day Sch",
-            "saturday_schedule_day_name": "Winter Control Type Day Sch",
-            "summerdesignday_schedule_day_name": "Winter Control Type Day Sch",
-            "sunday_schedule_day_name": "Winter Control Type Day Sch",
-            "thursday_schedule_day_name": "Winter Control Type Day Sch",
-            "tuesday_schedule_day_name": "Winter Control Type Day Sch",
-            "wednesday_schedule_day_name": "Winter Control Type Day Sch",
-            "winterdesignday_schedule_day_name": "Winter Control Type Day Sch"
-        },
-        "Winter Control Type Week Sch - heat": {
-            "customday1_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "customday2_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "friday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "holiday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "monday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "saturday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "summerdesignday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "sunday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "thursday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "tuesday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "wednesday_schedule_day_name": "Winter Control Type Day Sch - heat",
-            "winterdesignday_schedule_day_name": "Winter Control Type Day Sch - heat"
-        }
-    },
-    "Schedule:Year": {
-        "dhw_sch": {
-            "schedule_type_limits_name": "fraction",
-            "schedule_weeks": [
+        "Bathroom Radiant Heating Setpoint": {
+            "schedule_type_limits_name": "Temperature",
+            "data": [
                 {
-                    "end_day": 31,
-                    "end_month": 12,
-                    "schedule_week_name": "dhw_profile",
-                    "start_day": 1,
-                    "start_month": 1
+                    "field": "Through: 12/31"
+                },
+                {
+                    "field": "For: AllDays"
+                },
+                {
+                    "field": "Until: 24:00"
+                },
+                {
+                    "field": 20.0
+                }
+            ]
+        },
+        "Heating Only Control Type": {
+            "schedule_type_limits_name": "Control Type",
+            "data": [
+                {
+                    "field": "Through: 12/31"
+                },
+                {
+                    "field": "For: AllDays"
+                },
+                {
+                    "field": "Until: 24:00"
+                },
+                {
+                    "field": 1.0
+                }
+            ]
+        },
+        "Minimum Circulation Load": {
+            "schedule_type_limits_name": "Any Number",
+            "data": [
+                {
+                    "field": "Through: 12/31"
+                },
+                {
+                    "field": "For: AllDays"
+                },
+                {
+                    "field": "Until: 24:00"
+                },
+                {
+                    "field": 0.0
+                }
+            ]
+        },
+        "Always On": {
+            "schedule_type_limits_name": "Fraction",
+            "data": [
+                {
+                    "field": "Through: 12/31"
+                },
+                {
+                    "field": "For: AllDays"
+                },
+                {
+                    "field": "Until: 24:00"
+                },
+                {
+                    "field": 1.0
                 }
             ]
         }
@@ -8715,7 +6926,7 @@
     "SetpointManager:Scheduled": {
         "HW Loop Setpoint Manager": {
             "control_variable": "Temperature",
-            "schedule_name": "Heating high water temperature schedule: Always 65.00",
+            "schedule_name": "Supply Water Temperature Setpoint",
             "setpoint_node_or_nodelist_name": "HW Loop Setpoint Manager Node List"
         }
     },
@@ -8833,8 +7044,8 @@
     },
     "SimulationControl": {
         "SimulationControl 1": {
-            "do_plant_sizing_calculation": "No",
-            "do_system_sizing_calculation": "Yes",
+            "do_plant_sizing_calculation": "Yes",
+            "do_system_sizing_calculation": "No",
             "do_zone_sizing_calculation": "Yes",
             "run_simulation_for_sizing_periods": "No",
             "run_simulation_for_weather_file_run_periods": "Yes"
@@ -8864,74 +7075,26 @@
     },
     "Site:GroundTemperature:BuildingSurface": {
         "Site:GroundTemperature:BuildingSurface 1": {
-            "april_ground_temperature": 18,
-            "august_ground_temperature": 18,
-            "december_ground_temperature": 18,
-            "february_ground_temperature": 18,
-            "january_ground_temperature": 18,
-            "july_ground_temperature": 18,
-            "june_ground_temperature": 18,
-            "march_ground_temperature": 18,
-            "may_ground_temperature": 18,
-            "november_ground_temperature": 18,
-            "october_ground_temperature": 18,
-            "september_ground_temperature": 18
-        }
-    },
-    "Site:GroundTemperature:Deep": {
-        "Site:GroundTemperature:Deep 1": {
-            "april_deep_ground_temperature": 14,
-            "august_deep_ground_temperature": 14,
-            "december_deep_ground_temperature": 14,
-            "february_deep_ground_temperature": 14,
-            "january_deep_ground_temperature": 14,
-            "july_deep_ground_temperature": 14,
-            "june_deep_ground_temperature": 14,
-            "march_deep_ground_temperature": 14,
-            "may_deep_ground_temperature": 14,
-            "november_deep_ground_temperature": 14,
-            "october_deep_ground_temperature": 14,
-            "september_deep_ground_temperature": 14
-        }
-    },
-    "Site:GroundTemperature:FCfactorMethod": {
-        "Site:GroundTemperature:FCfactorMethod 1": {
-            "april_ground_temperature": 0.95,
-            "august_ground_temperature": 15.74,
-            "december_ground_temperature": 1.18,
-            "february_ground_temperature": -2.83,
-            "january_ground_temperature": -2.0,
-            "july_ground_temperature": 14.78,
-            "june_ground_temperature": 11.64,
-            "march_ground_temperature": -1.36,
-            "may_ground_temperature": 6.98,
-            "november_ground_temperature": 5.66,
-            "october_ground_temperature": 10.5,
-            "september_ground_temperature": 14.11
-        }
-    },
-    "Site:GroundTemperature:Shallow": {
-        "Site:GroundTemperature:Shallow 1": {
-            "april_surface_ground_temperature": 14,
-            "august_surface_ground_temperature": 14,
-            "december_surface_ground_temperature": 14,
-            "february_surface_ground_temperature": 14,
-            "january_surface_ground_temperature": 14,
-            "july_surface_ground_temperature": 14,
-            "june_surface_ground_temperature": 14,
-            "march_surface_ground_temperature": 14,
-            "may_surface_ground_temperature": 14,
-            "november_surface_ground_temperature": 14,
-            "october_surface_ground_temperature": 14,
-            "september_surface_ground_temperature": 14
+            "january_ground_temperature": 5.36,
+            "february_ground_temperature": 4.2,
+            "march_ground_temperature": 4.38,
+            "april_ground_temperature": 5.84,
+            "may_ground_temperature": 8.2,
+            "june_ground_temperature": 10.82,
+            "july_ground_temperature": 13.0,
+            "august_ground_temperature": 14.15,
+            "september_ground_temperature": 13.98,
+            "october_ground_temperature": 12.52,
+            "november_ground_temperature": 10.16,
+            "december_ground_temperature": 7.54
         }
     },
     "Site:Location": {
-        "Sitio (01-01:31-12)  (01-01:31-12)": {
-            "elevation": 61,
-            "latitude": 59.62,
+        "stockholm_ arlanda_swe design_conditions": {
+            "latitude": 59.65,
             "longitude": 17.95,
-            "time_zone": 1
+            "time_zone": 1.0,
+            "elevation": 61.0
         }
     },
     "Site:WaterMainsTemperature": {
@@ -8950,16 +7113,10 @@
     },
     "Sizing:Plant": {
         "Sizing:Plant 1": {
-            "design_loop_exit_temperature": 65,
-            "loop_design_temperature_difference": 10.0,
+            "plant_or_condenser_loop_name": "HW Loop",
             "loop_type": "Heating",
-            "plant_or_condenser_loop_name": "HW Loop"
-        },
-        "Sizing:Plant 2": {
-            "design_loop_exit_temperature": 37,
-            "loop_design_temperature_difference": 5.0,
-            "loop_type": "Heating",
-            "plant_or_condenser_loop_name": "Aux HW Loop"
+            "design_loop_exit_temperature": 35.0,
+            "loop_design_temperature_difference": 5.0
         }
     },
     "Sizing:Zone": {
@@ -9237,89 +7394,42 @@
         }
     },
     "SizingPeriod:DesignDay": {
-        "Summer Design Day in Sitio (01-01:31-12) Aug": {
-            "barometric_pressure": 100594.3,
-            "daily_dry_bulb_temperature_range": 11.9,
-            "day_of_month": 15,
-            "day_type": "SummerDesignDay",
-            "daylight_saving_time_indicator": "Yes",
-            "humidity_condition_type": "WetBulb",
-            "maximum_dry_bulb_temperature": 28.1,
-            "month": 8,
-            "rain_indicator": "No",
-            "sky_clearness": 0.98,
-            "snow_indicator": "No",
-            "solar_model_indicator": "ASHRAEClearSky",
-            "wetbulb_or_dewpoint_at_maximum_dry_bulb": 17.7,
-            "wind_direction": 0,
-            "wind_speed": 0
-        },
-        "Summer Design Day in Sitio (01-01:31-12) Jul": {
-            "barometric_pressure": 100594.3,
-            "daily_dry_bulb_temperature_range": 13.1,
-            "day_of_month": 15,
-            "day_type": "SummerDesignDay",
-            "daylight_saving_time_indicator": "Yes",
-            "humidity_condition_type": "WetBulb",
-            "maximum_dry_bulb_temperature": 30.2,
-            "month": 7,
-            "rain_indicator": "No",
-            "sky_clearness": 0.98,
-            "snow_indicator": "No",
-            "solar_model_indicator": "ASHRAEClearSky",
-            "wetbulb_or_dewpoint_at_maximum_dry_bulb": 18.8,
-            "wind_direction": 0,
-            "wind_speed": 0
-        },
-        "Summer Design Day in Sitio (01-01:31-12) Jun": {
-            "barometric_pressure": 100594.3,
-            "daily_dry_bulb_temperature_range": 13.3,
-            "day_of_month": 15,
-            "day_type": "SummerDesignDay",
-            "daylight_saving_time_indicator": "Yes",
-            "humidity_condition_type": "WetBulb",
-            "maximum_dry_bulb_temperature": 27.6,
-            "month": 6,
-            "rain_indicator": "No",
-            "sky_clearness": 0.98,
-            "snow_indicator": "No",
-            "solar_model_indicator": "ASHRAEClearSky",
-            "wetbulb_or_dewpoint_at_maximum_dry_bulb": 17,
-            "wind_direction": 0,
-            "wind_speed": 0
-        },
-        "Summer Design Day in Sitio (01-01:31-12) Sep": {
-            "barometric_pressure": 100594.3,
-            "daily_dry_bulb_temperature_range": 9.9,
-            "day_of_month": 15,
-            "day_type": "SummerDesignDay",
-            "daylight_saving_time_indicator": "Yes",
-            "humidity_condition_type": "WetBulb",
-            "maximum_dry_bulb_temperature": 23.1,
-            "month": 9,
-            "rain_indicator": "No",
-            "sky_clearness": 0.98,
-            "snow_indicator": "No",
-            "solar_model_indicator": "ASHRAEClearSky",
-            "wetbulb_or_dewpoint_at_maximum_dry_bulb": 15.9,
-            "wind_direction": 0,
-            "wind_speed": 0
-        },
-        "Winter Design Day in Sitio (01-01:31-12)": {
-            "barometric_pressure": 100594.3,
-            "daily_dry_bulb_temperature_range": 0,
-            "day_of_month": 15,
+        "stockholm_ arlanda ann htg 99.6% condns db": {
+            "month": 2,
+            "day_of_month": 21,
             "day_type": "WinterDesignDay",
-            "daylight_saving_time_indicator": "No",
+            "maximum_dry_bulb_temperature": -17.8,
+            "daily_dry_bulb_temperature_range": 0.0,
+            "dry_bulb_temperature_range_modifier_type": "DefaultMultipliers",
             "humidity_condition_type": "WetBulb",
-            "maximum_dry_bulb_temperature": -13.8,
-            "month": 1,
+            "wetbulb_or_dewpoint_at_maximum_dry_bulb": -17.8,
+            "barometric_pressure": 100594.0,
+            "wind_speed": 2.4,
+            "wind_direction": 250.0,
             "rain_indicator": "No",
-            "sky_clearness": 0,
             "snow_indicator": "No",
-            "wetbulb_or_dewpoint_at_maximum_dry_bulb": -13.8,
-            "wind_direction": 250,
-            "wind_speed": 2.1
+            "daylight_saving_time_indicator": "No",
+            "solar_model_indicator": "ASHRAEClearSky",
+            "sky_clearness": 0.0
+        },
+        "stockholm_ arlanda ann clg .4% condns db=>mwb": {
+            "month": 7,
+            "day_of_month": 21,
+            "day_type": "SummerDesignDay",
+            "maximum_dry_bulb_temperature": 27.1,
+            "daily_dry_bulb_temperature_range": 9.4,
+            "dry_bulb_temperature_range_modifier_type": "DefaultMultipliers",
+            "humidity_condition_type": "WetBulb",
+            "wetbulb_or_dewpoint_at_maximum_dry_bulb": 17.5,
+            "barometric_pressure": 100594.0,
+            "wind_speed": 4.4,
+            "wind_direction": 220.0,
+            "rain_indicator": "No",
+            "snow_indicator": "No",
+            "daylight_saving_time_indicator": "No",
+            "solar_model_indicator": "ASHRAETau",
+            "ashrae_clear_sky_optical_depth_for_beam_irradiance_taub": 0.395,
+            "ashrae_clear_sky_optical_depth_for_diffuse_irradiance_taud": 2.22
         }
     },
     "SurfaceConvectionAlgorithm:Inside": {
@@ -9330,32 +7440,6 @@
     "SurfaceConvectionAlgorithm:Outside": {
         "SurfaceConvectionAlgorithm:Outside 1": {
             "algorithm": "DOE-2"
-        }
-    },
-    "ThermostatSetpoint:SingleCooling": {
-        "FirstFloor:Kitchen SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "Kitchen Cooling SP SCHED"
-        },
-        "FirstFloor:LivingRoom SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "Living Cooling SP SCHED"
-        },
-        "SecondFloor:Bath SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "Bath Cooling SP SCHED"
-        },
-        "SecondFloor:BathXBed02 SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "BathBed2 Cooling SP SCHED"
-        },
-        "SecondFloor:BathXBed03 SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "BathBed3 Cooling SP SCHED"
-        },
-        "SecondFloor:Bedroom01 SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "Bed1 Cooling SP SCHED"
-        },
-        "SecondFloor:Bedroom02 SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "Bed2 Cooling SP SCHED"
-        },
-        "SecondFloor:Bedroom03 SimpleCooling SP": {
-            "setpoint_temperature_schedule_name": "Bed3 Cooling SP SCHED"
         }
     },
     "ThermostatSetpoint:SingleHeating": {
@@ -9386,7 +7470,7 @@
     },
     "Timestep": {
         "Timestep 1": {
-            "number_of_timesteps_per_hour": 12
+            "number_of_timesteps_per_hour": 2
         }
     },
     "Version": {
@@ -9398,18 +7482,6 @@
         "1001": {
             "gas_type": "Air",
             "thickness": 0.006
-        },
-        "1004": {
-            "gas_type": "Argon",
-            "thickness": 0.013
-        },
-        "Half thickness 1001": {
-            "gas_type": "Air",
-            "thickness": 0.003
-        },
-        "Half thickness 1004": {
-            "gas_type": "Argon",
-            "thickness": 0.0065
         }
     },
     "WindowMaterial:Glazing": {
@@ -9427,36 +7499,6 @@
             "solar_transmittance_at_normal_incidence": 0.837,
             "thickness": 0.003,
             "visible_transmittance_at_normal_incidence": 0.898
-        },
-        "3": {
-            "back_side_infrared_hemispherical_emissivity": 0.84,
-            "back_side_solar_reflectance_at_normal_incidence": 0.071,
-            "back_side_visible_reflectance_at_normal_incidence": 0.08,
-            "conductivity": 0.9,
-            "dirt_correction_factor_for_solar_and_visible_transmittance": 1,
-            "front_side_infrared_hemispherical_emissivity": 0.84,
-            "front_side_solar_reflectance_at_normal_incidence": 0.071,
-            "front_side_visible_reflectance_at_normal_incidence": 0.08,
-            "infrared_transmittance_at_normal_incidence": 0.0,
-            "optical_data_type": "SpectralAverage",
-            "solar_transmittance_at_normal_incidence": 0.775,
-            "thickness": 0.006,
-            "visible_transmittance_at_normal_incidence": 0.881
-        },
-        "42": {
-            "back_side_infrared_hemispherical_emissivity": 0.1,
-            "back_side_solar_reflectance_at_normal_incidence": 0.22,
-            "back_side_visible_reflectance_at_normal_incidence": 0.078,
-            "conductivity": 0.9,
-            "dirt_correction_factor_for_solar_and_visible_transmittance": 1,
-            "front_side_infrared_hemispherical_emissivity": 0.84,
-            "front_side_solar_reflectance_at_normal_incidence": 0.17,
-            "front_side_visible_reflectance_at_normal_incidence": 0.055,
-            "infrared_transmittance_at_normal_incidence": 0.0,
-            "optical_data_type": "SpectralAverage",
-            "solar_transmittance_at_normal_incidence": 0.6,
-            "thickness": 0.006,
-            "visible_transmittance_at_normal_incidence": 0.84
         },
         "50": {
             "back_side_infrared_hemispherical_emissivity": 0.72,
@@ -9476,7 +7518,7 @@
     },
     "WindowProperty:FrameAndDivider": {
         "1": {
-            "divider_conductance": 500,
+            "divider_conductance": 1.84,
             "divider_inside_projection": 0.0,
             "divider_outside_projection": 0.0,
             "divider_solar_absorptance": 0.3,
@@ -9484,7 +7526,7 @@
             "divider_type": "DividedLite",
             "divider_visible_absorptance": 0.3,
             "divider_width": 0.02,
-            "frame_conductance": 500,
+            "frame_conductance": 1.84,
             "frame_inside_projection": 0.0,
             "frame_outside_projection": 0.0,
             "frame_solar_absorptance": 0.3,
@@ -9495,7 +7537,7 @@
             "inside_reveal_solar_absorptance": 0.3,
             "inside_sill_depth": 0.0,
             "inside_sill_solar_absorptance": 0.3,
-            "nfrc_product_type_for_assembly_calculations": "CurtainWall",
+            "nfrc_product_type_for_assembly_calculations": "CasementDouble",
             "number_of_horizontal_dividers": 1,
             "number_of_vertical_dividers": 1,
             "outside_reveal_solar_absorptance": 0.3,
@@ -9625,65 +7667,49 @@
         "FirstFloor:Kitchen Thermostat": {
             "control_1_name": "FirstFloor:Kitchen SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "FirstFloor:Kitchen SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "Kitchen Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "FirstFloor:Kitchen"
         },
         "FirstFloor:LivingRoom Thermostat": {
             "control_1_name": "FirstFloor:LivingRoom SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "FirstFloor:LivingRoom SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "Living Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "FirstFloor:LivingRoom"
         },
         "SecondFloor:Bath Thermostat": {
             "control_1_name": "SecondFloor:Bath SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "SecondFloor:Bath SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "Bath Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "SecondFloor:Bath"
         },
         "SecondFloor:BathXBed02 Thermostat": {
             "control_1_name": "SecondFloor:BathXBed02 SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "SecondFloor:BathXBed02 SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "BathB2 Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "SecondFloor:BathXBed02"
         },
         "SecondFloor:BathXBed03 Thermostat": {
             "control_1_name": "SecondFloor:BathXBed03 SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "SecondFloor:BathXBed03 SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "BathB3 Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "SecondFloor:BathXBed03"
         },
         "SecondFloor:Bedroom01 Thermostat": {
             "control_1_name": "SecondFloor:Bedroom01 SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "SecondFloor:Bedroom01 SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "Bed1 Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "SecondFloor:Bedroom01"
         },
         "SecondFloor:Bedroom02 Thermostat": {
             "control_1_name": "SecondFloor:Bedroom02 SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "SecondFloor:Bedroom02 SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "Bed2 Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "SecondFloor:Bedroom02"
         },
         "SecondFloor:Bedroom03 Thermostat": {
-            "control_1_name": "SecondFloor:BathXBed03 SimpleHeating SP",
+            "control_1_name": "SecondFloor:Bedroom03 SimpleHeating SP",
             "control_1_object_type": "ThermostatSetpoint:SingleHeating",
-            "control_2_name": "SecondFloor:Bedroom03 SimpleCooling SP",
-            "control_2_object_type": "ThermostatSetpoint:SingleCooling",
-            "control_type_schedule_name": "Bed3 Control type schedule: CoolingHeating",
+            "control_type_schedule_name": "Heating Only Control Type",
             "zone_or_zonelist_name": "SecondFloor:Bedroom03"
         }
     },
@@ -9695,16 +7721,12 @@
             "zone_return_air_node_or_nodelist_name": "SecondFloor:Bedroom03 Return Outlet"
         },
         "ZoneHVAC:EquipmentConnections 2": {
-            "zone_air_exhaust_node_or_nodelist_name": "SecondFloor:BathXBed03 Zone Exhaust Node",
-            "zone_air_inlet_node_or_nodelist_name": "SecondFloor:BathXBed03 Zone Inlet Node",
             "zone_air_node_name": "SecondFloor:BathXBed03 Zone Air Node",
             "zone_conditioning_equipment_list_name": "SecondFloor:BathXBed03 Equipment",
             "zone_name": "SecondFloor:BathXBed03",
             "zone_return_air_node_or_nodelist_name": "SecondFloor:BathXBed03 Return Outlet"
         },
         "ZoneHVAC:EquipmentConnections 3": {
-            "zone_air_exhaust_node_or_nodelist_name": "SecondFloor:BathXBed02 Zone Exhaust Node",
-            "zone_air_inlet_node_or_nodelist_name": "SecondFloor:BathXBed02 Zone Inlet Node",
             "zone_air_node_name": "SecondFloor:BathXBed02 Zone Air Node",
             "zone_conditioning_equipment_list_name": "SecondFloor:BathXBed02 Equipment",
             "zone_name": "SecondFloor:BathXBed02",
@@ -9717,8 +7739,6 @@
             "zone_return_air_node_or_nodelist_name": "SecondFloor:Bedroom02 Return Outlet"
         },
         "ZoneHVAC:EquipmentConnections 5": {
-            "zone_air_exhaust_node_or_nodelist_name": "SecondFloor:Bath Zone Exhaust Node",
-            "zone_air_inlet_node_or_nodelist_name": "SecondFloor:Bath Zone Inlet Node",
             "zone_air_node_name": "SecondFloor:Bath Zone Air Node",
             "zone_conditioning_equipment_list_name": "SecondFloor:Bath Equipment",
             "zone_name": "SecondFloor:Bath",
@@ -9749,10 +7769,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "FirstFloor:Kitchen Radiant surface",
-                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "FirstFloor:Kitchen Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9762,10 +7780,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "FirstFloor:LivingRoom Radiant surface",
-                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "FirstFloor:LivingRoom Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9775,10 +7791,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "SecondFloor: Bath IdealLoadSystem",
-                    "zone_equipment_object_type": "ZoneHVAC:IdealLoadsAirSystem",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "SecondFloor:Bath Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9788,10 +7802,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "SecondFloor: BathBed02 IdealLoadSystem",
-                    "zone_equipment_object_type": "ZoneHVAC:IdealLoadsAirSystem",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "SecondFloor:BathXBed02 Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9801,10 +7813,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "SecondFloor: BathBed03 IdealLoadSystem",
-                    "zone_equipment_object_type": "ZoneHVAC:IdealLoadsAirSystem",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "SecondFloor:BathXBed03 Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9814,10 +7824,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "SecondFloor:Bedroom01 Radiant surface",
-                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "SecondFloor:Bedroom01 Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9827,10 +7835,8 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "SecondFloor:Bedroom02 Radiant surface",
-                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "SecondFloor:Bedroom02 Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
@@ -9840,79 +7846,15 @@
                 {
                     "zone_equipment_cooling_sequence": 1,
                     "zone_equipment_heating_or_no_load_sequence": 1,
-                    "zone_equipment_name": "SecondFloor:Bedroom03 Radiant surface",
-                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow",
-                    "zone_equipment_sequential_cooling_fraction_schedule_name": "Cooling fraction schedule",
-                    "zone_equipment_sequential_heating_fraction_schedule_name": "Heating fraction schedule"
+                    "zone_equipment_name": "SecondFloor:Bedroom03 Radiant Circuit",
+                    "zone_equipment_object_type": "ZoneHVAC:LowTemperatureRadiant:VariableFlow"
                 }
             ],
             "load_distribution_scheme": "SequentialLoad"
         }
     },
-    "ZoneHVAC:IdealLoadsAirSystem": {
-        "SecondFloor: Bath IdealLoadSystem": {
-            "availability_schedule_name": "Bath Radiant Availavility",
-            "cooling_limit": "NoLimit",
-            "dehumidification_control_type": "None",
-            "demand_controlled_ventilation_type": "None",
-            "heat_recovery_type": "None",
-            "heating_limit": "NoLimit",
-            "humidification_control_type": "None",
-            "latent_heat_recovery_effectiveness": 0.65,
-            "maximum_cooling_air_flow_rate": "Autosize",
-            "maximum_heating_air_flow_rate": "Autosize",
-            "maximum_heating_supply_air_humidity_ratio": 0.0156,
-            "maximum_heating_supply_air_temperature": 50,
-            "minimum_cooling_supply_air_humidity_ratio": 0.0077,
-            "minimum_cooling_supply_air_temperature": 13,
-            "outdoor_air_economizer_type": "NoEconomizer",
-            "sensible_heat_recovery_effectiveness": 0.7,
-            "zone_exhaust_air_node_name": "SecondFloor:Bath Zone Exhaust Node",
-            "zone_supply_air_node_name": "SecondFloor:Bath Zone Inlet Node"
-        },
-        "SecondFloor: BathBed02 IdealLoadSystem": {
-            "availability_schedule_name": "BathBed2 Radiant Availavility",
-            "cooling_limit": "NoLimit",
-            "dehumidification_control_type": "None",
-            "demand_controlled_ventilation_type": "None",
-            "heat_recovery_type": "None",
-            "heating_limit": "NoLimit",
-            "humidification_control_type": "None",
-            "latent_heat_recovery_effectiveness": 0.65,
-            "maximum_cooling_air_flow_rate": "Autosize",
-            "maximum_heating_air_flow_rate": "Autosize",
-            "maximum_heating_supply_air_humidity_ratio": 0.0156,
-            "maximum_heating_supply_air_temperature": 50,
-            "minimum_cooling_supply_air_humidity_ratio": 0.0077,
-            "minimum_cooling_supply_air_temperature": 13,
-            "outdoor_air_economizer_type": "NoEconomizer",
-            "sensible_heat_recovery_effectiveness": 0.7,
-            "zone_exhaust_air_node_name": "SecondFloor:BathXBed02 Zone Exhaust Node",
-            "zone_supply_air_node_name": "SecondFloor:BathXBed02 Zone Inlet Node"
-        },
-        "SecondFloor: BathBed03 IdealLoadSystem": {
-            "availability_schedule_name": "BathBed3 Radiant Availavility",
-            "cooling_limit": "NoLimit",
-            "dehumidification_control_type": "None",
-            "demand_controlled_ventilation_type": "None",
-            "heat_recovery_type": "None",
-            "heating_limit": "NoLimit",
-            "humidification_control_type": "None",
-            "latent_heat_recovery_effectiveness": 0.65,
-            "maximum_cooling_air_flow_rate": "Autosize",
-            "maximum_heating_air_flow_rate": "Autosize",
-            "maximum_heating_supply_air_humidity_ratio": 0.0156,
-            "maximum_heating_supply_air_temperature": 50,
-            "minimum_cooling_supply_air_humidity_ratio": 0.0077,
-            "minimum_cooling_supply_air_temperature": 13,
-            "outdoor_air_economizer_type": "NoEconomizer",
-            "sensible_heat_recovery_effectiveness": 0.7,
-            "zone_exhaust_air_node_name": "SecondFloor:BathXBed03 Zone Exhaust Node",
-            "zone_supply_air_node_name": "SecondFloor:BathXBed03 Zone Inlet Node"
-        }
-    },
     "ZoneHVAC:LowTemperatureRadiant:SurfaceGroup": {
-        "FirstFloor:Kitchen Radiant surface list": {
+        "FirstFloor:Kitchen Radiant Circuit Surfaces": {
             "surface_fractions": [
                 {
                     "flow_fraction_for_surface": 0.262143,
@@ -9924,7 +7866,7 @@
                 }
             ]
         },
-        "FirstFloor:LivingRoom Radiant surface list": {
+        "FirstFloor:LivingRoom Radiant Circuit Surfaces": {
             "surface_fractions": [
                 {
                     "flow_fraction_for_surface": 1.0,
@@ -9932,7 +7874,7 @@
                 }
             ]
         },
-        "SecondFloor:Bedroom01 Radiant surface list": {
+        "SecondFloor:Bedroom01 Radiant Circuit Surfaces": {
             "surface_fractions": [
                 {
                     "flow_fraction_for_surface": 1.0,
@@ -9940,7 +7882,7 @@
                 }
             ]
         },
-        "SecondFloor:Bedroom02 Radiant surface list": {
+        "SecondFloor:Bedroom02 Radiant Circuit Surfaces": {
             "surface_fractions": [
                 {
                     "flow_fraction_for_surface": 0.228969,
@@ -9952,97 +7894,152 @@
                 }
             ]
         },
-        "SecondFloor:Bedroom03 Radiant surface list": {
+        "SecondFloor:Bedroom03 Radiant Circuit Surfaces": {
             "surface_fractions": [
                 {
                     "flow_fraction_for_surface": 1.0,
                     "surface_name": "SecondFloor:Bedroom03_Floor_0_0_0"
                 }
             ]
+        },
+        "SecondFloor:Bath Radiant Circuit Surfaces": {
+            "surface_fractions": [
+                {
+                    "surface_name": "SecondFloor:Bath_Floor_0_0_0",
+                    "flow_fraction_for_surface": 1.0
+                }
+            ]
+        },
+        "SecondFloor:BathXBed02 Radiant Circuit Surfaces": {
+            "surface_fractions": [
+                {
+                    "surface_name": "SecondFloor:BathXBed02_Floor_0_0_0",
+                    "flow_fraction_for_surface": 1.0
+                }
+            ]
+        },
+        "SecondFloor:BathXBed03 Radiant Circuit Surfaces": {
+            "surface_fractions": [
+                {
+                    "surface_name": "SecondFloor:BathXBed03_Floor_0_0_0",
+                    "flow_fraction_for_surface": 1.0
+                }
+            ]
         }
     },
     "ZoneHVAC:LowTemperatureRadiant:VariableFlow": {
-        "FirstFloor:Kitchen Radiant surface": {
-            "availability_schedule_name": "Kitchen Radiant Availavility",
+        "FirstFloor:Kitchen Radiant Circuit": {
+            "availability_schedule_name": "Kitchen Valve",
             "circuit_length": 70,
-            "cooling_design_capacity": "Autosize",
-            "design_object": "FirstFloor:Kitchen Radiant surface Design Object",
+            "design_object": "FirstFloor:Kitchen Radiant Circuit Design",
             "heating_design_capacity": "Autosize",
-            "heating_water_inlet_node_name": "FirstFloor:Kitchen Radiant surface Hot Water Inlet Node",
-            "heating_water_outlet_node_name": "FirstFloor:Kitchen Radiant surface Hot Water Outlet Node",
+            "heating_water_inlet_node_name": "FirstFloor:Kitchen Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "FirstFloor:Kitchen Radiant Circuit Outlet Node",
             "hydronic_tubing_length": "Autosize",
             "maximum_hot_water_flow": "Autosize",
             "number_of_circuits": "CalculateFromCircuitLength",
-            "surface_name_or_radiant_surface_group_name": "FirstFloor:Kitchen Radiant surface list",
+            "surface_name_or_radiant_surface_group_name": "FirstFloor:Kitchen Radiant Circuit Surfaces",
             "zone_name": "FirstFloor:Kitchen"
         },
-        "FirstFloor:LivingRoom Radiant surface": {
-            "availability_schedule_name": "Living Radiant Availavility",
+        "FirstFloor:LivingRoom Radiant Circuit": {
+            "availability_schedule_name": "Living Valve",
             "circuit_length": 80,
-            "cooling_design_capacity": "Autosize",
-            "design_object": "FirstFloor:LivingRoom Radiant surface Design Object",
+            "design_object": "FirstFloor:LivingRoom Radiant Circuit Design",
             "heating_design_capacity": "Autosize",
-            "heating_water_inlet_node_name": "FirstFloor:LivingRoom Radiant surface Hot Water Inlet Node",
-            "heating_water_outlet_node_name": "FirstFloor:LivingRoom Radiant surface Hot Water Outlet Node",
+            "heating_water_inlet_node_name": "FirstFloor:LivingRoom Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "FirstFloor:LivingRoom Radiant Circuit Outlet Node",
             "hydronic_tubing_length": "Autosize",
             "maximum_hot_water_flow": "Autosize",
             "number_of_circuits": "CalculateFromCircuitLength",
-            "surface_name_or_radiant_surface_group_name": "FirstFloor:LivingRoom Radiant surface list",
+            "surface_name_or_radiant_surface_group_name": "FirstFloor:LivingRoom Radiant Circuit Surfaces",
             "zone_name": "FirstFloor:LivingRoom"
         },
-        "SecondFloor:Bedroom01 Radiant surface": {
-            "availability_schedule_name": "Bed1 Radiant Availavility",
+        "SecondFloor:Bedroom01 Radiant Circuit": {
+            "availability_schedule_name": "Bed1 Valve",
             "circuit_length": 106.7,
-            "cooling_design_capacity": "Autosize",
-            "design_object": "SecondFloor:Bedroom01 Radiant surface Design Object",
+            "design_object": "SecondFloor:Bedroom01 Radiant Circuit Design",
             "heating_design_capacity": "Autosize",
-            "heating_water_inlet_node_name": "SecondFloor:Bedroom01 Radiant surface Hot Water Inlet Node",
-            "heating_water_outlet_node_name": "SecondFloor:Bedroom01 Radiant surface Hot Water Outlet Node",
+            "heating_water_inlet_node_name": "SecondFloor:Bedroom01 Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "SecondFloor:Bedroom01 Radiant Circuit Outlet Node",
             "hydronic_tubing_length": "Autosize",
             "maximum_hot_water_flow": "Autosize",
             "number_of_circuits": "CalculateFromCircuitLength",
-            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bedroom01 Radiant surface list",
+            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bedroom01 Radiant Circuit Surfaces",
             "zone_name": "SecondFloor:Bedroom01"
         },
-        "SecondFloor:Bedroom02 Radiant surface": {
-            "availability_schedule_name": "Bed2 Radiant Availavility",
+        "SecondFloor:Bedroom02 Radiant Circuit": {
+            "availability_schedule_name": "Bed2 Valve",
             "circuit_length": 106.7,
-            "cooling_design_capacity": "Autosize",
-            "design_object": "SecondFloor:Bedroom02 Radiant surface Design Object",
+            "design_object": "SecondFloor:Bedroom02 Radiant Circuit Design",
             "heating_design_capacity": "Autosize",
-            "heating_water_inlet_node_name": "SecondFloor:Bedroom02 Radiant surface Hot Water Inlet Node",
-            "heating_water_outlet_node_name": "SecondFloor:Bedroom02 Radiant surface Hot Water Outlet Node",
+            "heating_water_inlet_node_name": "SecondFloor:Bedroom02 Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "SecondFloor:Bedroom02 Radiant Circuit Outlet Node",
             "hydronic_tubing_length": "Autosize",
             "maximum_hot_water_flow": "Autosize",
             "number_of_circuits": "CalculateFromCircuitLength",
-            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bedroom02 Radiant surface list",
+            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bedroom02 Radiant Circuit Surfaces",
             "zone_name": "SecondFloor:Bedroom02"
         },
-        "SecondFloor:Bedroom03 Radiant surface": {
-            "availability_schedule_name": "Bed3 Radiant Availavility",
+        "SecondFloor:Bedroom03 Radiant Circuit": {
+            "availability_schedule_name": "Bed3 Valve",
             "circuit_length": 106.7,
-            "cooling_design_capacity": "Autosize",
-            "design_object": "SecondFloor:Bedroom03 Radiant surface Design Object",
+            "design_object": "SecondFloor:Bedroom03 Radiant Circuit Design",
             "heating_design_capacity": "Autosize",
-            "heating_water_inlet_node_name": "SecondFloor:Bedroom03 Radiant surface Hot Water Inlet Node",
-            "heating_water_outlet_node_name": "SecondFloor:Bedroom03 Radiant surface Hot Water Outlet Node",
+            "heating_water_inlet_node_name": "SecondFloor:Bedroom03 Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "SecondFloor:Bedroom03 Radiant Circuit Outlet Node",
             "hydronic_tubing_length": "Autosize",
             "maximum_hot_water_flow": "Autosize",
             "number_of_circuits": "CalculateFromCircuitLength",
-            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bedroom03 Radiant surface list",
+            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bedroom03 Radiant Circuit Surfaces",
             "zone_name": "SecondFloor:Bedroom03"
+        },
+        "SecondFloor:Bath Radiant Circuit": {
+            "design_object": "SecondFloor:Bath Radiant Circuit Design",
+            "availability_schedule_name": "Bath Valve",
+            "zone_name": "SecondFloor:Bath",
+            "surface_name_or_radiant_surface_group_name": "SecondFloor:Bath Radiant Circuit Surfaces",
+            "hydronic_tubing_length": "Autosize",
+            "heating_design_capacity": "Autosize",
+            "maximum_hot_water_flow": "Autosize",
+            "heating_water_inlet_node_name": "SecondFloor:Bath Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "SecondFloor:Bath Radiant Circuit Outlet Node",
+            "number_of_circuits": "CalculateFromCircuitLength",
+            "circuit_length": 106.7
+        },
+        "SecondFloor:BathXBed02 Radiant Circuit": {
+            "design_object": "SecondFloor:BathXBed02 Radiant Circuit Design",
+            "availability_schedule_name": "BathBed2 Valve",
+            "zone_name": "SecondFloor:BathXBed02",
+            "surface_name_or_radiant_surface_group_name": "SecondFloor:BathXBed02 Radiant Circuit Surfaces",
+            "hydronic_tubing_length": "Autosize",
+            "heating_design_capacity": "Autosize",
+            "maximum_hot_water_flow": "Autosize",
+            "heating_water_inlet_node_name": "SecondFloor:BathXBed02 Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "SecondFloor:BathXBed02 Radiant Circuit Outlet Node",
+            "number_of_circuits": "CalculateFromCircuitLength",
+            "circuit_length": 106.7
+        },
+        "SecondFloor:BathXBed03 Radiant Circuit": {
+            "design_object": "SecondFloor:BathXBed03 Radiant Circuit Design",
+            "availability_schedule_name": "BathBed3 Valve",
+            "zone_name": "SecondFloor:BathXBed03",
+            "surface_name_or_radiant_surface_group_name": "SecondFloor:BathXBed03 Radiant Circuit Surfaces",
+            "hydronic_tubing_length": "Autosize",
+            "heating_design_capacity": "Autosize",
+            "maximum_hot_water_flow": "Autosize",
+            "heating_water_inlet_node_name": "SecondFloor:BathXBed03 Radiant Circuit Inlet Node",
+            "heating_water_outlet_node_name": "SecondFloor:BathXBed03 Radiant Circuit Outlet Node",
+            "number_of_circuits": "CalculateFromCircuitLength",
+            "circuit_length": 106.7
         }
     },
     "ZoneHVAC:LowTemperatureRadiant:VariableFlow:Design": {
-        "FirstFloor:Kitchen Radiant surface Design Object": {
+        "FirstFloor:Kitchen Radiant Circuit Design": {
             "condensation_control_dewpoint_offset": 0.0,
-            "condensation_control_type": "SimpleOff",
-            "cooling_control_temperature_schedule_name": "Kitchen Radiant Cooling SP SCHED",
-            "cooling_control_throttling_range": 2,
-            "cooling_design_capacity_method": "CoolingDesignCapacity",
+            "condensation_control_type": "Off",
             "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
-            "heating_control_temperature_schedule_name": "Kitchen Radiant Heating SP SCHED",
-            "heating_control_throttling_range": 2,
+            "heating_control_temperature_schedule_name": "Radiant Full Flow Control Temperature",
+            "heating_control_throttling_range": 0.5,
             "heating_design_capacity_method": "HeatingDesignCapacity",
             "hydronic_tubing_conductivity": 0.35,
             "hydronic_tubing_inside_diameter": 0.012,
@@ -10050,15 +8047,12 @@
             "setpoint_control_type": "ZeroFlowPower",
             "temperature_control_type": "MeanAirTemperature"
         },
-        "FirstFloor:LivingRoom Radiant surface Design Object": {
+        "FirstFloor:LivingRoom Radiant Circuit Design": {
             "condensation_control_dewpoint_offset": 0.0,
-            "condensation_control_type": "SimpleOff",
-            "cooling_control_temperature_schedule_name": "Living Radiant Cooling SP SCHED",
-            "cooling_control_throttling_range": 2,
-            "cooling_design_capacity_method": "CoolingDesignCapacity",
+            "condensation_control_type": "Off",
             "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
-            "heating_control_temperature_schedule_name": "Living Radiant Heating SP SCHED",
-            "heating_control_throttling_range": 2,
+            "heating_control_temperature_schedule_name": "Radiant Full Flow Control Temperature",
+            "heating_control_throttling_range": 0.5,
             "heating_design_capacity_method": "HeatingDesignCapacity",
             "hydronic_tubing_conductivity": 0.35,
             "hydronic_tubing_inside_diameter": 0.012,
@@ -10066,15 +8060,12 @@
             "setpoint_control_type": "ZeroFlowPower",
             "temperature_control_type": "MeanAirTemperature"
         },
-        "SecondFloor:Bedroom01 Radiant surface Design Object": {
+        "SecondFloor:Bedroom01 Radiant Circuit Design": {
             "condensation_control_dewpoint_offset": 0.0,
-            "condensation_control_type": "SimpleOff",
-            "cooling_control_temperature_schedule_name": "Bed1 Radiant Cooling SP SCHED",
-            "cooling_control_throttling_range": 2,
-            "cooling_design_capacity_method": "CoolingDesignCapacity",
+            "condensation_control_type": "Off",
             "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
-            "heating_control_temperature_schedule_name": "Bed1 Radiant Heating SP SCHED",
-            "heating_control_throttling_range": 2,
+            "heating_control_temperature_schedule_name": "Radiant Full Flow Control Temperature",
+            "heating_control_throttling_range": 0.5,
             "heating_design_capacity_method": "HeatingDesignCapacity",
             "hydronic_tubing_conductivity": 0.35,
             "hydronic_tubing_inside_diameter": 0.012,
@@ -10082,15 +8073,12 @@
             "setpoint_control_type": "ZeroFlowPower",
             "temperature_control_type": "MeanAirTemperature"
         },
-        "SecondFloor:Bedroom02 Radiant surface Design Object": {
+        "SecondFloor:Bedroom02 Radiant Circuit Design": {
             "condensation_control_dewpoint_offset": 0.0,
-            "condensation_control_type": "SimpleOff",
-            "cooling_control_temperature_schedule_name": "Bed2 Radiant Cooling SP SCHED",
-            "cooling_control_throttling_range": 2,
-            "cooling_design_capacity_method": "CoolingDesignCapacity",
+            "condensation_control_type": "Off",
             "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
-            "heating_control_temperature_schedule_name": "Bed2 Radiant Heating SP SCHED",
-            "heating_control_throttling_range": 2,
+            "heating_control_temperature_schedule_name": "Radiant Full Flow Control Temperature",
+            "heating_control_throttling_range": 0.5,
             "heating_design_capacity_method": "HeatingDesignCapacity",
             "hydronic_tubing_conductivity": 0.35,
             "hydronic_tubing_inside_diameter": 0.012,
@@ -10098,20 +8086,56 @@
             "setpoint_control_type": "ZeroFlowPower",
             "temperature_control_type": "MeanAirTemperature"
         },
-        "SecondFloor:Bedroom03 Radiant surface Design Object": {
+        "SecondFloor:Bedroom03 Radiant Circuit Design": {
             "condensation_control_dewpoint_offset": 0.0,
-            "condensation_control_type": "SimpleOff",
-            "cooling_control_temperature_schedule_name": "Bed3 Radiant Cooling SP SCHED",
-            "cooling_control_throttling_range": 2,
-            "cooling_design_capacity_method": "CoolingDesignCapacity",
+            "condensation_control_type": "Off",
             "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
-            "heating_control_temperature_schedule_name": "Bed3 Radiant Heating SP SCHED",
-            "heating_control_throttling_range": 2,
+            "heating_control_temperature_schedule_name": "Radiant Full Flow Control Temperature",
+            "heating_control_throttling_range": 0.5,
             "heating_design_capacity_method": "HeatingDesignCapacity",
             "hydronic_tubing_conductivity": 0.35,
             "hydronic_tubing_inside_diameter": 0.012,
             "hydronic_tubing_outside_diameter": 0.016,
             "setpoint_control_type": "ZeroFlowPower",
+            "temperature_control_type": "MeanAirTemperature"
+        },
+        "SecondFloor:Bath Radiant Circuit Design": {
+            "condensation_control_dewpoint_offset": 0.0,
+            "condensation_control_type": "Off",
+            "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
+            "heating_control_temperature_schedule_name": "Bathroom Radiant Heating Setpoint",
+            "heating_control_throttling_range": 1.0,
+            "heating_design_capacity_method": "HeatingDesignCapacity",
+            "hydronic_tubing_conductivity": 0.35,
+            "hydronic_tubing_inside_diameter": 0.012,
+            "hydronic_tubing_outside_diameter": 0.016,
+            "setpoint_control_type": "HalfFlowPower",
+            "temperature_control_type": "MeanAirTemperature"
+        },
+        "SecondFloor:BathXBed02 Radiant Circuit Design": {
+            "condensation_control_dewpoint_offset": 0.0,
+            "condensation_control_type": "Off",
+            "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
+            "heating_control_temperature_schedule_name": "Bathroom Radiant Heating Setpoint",
+            "heating_control_throttling_range": 1.0,
+            "heating_design_capacity_method": "HeatingDesignCapacity",
+            "hydronic_tubing_conductivity": 0.35,
+            "hydronic_tubing_inside_diameter": 0.012,
+            "hydronic_tubing_outside_diameter": 0.016,
+            "setpoint_control_type": "HalfFlowPower",
+            "temperature_control_type": "MeanAirTemperature"
+        },
+        "SecondFloor:BathXBed03 Radiant Circuit Design": {
+            "condensation_control_dewpoint_offset": 0.0,
+            "condensation_control_type": "Off",
+            "fluid_to_radiant_surface_heat_transfer_model": "ConvectionOnly",
+            "heating_control_temperature_schedule_name": "Bathroom Radiant Heating Setpoint",
+            "heating_control_throttling_range": 1.0,
+            "heating_design_capacity_method": "HeatingDesignCapacity",
+            "hydronic_tubing_conductivity": 0.35,
+            "hydronic_tubing_inside_diameter": 0.012,
+            "hydronic_tubing_outside_diameter": 0.016,
+            "setpoint_control_type": "HalfFlowPower",
             "temperature_control_type": "MeanAirTemperature"
         }
     },
@@ -10218,7 +8242,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomKitchen_Occ",
             "temperature_term_coefficient": 0,
@@ -10237,7 +8261,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomLounge_Occ",
             "temperature_term_coefficient": 0,
@@ -10256,7 +8280,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomBath_Occ",
             "temperature_term_coefficient": 0,
@@ -10275,7 +8299,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomBath_Occ",
             "temperature_term_coefficient": 0,
@@ -10294,7 +8318,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomBath_Occ",
             "temperature_term_coefficient": 0,
@@ -10313,7 +8337,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomBed_Occ",
             "temperature_term_coefficient": 0,
@@ -10332,7 +8356,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomBed_Occ",
             "temperature_term_coefficient": 0,
@@ -10351,7 +8375,7 @@
             "maximum_indoor_temperature": 100,
             "maximum_outdoor_temperature": 100,
             "maximum_wind_speed": 40,
-            "minimum_indoor_temperature": 24,
+            "minimum_indoor_temperature": 27,
             "minimum_outdoor_temperature": -100,
             "schedule_name": "Dwell_DomBed_Occ",
             "temperature_term_coefficient": 0,
