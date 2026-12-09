@@ -16,10 +16,19 @@ uv run python scripts/rbc.py             # rule-based controller, one heating se
 uv run python scripts/rl.py              # train and evaluate an agent
 ```
 
-| Document | Content |
-|---|---|
-| [Environment](environment.md) | Environment ids, steps, weather noise and seeds, action spaces, observation variables, reward functions, wrappers, Python API. |
-| [Reinforcement learning](rl.md) | Configuration of `rl.py`, action spaces, compatible algorithms, observations, training and evaluation. |
-| [Scripts and results](scripts.md) | Scripts and their options, output files, figures, reference results and tests. |
-| [Building model](model.md) | Heat pump, water loop, envelope and simulation notes. |
-| [Examples](examples/README.md) | Configurations of `rl.py` and Python scripts: algorithms, environment settings, rewards, wrappers, controllers. |
+- **[Environment](environment/README.md)**
+  - [Environments](environment/environments.md): environment ids, steps, weather noise and
+    seeds, action spaces, observation variables, reward functions, wrappers, Python API.
+  - [EnergyPlus model](environment/energyplus-model.md): time step, heat pump, water loop
+    and circuits, envelope and internal loads, EnergyPlus warnings.
+- **[Controllers](controllers/README.md)**
+  - [Rule-based controller](controllers/rbc.md): control rules of the valves and the supply
+    temperature, parameters, evaluation, custom controllers.
+  - [Reinforcement learning](controllers/rl.md): configuration of `rl.py`, action spaces,
+    compatible algorithms, observations, training and evaluation.
+- **[Scripts and results](scripts.md)**: scripts and their options, output files, figures,
+  reference results and tests.
+- **[Examples](examples/README.md)**: configurations of `rl.py` and Python scripts
+  (algorithms, environment settings, rewards, wrappers, controllers).
+- **[API](api/README.md)**: reference of the modules of the package and of the scripts
+  (classes, functions, arguments, return values and exceptions).

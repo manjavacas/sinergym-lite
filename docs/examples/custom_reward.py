@@ -22,11 +22,29 @@ class TimeOfUseReward(LinearReward):
 
     def __init__(self, *args, peak_hours: Sequence[int] = (7, 8, 9, 17, 18, 19, 20),
                  peak_price: float = 2.0, **kwargs):
+        """Create the reward function.
+
+        Args:
+            *args (Any): Positional arguments of ``LinearReward``.
+            peak_hours (Sequence[int]): Hours (0-23) with the peak price. Defaults to 7-9
+                and 17-20.
+            peak_price (float): Factor of the energy term in peak hours. Defaults to 2.
+            **kwargs (Any): Keyword arguments of ``LinearReward``.
+        """
         super().__init__(*args, **kwargs)
         self.peak_hours = set(peak_hours)
         self.peak_price = peak_price
 
     def __call__(self, obs_dict: Dict[str, Any]) -> Tuple[float, Dict[str, Any]]:
+        """Compute the reward of an observation.
+
+        Args:
+            obs_dict (Dict[str, Any]): Observation (variable name -> value), with ``hour``.
+
+        Returns:
+            Tuple[float, Dict[str, Any]]: Reward and the terms of ``LinearReward``, with
+            ``energy_term`` multiplied by ``peak_price`` in peak hours.
+        """
         reward, terms = super().__call__(obs_dict)
         if int(obs_dict['hour']) in self.peak_hours:
             extra = (self.peak_price - 1.0) * terms['energy_term']

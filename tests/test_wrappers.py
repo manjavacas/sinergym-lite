@@ -22,16 +22,19 @@ class DummyEnv(gym.Env):
     step_size = 1800.0
 
     def __init__(self, action_space=gym.spaces.MultiDiscrete([2, 2, 21])):
+        """Create the spaces and a LinearReward on t1 and t2."""
         self.observation_space = gym.spaces.Box(-5e7, 5e7, shape=(6,), dtype=np.float32)
         self.action_space = action_space
         self.last_action = None
         self.reward_fn = LinearReward(['t1', 't2'], ['outdoor_temperature'], (19, 21), (23, 26))
 
     def reset(self, *, seed=None, options=None):
+        """Seed the generator and return a fixed observation (1 January, 00:00)."""
         super().reset(seed=seed)
         return np.array([1, 1, 0, -5.0, 20, 20], dtype=np.float32), {}
 
     def step(self, action):
+        """Record the action and return a fixed observation (16 July, 12:00)."""
         self.last_action = action
         return np.array([7, 16, 12, 3.0, 20, 20], dtype=np.float32), 0.0, False, False, {}
 
@@ -40,6 +43,7 @@ class DummyEnv(gym.Env):
 
 
 def test_datetime_wrapper():
+    """Variables, space and sine/cosine values of the encoded date."""
     env = DatetimeWrapper(DummyEnv())
     assert env.get_wrapper_attr('observation_variables') == [
         'month_cos', 'month_sin', 'day_cos', 'day_sin', 'hour_cos', 'hour_sin',
@@ -55,6 +59,7 @@ def test_datetime_wrapper():
 
 
 def test_datetime_wrapper_encodes_the_observed_date_variables():
+    """Only the observed date variables are encoded; without any, ValueError is raised."""
     env = DummyEnv()
     env.observation_variables = ['hour', 'outdoor_temperature', 'a', 'b', 'c', 'd']
     assert DatetimeWrapper(env).observation_variables[:3] == ['hour_cos', 'hour_sin',
@@ -65,6 +70,7 @@ def test_datetime_wrapper_encodes_the_observed_date_variables():
 
 
 def test_observation_filter():
+    """Selected variables and their order, date encoding after the filter, unknown names."""
     env = ObservationFilter(DummyEnv(), ['t2', 'outdoor_temperature', 'hour'])
     assert env.get_wrapper_attr('observation_variables') == ['t2', 'outdoor_temperature', 'hour']
     assert env.observation_space.shape == (3,)
@@ -81,6 +87,7 @@ def test_observation_filter():
 
 
 def test_random_setpoints_fixed_interval():
+    """Setpoints change every interval to other values and set the reward comfort ranges."""
     base = DummyEnv()
     env = RandomSetpoints(base, setpoint_range=(19, 22), resolution=0.5, comfort_band=2,
                           interval_hours=1, random_interval=False)
@@ -104,7 +111,9 @@ def test_random_setpoints_fixed_interval():
 
 
 def test_random_setpoints_random_interval_is_reproducible():
+    """Random change times are reproducible with the seed and have the configured mean."""
     def sequence(seed):
+        """Setpoints of 101 control steps after a reset with a seed."""
         env = RandomSetpoints(DummyEnv(), interval_hours=2)
         obs, _ = env.reset(seed=seed)
         values = [obs[-2:]]
@@ -121,6 +130,7 @@ def test_random_setpoints_random_interval_is_reproducible():
 
 
 def test_random_setpoints_requires_comfort_ranges():
+    """A reward function without set_comfort_ranges raises TypeError."""
     env = DummyEnv()
     env.reward_fn = lambda obs: (0.0, {})
     with pytest.raises(TypeError):
@@ -131,6 +141,7 @@ def test_random_setpoints_requires_comfort_ranges():
 
 
 def test_action_mapping():
+    """The exposed action space is mapped to the actions of the wrapped environment."""
     env = ActionMapping(DummyEnv(), gym.spaces.MultiBinary(2),
                         lambda a: np.array([a[0], a[1], 20]))
     assert env.action_space == gym.spaces.MultiBinary(2)
@@ -139,6 +150,7 @@ def test_action_mapping():
 
 
 def test_multidiscrete_to_discrete():
+    """Each Discrete index maps to a different valid action and back."""
     env = MultiDiscreteToDiscrete(DummyEnv())
     assert env.action_space == gym.spaces.Discrete(2 * 2 * 21)
     seen = set()
@@ -152,6 +164,7 @@ def test_multidiscrete_to_discrete():
 
 
 def test_multidiscrete_to_box():
+    """Box intervals of equal width, clipping and the inverse mapping to interval centres."""
     env = MultiDiscreteToBox(DummyEnv())
     assert env.action_space == gym.spaces.Box(-1, 1, shape=(3,), dtype=np.float32)
     np.testing.assert_array_equal(env.action(np.array([-1, -0.01, -1])), [0, 0, 0])
@@ -166,6 +179,7 @@ def test_multidiscrete_to_box():
 
 
 def test_action_wrappers_require_their_space():
+    """The action wrappers raise TypeError on a non-MultiDiscrete space."""
     for wrapper in (MultiDiscreteToDiscrete, MultiDiscreteToBox):
         with pytest.raises(TypeError):
             wrapper(DummyEnv(action_space=gym.spaces.Discrete(3)))

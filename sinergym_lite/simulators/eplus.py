@@ -148,7 +148,14 @@ class EnergyPlus(object):
         ]
 
         def _run_energyplus(runtime, cmd_args, state, results):
-            """Thread target: run EnergyPlus to the end and store its exit code in results."""
+            """Thread target: run EnergyPlus to the end and store its exit code in results.
+
+            Args:
+                runtime (Any): ``api.runtime`` of the EnergyPlus API.
+                cmd_args (List[str]): Command-line arguments (see :meth:`make_eplus_args`).
+                state (c_void_p): EnergyPlus state of the episode.
+                results (Dict[str, Any]): Dict where ``exit_code`` is stored.
+            """
             self.logger.debug(f'Running EnergyPlus with args: {cmd_args}')
             results["exit_code"] = runtime.run_energyplus(state, cmd_args)
             self.simulation_complete = True
@@ -468,10 +475,19 @@ class EnergyPlus(object):
 
     @property
     def is_running(self) -> bool:
-        """Whether an episode has been started and not stopped (its thread may have ended)."""
+        """Whether an episode has been started and not stopped.
+
+        Returns:
+            bool: True between ``start`` and ``stop``, even if the EnergyPlus thread has
+            already ended.
+        """
         return self.energyplus_thread is not None
 
     @property
     def thread_alive(self) -> bool:
-        """Whether the EnergyPlus simulation thread is still executing."""
+        """Whether the EnergyPlus simulation thread is still executing.
+
+        Returns:
+            bool: True if a thread was started and has not finished.
+        """
         return self.energyplus_thread is not None and self.energyplus_thread.is_alive()

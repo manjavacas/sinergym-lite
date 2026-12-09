@@ -111,7 +111,8 @@ class Run:
     """Results of one run: episode data, metrics and, for RL runs, training logs."""
 
     def __init__(self, run_dir: str, color: str):
-        """
+        """Read the files of a run.
+
         Args:
             run_dir (str): Folder of the run.
             color (str): Colour of the run in all the figures.
@@ -125,20 +126,32 @@ class Run:
         self.progress = self._read_csv('progress.csv')
 
     def _read_csv(self, file_name: str) -> Optional[pd.DataFrame]:
+        """Read a CSV file of the run folder, if it exists.
+
+        Args:
+            file_name (str): File name, e.g. ``'evaluations.csv'``.
+
+        Returns:
+            Optional[pd.DataFrame]: Content of the file, or None if it does not exist.
+        """
         path = os.path.join(self.dir, file_name)
         return pd.read_csv(path) if os.path.isfile(path) else None
 
     def period(self) -> tuple:
-        """Start and end of the episode."""
+        """Period of the episode data.
+
+        Returns:
+            tuple: ``start`` and ``end`` of ``summary.json`` (text dates).
+        """
         return self.summary['start'], self.summary['end']
 
     def resample(self, freq: str, start=None, end=None) -> pd.DataFrame:
-        """Outdoor temperature, HVAC electricity, mean zone temperature and comfort
-        violation per period of ``freq``.
+        """Outdoor temperature, HVAC electricity, zone temperature and violation per period.
 
         Args:
             freq (str): pandas frequency (``'D'`` or ``'h'``).
-            start, end: Optional limits of the period (dates).
+            start (Optional[str]): First date of the data. Defaults to None (first row).
+            end (Optional[str]): Last date of the data. Defaults to None (last row).
 
         Returns:
             pd.DataFrame: Columns ``outdoor``, ``electricity`` [kWh], ``zone_T`` [C] and
@@ -163,11 +176,14 @@ class Run:
 
 
 def find_runs(names: List[str], results_dir: str, reference: Optional[str]) -> List[str]:
-    """Run folders to plot: the given names (or paths), or all the runs of ``results_dir``
-    with the reference first.
+    """Run folders to plot.
+
+    Folders without ``episode.csv`` and ``summary.json`` are skipped with a warning, and at
+    most ``len(SERIES)`` runs are returned.
 
     Args:
-        names (List[str]): Run names or folders. Empty: all runs.
+        names (List[str]): Run names (in ``results_dir``) or folders. Empty: all the runs
+            of ``results_dir``, sorted by name with the reference first.
         results_dir (str): Folder of the runs.
         reference (Optional[str]): Reference run.
 
@@ -197,7 +213,14 @@ def find_runs(names: List[str], results_dir: str, reference: Optional[str]) -> L
 
 
 def fixed_comfort_range(data: pd.DataFrame) -> Optional[tuple]:
-    """Comfort range of the run if it is the same for all zones and steps, else None."""
+    """Comfort range of a run, if it is the same for all the zones and steps.
+
+    Args:
+        data (pd.DataFrame): Episode data.
+
+    Returns:
+        Optional[tuple]: ``(low, high)`` [C], or None if the range changes.
+    """
     low, high = comfort_bounds(data)
     if low.size and np.ptp(low) == 0 and np.ptp(high) == 0:
         return float(low.flat[0]), float(high.flat[0])
@@ -205,21 +228,40 @@ def fixed_comfort_range(data: pd.DataFrame) -> Optional[tuple]:
 
 
 def format_dates(ax: plt.Axes) -> None:
-    """Concise date labels on the x axis."""
+    """Set concise date labels on the x axis.
+
+    Args:
+        ax (plt.Axes): Axes with dates on the x axis.
+    """
     locator = mdates.AutoDateLocator()
     ax.xaxis.set_major_locator(locator)
     ax.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
 
 
 def legend_above(fig: plt.Figure, runs: List[Run], y: float = 1.0) -> None:
-    """Figure legend with one entry per run."""
+    """Add a figure legend with one entry per run.
+
+    Args:
+        fig (plt.Figure): Figure.
+        runs (List[Run]): Runs, in legend order.
+        y (float): Vertical position of the bottom of the legend, in figure coordinates.
+            Defaults to 1.0 (above the axes).
+    """
     handles = [plt.Line2D([], [], color=r.color, linewidth=2) for r in runs]
     fig.legend(handles, [r.name for r in runs], loc='lower center', ncol=min(len(runs), 8),
                bbox_to_anchor=(0.5, y))
 
 
 def plot_comparison(runs: List[Run], reference: Run, output: str) -> None:
-    """Horizontal bars of the main metrics of each run and ``comparison.csv``."""
+    """Write ``comparison.png`` and ``comparison.csv``: main metrics of each run.
+
+    The electricity savings are computed with respect to ``reference``.
+
+    Args:
+        runs (List[Run]): Runs.
+        reference (Run): Reference run of the savings.
+        output (str): Folder of the figures.
+    """
     ref_energy = reference.summary['hvac_electricity_kWh']
     table = pd.DataFrame([r.summary for r in runs]).set_index('name')
     table['electricity_savings_%'] = (ref_energy - table['hvac_electricity_kWh']) / ref_energy * 100
@@ -246,7 +288,15 @@ def plot_comparison(runs: List[Run], reference: Run, output: str) -> None:
 
 
 def plot_timeseries(runs: List[Run], output: str, start=None, end=None) -> None:
-    """Outdoor temperature, electricity, mean zone temperature and violation over time."""
+    """Write ``timeseries.png``: outdoor temperature, electricity, zone temperature and
+    comfort violation per day (per hour for periods of up to 7 days).
+
+    Args:
+        runs (List[Run]): Runs; the outdoor temperature is the one of the first run.
+        output (str): Folder of the figures.
+        start (Optional[str]): First date. Defaults to None (start of the data).
+        end (Optional[str]): Last date. Defaults to None (end of the data).
+    """
     band = fixed_comfort_range(runs[0].data)
     span = runs[0].data.loc[start:end].index
     hourly = len(span) > 0 and (span[-1] - span[0]) <= pd.Timedelta(days=7)
@@ -275,7 +325,17 @@ def plot_timeseries(runs: List[Run], output: str, start=None, end=None) -> None:
 
 
 def plot_training(runs: List[Run], reference: Run, output: str) -> None:
-    """Metrics of the evaluations made during training, per training episode."""
+    """Write ``training.png``: metrics of the evaluations made during training.
+
+    Only runs with ``evaluations.csv`` (runs of ``rl.py``) are drawn; nothing is written if
+    there are none. The metric of the reference run is drawn as a horizontal line when it
+    is not an RL run and covers the same period.
+
+    Args:
+        runs (List[Run]): Runs.
+        reference (Run): Reference run.
+        output (str): Folder of the figures.
+    """
     rl_runs = [r for r in runs if r.evaluations is not None and len(r.evaluations)]
     if not rl_runs:
         return
@@ -310,7 +370,16 @@ def plot_training(runs: List[Run], reference: Run, output: str) -> None:
 
 
 def plot_detail(run: Run, output: str, start=None, end=None) -> None:
-    """Temperatures, electric power and valve states of one run."""
+    """Write ``detail_<run>.png``: temperatures, electric power and valve states of a run.
+
+    Values per simulation step, or daily means for periods over 14 days.
+
+    Args:
+        run (Run): Run.
+        output (str): Folder of the figures.
+        start (Optional[str]): First date. Defaults to None (start of the data).
+        end (Optional[str]): Last date. Defaults to None (end of the data).
+    """
     data = run.data.loc[start:end]
     daily = len(data) > 0 and (data.index[-1] - data.index[0]) > pd.Timedelta(days=14)
     if daily:
@@ -373,6 +442,11 @@ def plot_detail(run: Run, output: str, start=None, end=None) -> None:
 
 
 def main() -> None:
+    """Read the command-line arguments and write the figures of the selected runs.
+
+    Raises:
+        SystemExit: If no run is found.
+    """
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

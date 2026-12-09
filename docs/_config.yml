@@ -25,15 +25,25 @@ relative_links:
 titles_from_headings:
   strip_title: false
 
-# Navigation bar
+# Navigation bar: sections with an optional list of pages (dropdown menu)
 nav:
   - title: Environment
-    url: /environment.html
-  - title: Reinforcement learning
-    url: /rl.html
+    url: /environment/
+    children:
+      - title: Environments
+        url: /environment/environments.html
+      - title: EnergyPlus model
+        url: /environment/energyplus-model.html
+  - title: Controllers
+    url: /controllers/
+    children:
+      - title: Rule-based controller
+        url: /controllers/rbc.html
+      - title: Reinforcement learning
+        url: /controllers/rl.html
   - title: Scripts and results
     url: /scripts.html
-  - title: Building model
-    url: /model.html
   - title: Examples
     url: /examples/
+  - title: API
+    url: /api/

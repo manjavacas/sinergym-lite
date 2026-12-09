@@ -45,7 +45,7 @@ Keys left out take their default value; unknown keys raise an error.
 | `simulation_steps_per_hour` | Simulation steps per hour, or `null` for the registered value (2). | `null` |
 | `actions_per_hour` | Agent actions per hour, or `null` for the registered value (2). It must divide the simulation steps per hour. | `null` |
 | `weather_noise` | Weather noise in the training episodes. | `true` |
-| `random_setpoints` | `false`, `true` or the arguments of [`RandomSetpoints`](environment.md#random-setpoints). | `false` |
+| `random_setpoints` | `false`, `true` or the arguments of [`RandomSetpoints`](../environment/environments.md#random-setpoints). | `false` |
 | `reward` | Reward class (`module:Class`), or `null` for the registered `LinearReward`. | `null` |
 | `reward_kwargs` | Reward arguments that replace the registered ones. | `{}` |
 | **`agent`** | **Spaces seen by the agent** | |
@@ -70,12 +70,12 @@ Keys left out take their default value; unknown keys raise an error.
 `torch.optim` (e.g. `ReLU`, `Adam`), and `action_noise` is
 `{type: NormalActionNoise | OrnsteinUhlenbeckActionNoise, sigma: 0.1}`.
 
-Example: [quick_test.yaml](examples/quick_test.yaml) (short episodes and training to check a
+Example: [quick_test.yaml](../examples/quick_test.yaml) (short episodes and training to check a
 setup).
 
 ## Action spaces
 
-![Agent environment and training with periodic evaluation](images/rl.svg)
+![Agent environment and training with periodic evaluation](../images/rl.svg)
 
 The action space of the environment is exposed to the agent in the form the algorithm
 supports. Every continuous space seen by the agent is a `Box` in [-1, 1], the range expected
@@ -114,17 +114,17 @@ Compatibility of the algorithms with the environments (`auto` selects the interf
 DQN and QRDQN only support discrete actions, and MaskablePPO requires action masks, which the
 environments do not provide.
 
-Examples: [sac_continuous.yaml](examples/sac_continuous.yaml) (`box`),
-[dqn_discrete.yaml](examples/dqn_discrete.yaml) (`discrete`) and
-[td3_discrete.yaml](examples/td3_discrete.yaml) (`box` on the discrete environment).
+Examples: [sac_continuous.yaml](../examples/sac_continuous.yaml) (`box`),
+[dqn_discrete.yaml](../examples/dqn_discrete.yaml) (`discrete`) and
+[td3_discrete.yaml](../examples/td3_discrete.yaml) (`box` on the discrete environment).
 
 ## Observations
 
 The agent observes the environment variables listed in `agent.observation_variables` (all 66
-by default, see [environment.md](environment.md#observations)), in that order. With random
-setpoints, `<zone>_air_temperature_setpoint` can be listed too. If `month`, `day_of_month` or
-`hour` are observed and `agent.datetime_encoding` is true, they are replaced by their sine
-and cosine. With `agent.normalize_observation`, `VecNormalize` normalises each observation
+by default, see [Environments](../environment/environments.md#observations)), in that order.
+With random setpoints, `<zone>_air_temperature_setpoint` can be listed too. If `month`,
+`day_of_month` or `hour` are observed and `agent.datetime_encoding` is true, they are
+replaced by their sine and cosine. With `agent.normalize_observation`, `VecNormalize` normalises each observation
 with running mean and standard deviation (clipped to ±10); the statistics are saved with the
 agent (`vecnormalize.pkl`) and used, frozen, in the evaluations.
 
@@ -141,8 +141,8 @@ selects 22 variables, 25 values after the date encoding:
 With `environment.random_setpoints`, the heating setpoints
 `<zone>_air_temperature_setpoint` can be added (commented out in the file).
 
-Examples: [recurrent_ppo.yaml](examples/recurrent_ppo.yaml) (reduced observation, LSTM
-policy) and [ppo_random_setpoints.yaml](examples/ppo_random_setpoints.yaml) (setpoints in
+Examples: [recurrent_ppo.yaml](../examples/recurrent_ppo.yaml) (reduced observation, LSTM
+policy) and [ppo_random_setpoints.yaml](../examples/ppo_random_setpoints.yaml) (setpoints in
 the observation).
 
 ## Training
@@ -184,21 +184,21 @@ settings.
 | `summary.json` | Mean metrics of the evaluation of the best agent (`episodes`, `seeds`, `reward_std`) |
 | `episodes.csv` | Metrics of each episode of that evaluation |
 
-The files are described in [scripts.md](scripts.md#outputs).
+The files are described in [Scripts and results](../scripts.md#outputs).
 
 ## Examples
 
 | Example | Setting |
 |---|---|
-| [sac_continuous.yaml](examples/sac_continuous.yaml) | SAC on the continuous environment |
-| [dqn_discrete.yaml](examples/dqn_discrete.yaml) | DQN with `Discrete(672)` actions |
-| [td3_discrete.yaml](examples/td3_discrete.yaml) | TD3 on the discrete environment, action noise |
-| [ppo_comfort_priority.yaml](examples/ppo_comfort_priority.yaml) | `ComfortPriorityReward` with other weights and comfort range |
-| [ppo_random_setpoints.yaml](examples/ppo_random_setpoints.yaml) | Random setpoints observed by the agent |
-| [ppo_15min_control.yaml](examples/ppo_15min_control.yaml) | One action every 15 minutes |
-| [ppo_10min_simulation.yaml](examples/ppo_10min_simulation.yaml) | 10-minute simulation step |
-| [recurrent_ppo.yaml](examples/recurrent_ppo.yaml) | LSTM policy, reduced observation |
-| [quick_test.yaml](examples/quick_test.yaml) | Short run to check a setup |
-| [train_sb3.py](examples/train_sb3.py) | stable-baselines3 training in Python, without `rl.py` |
+| [sac_continuous.yaml](../examples/sac_continuous.yaml) | SAC on the continuous environment |
+| [dqn_discrete.yaml](../examples/dqn_discrete.yaml) | DQN with `Discrete(672)` actions |
+| [td3_discrete.yaml](../examples/td3_discrete.yaml) | TD3 on the discrete environment, action noise |
+| [ppo_comfort_priority.yaml](../examples/ppo_comfort_priority.yaml) | `ComfortPriorityReward` with other weights and comfort range |
+| [ppo_random_setpoints.yaml](../examples/ppo_random_setpoints.yaml) | Random setpoints observed by the agent |
+| [ppo_15min_control.yaml](../examples/ppo_15min_control.yaml) | One action every 15 minutes |
+| [ppo_10min_simulation.yaml](../examples/ppo_10min_simulation.yaml) | 10-minute simulation step |
+| [recurrent_ppo.yaml](../examples/recurrent_ppo.yaml) | LSTM policy, reduced observation |
+| [quick_test.yaml](../examples/quick_test.yaml) | Short run to check a setup |
+| [train_sb3.py](../examples/train_sb3.py) | stable-baselines3 training in Python, without `rl.py` |
 
-All examples are described in [examples/](examples/README.md).
+All examples are described in [Examples](../examples/README.md).

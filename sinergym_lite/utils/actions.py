@@ -21,7 +21,16 @@ VALVE_THRESHOLD = 0.5
 
 
 def _actuator_values(valves: Sequence[float], supply_temperature: float) -> np.ndarray:
-    """Actuator values from valve states and a supply temperature (clipped to its limits)."""
+    """Actuator values from valve states and a supply water temperature.
+
+    Args:
+        valves (Sequence[float]): States of the 5 valves (0 closed, 1 open).
+        supply_temperature (float): Supply water temperature setpoint [C].
+
+    Returns:
+        np.ndarray: ``float32`` array with the valve states and the supply temperature,
+        clipped to ``SUPPLY_TEMPERATURE_LIMITS``.
+    """
     supply = float(np.clip(supply_temperature, *SUPPLY_TEMPERATURE_LIMITS))
     return np.array([*valves, supply], dtype=np.float32)
 

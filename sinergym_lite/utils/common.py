@@ -1,5 +1,4 @@
-"""Helper functions: dynamic imports, dates, weather noise and parsing of the YAML
-environment configuration."""
+"""Helper functions: dynamic imports, dates, weather noise and YAML configuration parsing."""
 
 import importlib
 import importlib.util

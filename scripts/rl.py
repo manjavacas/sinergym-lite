@@ -2,7 +2,7 @@
 
 The algorithm, its hyperparameters, the environment, the observation and action spaces of
 the agent, and the training and evaluation settings are read from a YAML file (see
-``scripts/config_rl.yaml`` and ``docs/rl.md``).
+``scripts/config_rl.yaml`` and ``docs/controllers/rl.md``).
 
 Usage:
     uv run python scripts/rl.py [--config scripts/config_rl.yaml]
@@ -65,6 +65,7 @@ from sinergym_lite.utils.wrappers import (
     ObservationFilter,
 )
 
+# Configuration file used without --config
 DEFAULT_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config_rl.yaml')
 
 # Default values of the configuration (sections and keys)
@@ -226,7 +227,14 @@ def make_environment(config: Dict[str, Any], name: str, evaluation: bool = False
 
 
 def _normalized_box(env: gym.Env) -> gym.Env:
-    """Rescale a ``Box`` action space to [-1, 1]."""
+    """Rescale a ``Box`` action space to [-1, 1].
+
+    Args:
+        env (gym.Env): Environment with a ``Box`` action space.
+
+    Returns:
+        gym.Env: ``RescaleAction`` wrapper of ``env``.
+    """
     return RescaleAction(env, np.float32(-1.0), np.float32(1.0))
 
 
@@ -258,13 +266,37 @@ class _SpaceProbe(gym.Env):
     """Environment with given spaces, used to check the spaces supported by an algorithm."""
 
     def __init__(self, observation_space: gym.Space, action_space: gym.Space):
+        """Create the environment.
+
+        Args:
+            observation_space (gym.Space): Observation space.
+            action_space (gym.Space): Action space.
+        """
         self.observation_space = observation_space
         self.action_space = action_space
 
     def reset(self, *, seed=None, options=None):
+        """Return a random observation.
+
+        Args:
+            seed (Optional[int]): Ignored. Defaults to None.
+            options (Optional[Dict[str, Any]]): Ignored. Defaults to None.
+
+        Returns:
+            Tuple[Any, Dict[str, Any]]: Sample of the observation space and an empty info.
+        """
         return self.observation_space.sample(), {}
 
     def step(self, action):
+        """Return a random observation and end the episode.
+
+        Args:
+            action (Any): Ignored.
+
+        Returns:
+            Tuple[Any, float, bool, bool, Dict[str, Any]]: Sample of the observation space,
+            reward 0, terminated True, truncated False and an empty info.
+        """
         return self.observation_space.sample(), 0.0, True, False, {}
 
 
@@ -283,8 +315,9 @@ def make_agent_env(
         interface (Optional[str]): Action interface. Defaults to ``agent.action_space``.
 
     Returns:
-        Tuple: Wrapped environment, map from observations of ``env`` to observations of
-        the agent, and map from actions of the agent to actions of ``env``.
+        Tuple[gym.Env, Callable[[np.ndarray], np.ndarray], Callable[[Any], Any]]: Wrapped
+        environment, map from observations of ``env`` to observations of the agent, and map
+        from actions of the agent to actions of ``env``.
     """
     agent = config['agent']
     agent_env: gym.Env = env
@@ -298,6 +331,14 @@ def make_agent_env(
         observation_maps.append(agent_env.observation)  # type: ignore
 
     def observation_map(observation: np.ndarray) -> np.ndarray:
+        """Map an observation of ``env`` to an observation of the agent.
+
+        Args:
+            observation (np.ndarray): Observation of ``env``.
+
+        Returns:
+            np.ndarray: Observation of the agent.
+        """
         for transform in observation_maps:
             observation = transform(observation)
         return observation
@@ -355,8 +396,11 @@ def resolve_action_interface(config: Dict[str, Any], env: gym.Env) -> str:
 
 
 class AgentPolicy:
-    """Policy of a trained agent, as a function observation -> action of the environment
-    (see :func:`sinergym_lite.utils.evaluation.run_episode`)."""
+    """Policy of a trained agent, as a function observation -> action of the environment.
+
+    It can be evaluated with :func:`sinergym_lite.utils.evaluation.run_episode` and
+    :func:`sinergym_lite.utils.evaluation.evaluate_policy`.
+    """
 
     def __init__(
         self,
@@ -366,12 +410,16 @@ class AgentPolicy:
         vecnormalize: Optional[VecNormalize] = None,
         deterministic: bool = True,
     ):
-        """
+        """Create the policy.
+
         Args:
             model (BaseAlgorithm): Trained agent.
-            observation_map (Callable): Observation of the environment -> of the agent.
-            action_map (Callable): Action of the agent -> of the environment.
+            observation_map (Callable[[np.ndarray], np.ndarray]): Observation of the
+                environment -> observation of the agent.
+            action_map (Callable[[Any], Any]): Action of the agent -> action of the
+                environment.
             vecnormalize (Optional[VecNormalize]): Observation normalisation of the agent.
+                Defaults to None (no normalisation).
             deterministic (bool): Use the deterministic action. Defaults to True.
         """
         self.model = model
@@ -387,6 +435,14 @@ class AgentPolicy:
         self.episode_start = np.ones((1,), dtype=bool)
 
     def __call__(self, observation: np.ndarray) -> Any:
+        """Select the action of the agent for an observation.
+
+        Args:
+            observation (np.ndarray): Observation of the environment.
+
+        Returns:
+            Any: Action of the environment.
+        """
         obs = self.observation_map(observation)
         if self.vecnormalize is not None and self.vecnormalize.norm_obs:
             obs = self.vecnormalize.normalize_obs(obs)
@@ -399,7 +455,14 @@ class AgentPolicy:
 
 
 def evaluation_seeds(config: Dict[str, Any]) -> List[int]:
-    """Seeds of the evaluation episodes: ``evaluation.seed + i``."""
+    """Seeds of the evaluation episodes.
+
+    Args:
+        config (Dict[str, Any]): Configuration.
+
+    Returns:
+        List[int]: ``evaluation.seed + i`` for ``i`` in ``range(evaluation.episodes)``.
+    """
     evaluation = config['evaluation']
     return [evaluation['seed'] + i for i in range(evaluation['episodes'])]
 
@@ -415,7 +478,8 @@ class PeriodicEvaluation(BaseCallback):
     def __init__(
         self, every: int, evaluate: Callable[[], Evaluation], run_dir: str, total_episodes: int
     ):
-        """
+        """Create the callback.
+
         Args:
             every (int): Training episodes between evaluations (0: no periodic evaluation).
             evaluate (Callable[[], Evaluation]): Evaluates the current agent and returns
@@ -435,9 +499,15 @@ class PeriodicEvaluation(BaseCallback):
         self.best: Optional[Tuple[pd.DataFrame, Dict[str, Any], pd.DataFrame]] = None
 
     def _on_training_start(self) -> None:
+        """Start the clock of the remaining time estimate."""
         self.start = time.time()
 
     def _on_step(self) -> bool:
+        """Log each completed training episode and evaluate every ``every`` episodes.
+
+        Returns:
+            bool: Always True (training continues).
+        """
         # Completed training episodes, counted by the Monitor wrapper
         returns = self.training_env.get_attr('episode_returns')[0]
         if len(returns) > self.episodes:
@@ -485,8 +555,10 @@ class PeriodicEvaluation(BaseCallback):
 
 
 class ConsoleOutputFormat(KVWriter):
-    """stable-baselines3 log writer: one coloured line per group of keys (``rollout``,
-    ``time``, ``train``...)."""
+    """stable-baselines3 log writer to the console.
+
+    Writes one coloured line per group of keys (``rollout``, ``time``, ``train``...).
+    """
 
     def write(
         self,
@@ -494,6 +566,14 @@ class ConsoleOutputFormat(KVWriter):
         key_excluded: Dict[str, Tuple[str, ...]],
         step: int = 0,
     ) -> None:
+        """Write the numeric and text values of a log dump.
+
+        Args:
+            key_values (Dict[str, Any]): Logged values, keyed by ``group/name``.
+            key_excluded (Dict[str, Tuple[str, ...]]): Output formats excluded for each key;
+                keys excluded from ``stdout`` are not written.
+            step (int): Timestep of the dump. Defaults to 0.
+        """
         groups: Dict[str, List[Tuple[str, str]]] = {}
         for key, value in sorted(key_values.items()):
             excluded = key_excluded.get(key)
@@ -525,16 +605,31 @@ class ConsoleOutputFormat(KVWriter):
                 console(f'  {style(label, "bright_magenta")}  ' + '   '.join(line))
 
     def close(self) -> None:
-        pass
+        """Close the writer (nothing to release)."""
 
 
 def _count(n: int, noun: str) -> str:
-    """``'1 training episode'``, ``'5 training episodes'``."""
+    """Count followed by a noun, in plural if needed.
+
+    Args:
+        n (int): Count.
+        noun (str): Singular noun.
+
+    Returns:
+        str: e.g. ``'1 training episode'`` or ``'5 training episodes'``.
+    """
     return f'{n} {noun}' if n == 1 else f'{n} {noun}s'
 
 
 def _duration(seconds: float) -> str:
-    """Text of a duration: ``'45 s'``, ``'12.5 min'`` or ``'3.2 h'``."""
+    """Text of a duration.
+
+    Args:
+        seconds (float): Duration [s].
+
+    Returns:
+        str: e.g. ``'45 s'``, ``'12.5 min'`` or ``'3.2 h'``.
+    """
     if seconds < 60:
         return f'{seconds:.0f} s'
     if seconds < 3600:
@@ -612,6 +707,11 @@ def train(config: Dict[str, Any]) -> None:
     _, observation_map, action_map = make_agent_env(eval_env, config)
 
     def evaluate_agent() -> Evaluation:
+        """Evaluate the current agent on the evaluation seeds.
+
+        Returns:
+            Evaluation: Data of each episode, mean metrics and per-episode metrics.
+        """
         policy = AgentPolicy(model, observation_map, action_map, model.get_vec_normalize_env(),
                              evaluation['deterministic'])
         return evaluate_policy(eval_env, policy, seeds)
@@ -686,6 +786,7 @@ def evaluate(run_dir: str, model_name: str) -> None:
 
 
 def main() -> None:
+    """Read the command-line arguments and train an agent or evaluate a saved one."""
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

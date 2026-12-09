@@ -10,6 +10,7 @@ A run is stored in ``RESULTS_DIR/<name>/`` with:
 
 import json
 import os
+import shlex
 import time
 from datetime import datetime, timedelta
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
@@ -33,8 +34,10 @@ from sinergym_lite.utils.wrappers import RandomSetpoints
 
 logger = TerminalLogger().getLogger(name='EVALUATION', level=LOG_EVAL_LEVEL)
 
+# Folder of the runs saved by the scripts (one sub-folder per run)
 RESULTS_DIR = os.path.join(OUTPUT_DIR, 'results')
 
+# Environment evaluated by default
 ENV_ID = 'Eplus-hp_hf_heating_residential-stockholm-discrete-v1'
 
 # Zones with an agent-controlled circuit, in the order of the valves of the action
@@ -227,6 +230,14 @@ def summarize(
     hours = step_size / 3600
 
     def kwh(column: str) -> float:
+        """Energy of a power column.
+
+        Args:
+            column (str): Column with a power [W].
+
+        Returns:
+            float: Sum over the steps [kWh].
+        """
         return float(data[column].sum() * hours / 1000)
 
     temps = data[[f'{z}_air_temperature' for z in zones]].to_numpy()
@@ -404,7 +415,7 @@ def describe_runperiod(runperiod: Optional[Sequence[int]]) -> str:
             period of the building model.
 
     Returns:
-        str: Description.
+        str: Start and end dates, or ``'heating season'`` if ``runperiod`` is empty.
     """
     if not runperiod:
         return 'heating season'
@@ -438,8 +449,37 @@ def print_header(title: str, settings: Dict[str, Any]) -> None:
     console()
 
 
+def plot_commands(
+    run_dir: str,
+    results_dir: Optional[str] = None,
+    reference: str = 'rbc',
+) -> Dict[str, str]:
+    """Commands of ``scripts/plot_results.py`` that plot a run.
+
+    Args:
+        run_dir (str): Folder of the run.
+        results_dir (Optional[str]): Folder of the runs. Defaults to ``RESULTS_DIR``.
+        reference (str): Reference run of the comparison. Defaults to ``'rbc'``.
+
+    Returns:
+        Dict[str, str]: Description and command: the run alone, the run compared with the
+        reference run (if the reference run exists and is another run) and all the runs.
+    """
+    results_dir = os.path.abspath(results_dir or RESULTS_DIR)
+    folder = os.path.abspath(run_dir)
+    # Runs in the results folder are given by name, other runs by folder
+    run = os.path.basename(folder) if os.path.dirname(folder) == results_dir else run_dir
+    script = 'uv run python scripts/plot_results.py'
+    commands = {'this run': f'{script} {shlex.quote(run)}'}
+    if run != reference and os.path.isfile(os.path.join(results_dir, reference, 'summary.json')):
+        commands[f'with {reference}'] = f'{script} {reference} {shlex.quote(run)}'
+    commands['all runs'] = script
+    return commands
+
+
 def print_results(summaries: Sequence[Dict[str, Any]], run_dir: str) -> None:
-    """Print the metrics of a run (see :func:`print_summaries`) and its results folder.
+    """Print the metrics of a run (see :func:`print_summaries`), its results folder and the
+    commands that plot it (see :func:`plot_commands`).
 
     Args:
         summaries (Sequence[Dict[str, Any]]): Metrics with a ``name`` key.
@@ -450,10 +490,19 @@ def print_results(summaries: Sequence[Dict[str, Any]], run_dir: str) -> None:
     print_summaries(summaries)
     console()
     success(f'Results saved in {run_dir}')
+    console(f'Plot commands (figures in {os.path.join(OUTPUT_DIR, "plots")}):')
+    key_values(plot_commands(run_dir))
 
 
 def _summary_value(value: Any) -> Any:
-    """Value of a metric in the summary table (lists as comma-separated text)."""
+    """Value of a metric in the summary table.
+
+    Args:
+        value (Any): Metric value.
+
+    Returns:
+        Any: Lists and tuples as comma-separated text, other values unchanged.
+    """
     if isinstance(value, (list, tuple)):
         return ', '.join(str(v) for v in value)
     return value

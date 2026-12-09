@@ -32,6 +32,7 @@ from sinergym_lite.utils.evaluation import (
 
 
 def main() -> None:
+    """Read the command-line arguments, evaluate random actions and save the results."""
     parser = argparse.ArgumentParser(description='Evaluate a policy with random actions.')
     parser.add_argument('--name', default='random', help='results folder name')
     parser.add_argument('--env-id', default=ENV_ID, choices=sinergym_lite.ids())

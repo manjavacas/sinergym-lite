@@ -1,0 +1,52 @@
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 316' width='900' height='316' role='img' aria-label='Rule-based controller: valve thermostat and heating curve'>
+<defs><marker id='a5c6470' viewBox='0 0 10 10' refX='7' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M 1 1.2 L 8.5 5 L 1 8.8' fill='none' stroke='#5c6470' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></marker><marker id='a4f9399' viewBox='0 0 10 10' refX='7' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M 1 1.2 L 8.5 5 L 1 8.8' fill='none' stroke='#4f9399' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></marker></defs>
+<rect x='0' y='0' width='900' height='316' rx='16' fill='#ffffff'/>
+<text x='20' y='30' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#1f2328' text-anchor='start' font-weight='bold' font-style='normal'>Valve of each circuit</text>
+<text x='20' y='52' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>thermostat with hysteresis, zone air temperature</text>
+<path d='M 90.0 246.0 L 420.0 246.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='20' y='135' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>open</text>
+<text x='20' y='229' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>closed</text>
+<path d='M 186.3 246.0 L 186.3 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='186.25000000000017' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>19.75</text>
+<path d='M 255.0 246.0 L 255.0 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='255.0' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>20</text>
+<path d='M 323.7 246.0 L 323.7 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='323.74999999999983' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>20.25</text>
+<text x='255.0' y='292' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>zone air temperature [°C]</text>
+<path d='M 255.0 92.0 L 255.0 246.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='4 5'/>
+<path d='M 186.3 100.0 L 323.7 100.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a5c6470)' marker-start='url(#a5c6470)'/>
+<text x='333.74999999999983' y='105' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>deadband 0.5 °C</text>
+<text x='255.0' y='84' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>setpoint 20 °C</text>
+<path d='M 90.0 130.0 L 323.7 130.0 L 323.7 224.0' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 420.0 224.0 L 186.3 224.0 L 186.3 130.0' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 132.1 130.0 L 140.1 130.0' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a4f9399)'/>
+<path d='M 323.7 171.0 L 323.7 179.0' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a4f9399)'/>
+<path d='M 377.9 224.0 L 369.9 224.0' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a4f9399)'/>
+<path d='M 186.3 183.0 L 186.3 175.0' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a4f9399)'/>
+<text x='486' y='30' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#1f2328' text-anchor='start' font-weight='bold' font-style='normal'>Supply water temperature</text>
+<text x='486' y='52' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>heating curve, outdoor temperature</text>
+<path d='M 520.0 217.9 L 870.0 217.9' fill='none' stroke='#a7adb5' stroke-width='1' stroke-opacity='0.7' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='512' y='222.875' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='end' font-weight='normal' font-style='normal'>25</text>
+<path d='M 520.0 171.0 L 870.0 171.0' fill='none' stroke='#a7adb5' stroke-width='1' stroke-opacity='0.7' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='512' y='176.0' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='end' font-weight='normal' font-style='normal'>30</text>
+<path d='M 520.0 124.1 L 870.0 124.1' fill='none' stroke='#a7adb5' stroke-width='1' stroke-opacity='0.7' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='512' y='129.125' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='end' font-weight='normal' font-style='normal'>35</text>
+<text x='512' y='88' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='end' font-weight='normal' font-style='normal'>°C</text>
+<path d='M 520.0 246.0 L 870.0 246.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 558.9 246.0 L 558.9 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='558.8888888888889' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>-20</text>
+<path d='M 636.7 246.0 L 636.7 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='636.6666666666666' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>-10</text>
+<path d='M 714.4 246.0 L 714.4 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='714.4444444444445' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>0</text>
+<path d='M 792.2 246.0 L 792.2 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='792.2222222222222' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>10</text>
+<path d='M 870.0 246.0 L 870.0 251.0' fill='none' stroke='#5c6470' stroke-width='1.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='870.0' y='268' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>20</text>
+<text x='695.0' y='292' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>outdoor air temperature [°C]</text>
+<path d='M 520.0 114.8 L 574.4 114.8 L 831.1 208.5 L 870.0 208.5' fill='none' stroke='#4f9399' stroke-width='2.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<circle cx='574.4444444444445' cy='114.75' r='5' fill='#ffffff' fill-opacity='1.0' stroke='#4f9399' stroke-width='2.5'/>
+<text x='584.4444444444445' y='102.75' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#2f7076' text-anchor='start' font-weight='bold' font-style='normal'>36 °C at -18 °C</text>
+<circle cx='831.1111111111111' cy='208.5' r='5' fill='#ffffff' fill-opacity='1.0' stroke='#4f9399' stroke-width='2.5'/>
+<text x='827.1111111111111' y='234.5' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#2f7076' text-anchor='end' font-weight='bold' font-style='normal'>26 °C at 15 °C</text>
+</svg>

@@ -323,7 +323,7 @@ action_spaces:
 # ---------------------------------------------------------------------------- #
 # R = - W * lambda_E * P_hvac[W] - (1 - W) * lambda_T * sum(comfort violations [C])
 # lambda_E = 1e-3 -> 1 kW of electric power weighs like 1 C of violation in one zone
-# (scales: docs/environment.md#reward-functions).
+# (scales: docs/environment/environments.md#reward-functions).
 # sinergym_lite.utils.rewards:ComfortPriorityReward takes the same arguments.
 reward: sinergym_lite.utils.rewards:LinearReward
 

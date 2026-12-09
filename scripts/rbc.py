@@ -35,6 +35,7 @@ from sinergym_lite.utils.evaluation import (
 
 
 def main() -> None:
+    """Read the command-line arguments, evaluate the rule-based controller and save the results."""
     parser = argparse.ArgumentParser(description='Evaluate the rule-based controller.')
     parser.add_argument('--name', default='rbc', help='results folder name')
     parser.add_argument('--env-id', default=ENV_ID, choices=sinergym_lite.ids())

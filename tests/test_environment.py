@@ -37,6 +37,7 @@ ONE_DAY = [10, 1, 2023, 10, 1, 2023]
 
 def make_env(env_id=ENV_ID, runperiod=THREE_DAYS, steps_per_hour=SIMULATION_STEPS_PER_HOUR,
              **kwargs):
+    """Create a registered environment with another run period and simulation step."""
     config = {'runperiod': runperiod, 'timesteps_per_hour': steps_per_hour}
     return gym.make(env_id, building_config=config, **kwargs)
 
@@ -62,6 +63,7 @@ def run(env, policy, seed=0):
 
 
 def test_registered_environments():
+    """Both action space variants are registered, with weather noise by default."""
     ids = [i for i in sinergym_lite.ids() if i.startswith('Eplus-hp_hf_heating_residential')]
     assert sorted(ids) == sorted(VARIANT_ID.format(v) for v in ('discrete', 'continuous'))
     # Weather noise is enabled by default
@@ -69,6 +71,7 @@ def test_registered_environments():
 
 
 def test_action_mappings():
+    """The discrete and continuous actions are mapped to the expected actuator values."""
     mapped = discrete_to_actuators(np.array([1, 0, 1, 0, 1, 10]))
     np.testing.assert_array_equal(mapped, [1, 0, 1, 0, 1, 35])
     assert mapped.dtype == np.float32
@@ -82,6 +85,7 @@ def test_action_mappings():
 
 
 def test_spaces_and_steps():
+    """Action spaces, observation variables and control and simulation step lengths."""
     spaces = {
         'discrete': gym.spaces.MultiDiscrete([2, 2, 2, 2, 2, 21]),
         'continuous': gym.spaces.Box(
@@ -202,6 +206,7 @@ def test_weather_noise_and_seeds():
     """Noise is applied by default; reset(seed) makes it reproducible and reset() continues
     the random sequence. Without noise, all episodes are equal."""
     def outdoor_temperatures(env, seeds):
+        """First outdoor temperature of an episode for each seed."""
         index = env.get_wrapper_attr('observation_variables').index('outdoor_temperature')
         values = [env.reset(seed=seed)[0][index] for seed in seeds]
         env.close()
@@ -227,6 +232,7 @@ def test_all_valves_closed():
 
 
 def test_rule_based_controller():
+    """The rule-based controller returns valid actions and keeps the zones near 20 C."""
     env = make_env()
     rbc = RadiantRBC(env)
     observations, actions, _ = run(env, rbc.act)
@@ -263,6 +269,7 @@ def test_random_setpoints():
 
 
 def test_evaluation_run_summary_and_files(tmp_path):
+    """Episode data, metrics of one and several episodes, and the saved results files."""
     env = evaluation.make_env(ENV_ID, 'rbc', THREE_DAYS,
                               simulation_steps_per_hour=SUBSTEPS_PER_HOUR)
     datas, summary, table = evaluation.evaluate_policy(env, RadiantRBC(env), [3, 4])
@@ -307,6 +314,7 @@ def test_evaluation_run_summary_and_files(tmp_path):
 
 
 def test_invalid_variable_raises():
+    """A variable that does not exist in the building model makes reset raise an error."""
     variables = dict(SPEC['variables'])
     variables['wrong'] = ('Zone Air Temperature', 'NonExistingZone')
     env = make_env(variables=variables)
@@ -325,6 +333,7 @@ def test_two_environments_in_one_process():
     action = np.array([1, 0, 1, 0, 1, 8])
 
     def steps(env, n=None):
+        """Step an environment n times (or until the end) and return the observations."""
         observations = []
         while n is None or len(observations) < n:
             obs, _, terminated, truncated, _ = env.step(action)

@@ -1,6 +1,6 @@
 """Building model, weather and output folder management for the sinergym-lite environments.
 
-Defines `ModelJSON`, which prepares the epJSON model and EPW weather file of each episode.
+Defines ``ModelJSON``, which prepares the epJSON model and EPW weather file of each episode.
 """
 
 import fcntl
@@ -35,22 +35,22 @@ class ModelJSON(object):
     """epJSON building model, weather data and output folders of an environment.
 
     Adapts the model to the weather location, the configured variables and meters and
-    `building_config`, and writes the model and weather files of each episode in its own folder.
+    ``building_config``, and writes the model and weather files of each episode in its own folder.
 
     Attributes:
         building (dict): Building model loaded from the epJSON file, modified in place.
-        building_config (Optional[Dict[str, Any]]): Extra model configuration (see `__init__`).
+        building_config (Optional[Dict[str, Any]]): Extra model configuration (see ``__init__``).
         weather_files (List[str]): Candidate weather files; one is drawn at random per episode.
         ddy_model (IDF): eppy model of the DDY file of the current weather.
         weather_data (Weather): EPW data of the current weather.
         weather_variability_config (Optional[dict]): Noise parameters per EPW column,
-            `(sigma, mu, tau[, var_range])`, of the last episode with noise, or None.
+            ``(sigma, mu, tau[, var_range])``, of the last episode with noise, or None.
         workspace_path (str): Output folder of the environment.
         episode_path (str): Output folder of the current episode ('' before the first one).
         max_ep_store (int): Number of episode folders kept in the workspace.
         zone_names (List[str]): Names of the zones of the building.
         schedulers (dict): Schedules of the model and the objects that use them.
-        runperiod (Dict[str, int]): Run period of an episode (see `get_eplus_runperiod`).
+        runperiod (Dict[str, int]): Run period of an episode (see ``get_eplus_runperiod``).
         episode_length (float): Episode length in seconds.
         step_size (float): Simulation time step in seconds.
         timestep_per_episode (int): Number of time steps in an episode.
@@ -75,28 +75,28 @@ class ModelJSON(object):
         Args:
             env_name (str): Environment name, used as prefix of the workspace folder.
             json_file (str): Path of the epJSON file, or file name in the package
-                `data/buildings` folder.
-            weather_files (Union[str, List[str]]): EPW file name(s) in the package `data/weather`
+                ``data/buildings`` folder.
+            weather_files (Union[str, List[str]]): EPW file name(s) in the package ``data/weather``
                 folder, or absolute paths. One is drawn at random for each episode. A DDY file
                 with the same base name must exist next to each EPW file.
             variables (Dict[str, Tuple[str, str]]): Output:Variable objects to request, as
-                `{custom name: (EnergyPlus variable name, key value)}`.
+                ``{custom name: (EnergyPlus variable name, key value)}``.
             meters (Dict[str, str]): Output:Meter objects to request, as
-                `{custom name: EnergyPlus meter name}`.
+                ``{custom name: EnergyPlus meter name}``.
             max_ep_store (int): Number of episode folders kept in the workspace.
             building_config (Optional[Dict[str, Any]]): Extra model configuration. Accepted keys:
-                `timesteps_per_hour` (int >= 1): simulation time steps per hour.
-                `runperiod` (tuple or list of 6 ints): `(start_day, start_month, start_year,
+                ``timesteps_per_hour`` (int >= 1): simulation time steps per hour.
+                ``runperiod`` (tuple or list of 6 ints): `(start_day, start_month, start_year,
                 end_day, end_month, end_year)`; the start weekday follows from the start date.
                 Other keys are logged and ignored. Defaults to None.
             np_random (Optional[np.random.Generator]): Random generator for weather selection
                 and noise. Defaults to None (a new default generator).
 
         Raises:
-            KeyError: If the `EPLUS_PATH` environment variable is not set.
+            KeyError: If the ``EPLUS_PATH`` environment variable is not set.
             FileNotFoundError: If a weather file does not exist.
-            TypeError: If `runperiod` is not a tuple or list.
-            ValueError: If `timesteps_per_hour` is lower than 1 or `runperiod` does not have
+            TypeError: If ``runperiod`` is not a tuple or list.
+            ValueError: If ``timesteps_per_hour`` is lower than 1 or ``runperiod`` does not have
                 6 elements.
         """
 
@@ -178,7 +178,7 @@ class ModelJSON(object):
     ) -> None:
         """Set the model location and design days from the DDY file of the current weather.
 
-        Replaces `Site:Location` and `SizingPeriod:DesignDay` with the DDY location and the
+        Replaces ``Site:Location`` and ``SizingPeriod:DesignDay`` with the DDY location and the
         two selected design days.
 
         Args:
@@ -188,7 +188,7 @@ class ModelJSON(object):
                 Defaults to 'Ann Htg 99.6% Condns DB'.
 
         Raises:
-            ValueError: If no DDY design day matches `summerday` or `winterday`.
+            ValueError: If no DDY design day matches ``summerday`` or ``winterday``.
         """
 
         self.building['Site:Location'] = eppy_element_to_dict(
@@ -249,10 +249,11 @@ class ModelJSON(object):
         self.logger.debug('Output:Meter objects replaced with the configured meters.')
 
     def adapt_building_to_config(self) -> None:
-        """Apply `building_config` (time steps per hour and run period) to the model.
+        """Apply ``building_config`` (time steps per hour and run period) to the model.
 
-        When `runperiod` is set, the start weekday of the model is derived from the start date
-        and `runperiod`, `episode_length`, `step_size` and `timestep_per_episode` are recomputed.
+        When ``runperiod`` is set, the start weekday of the model is derived from the start
+        date and ``runperiod``, ``episode_length``, ``step_size`` and ``timestep_per_episode``
+        are recomputed.
         """
 
         if not self.building_config:
@@ -328,7 +329,7 @@ class ModelJSON(object):
     def update_weather_path(self) -> None:
         """Draw a weather file at random and load its EPW data and DDY model.
 
-        The building model is not modified; `adapt_building_to_epw` applies the new location
+        The building model is not modified; ``adapt_building_to_epw`` applies the new location
         and design days.
 
         Raises:
@@ -373,11 +374,11 @@ class ModelJSON(object):
     ) -> str:
         """Write the episode EPW file, adding Ornstein-Uhlenbeck noise if configured.
 
-        `weather_variability` maps EPW columns (e.g. 'Dry Bulb Temperature') to
-        `(sigma, mu, tau[, var_range])` (tuples or lists). sigma, mu and tau are numbers or
-        `(low, high)` pairs from which a value is drawn uniformly for the episode; the
-        optional `var_range` is a `(min, max)` clipping range. The resulting parameters are
-        stored in `weather_variability_config`.
+        ``weather_variability`` maps EPW columns (e.g. 'Dry Bulb Temperature') to
+        ``(sigma, mu, tau[, var_range])`` (tuples or lists). sigma, mu and tau are numbers or
+        ``(low, high)`` pairs from which a value is drawn uniformly for the episode; the
+        optional ``var_range`` is a ``(min, max)`` clipping range. The resulting parameters are
+        stored in ``weather_variability_config``.
 
         Args:
             weather_variability (Optional[Dict[str, Tuple]]): Noise parameters per EPW column.
@@ -446,7 +447,7 @@ class ModelJSON(object):
         Returns:
             Dict[str, Dict[str, Union[str, Dict[str, str]]]]: For each schedule name, its
                 'Type' (schedule type limits name, or None) and, for each object that
-                references it, `{object name: {'field_name': ..., 'table_name': ...}}`.
+                references it, ``{object name: {'field_name': ..., 'table_name': ...}}``.
         """
         result = {}
         schedules = {}
@@ -481,8 +482,8 @@ class ModelJSON(object):
 
         Returns:
             Dict[str, int]: Keys 'start_day', 'start_month', 'start_year', 'end_day',
-                'end_month', 'end_year', 'start_weekday' (encoded with `WEEKDAY_ENCODING`) and
-                'n_steps_per_hour'. Missing years default to `YEAR`.
+                'end_month', 'end_year', 'start_weekday' (encoded with ``WEEKDAY_ENCODING``) and
+                'n_steps_per_hour'. Missing years default to ``YEAR``.
         """
         runperiod = next(iter(self.building['RunPeriod'].values()), {})
 
@@ -511,7 +512,7 @@ class ModelJSON(object):
         }
 
     def get_runperiod_len(self) -> float:
-        """Return the length of `runperiod`, from 00:00 of the start day to 24:00 of the end day.
+        """Return the length of ``runperiod``, from 00:00 of the start day to 24:00 of the end day.
 
         Returns:
             float: Run period length in seconds.
@@ -528,7 +529,7 @@ class ModelJSON(object):
     # ------------------------------ Output folders ------------------------------- #
 
     def _set_workspace_dir(self, env_name: str) -> str:
-        """Create the next free `<env_name>-res<N>` workspace folder under `OUTPUT_DIR`.
+        """Create the next free ``<env_name>-res<N>`` workspace folder under ``OUTPUT_DIR``.
 
         Args:
             env_name (str): Environment name, used as folder prefix.
@@ -560,9 +561,9 @@ class ModelJSON(object):
     def _get_working_folder(
         self, directory_path: str, base_name: str = 'sinergym-run'
     ) -> str:
-        """Return the path `<directory_path>/<base_name><N>`, N being the highest existing + 1.
+        """Return the path ``<directory_path>/<base_name><N>``, N being the highest existing + 1.
 
-        Creates `directory_path` if needed; the returned folder itself is not created.
+        Creates ``directory_path`` if needed; the returned folder itself is not created.
 
         Args:
             directory_path (str): Parent folder.
@@ -589,13 +590,12 @@ class ModelJSON(object):
         return working_dir
 
     def set_episode_working_dir(self) -> str:
-        """Create the next `episode-<N>` folder in the workspace and set it as `episode_path`.
+        """Create the next ``episode-<N>`` folder in the workspace and set it as ``episode_path``.
 
-        Only the last `max_ep_store` episode folders are kept.
+        Only the last ``max_ep_store`` episode folders are kept.
 
         Returns:
             str: Path of the created episode folder.
-
         """
         episode_path = self._get_working_folder(
             directory_path=self.workspace_path, base_name='episode-'
@@ -609,16 +609,16 @@ class ModelJSON(object):
         return episode_path
 
     def _rm_past_history_dir(self, episode_path: str, base_name: str) -> None:
-        """Delete the episode folder numbered `max_ep_store` below the current one, if any.
+        """Delete the episode folder numbered ``max_ep_store`` below the current one, if any.
 
-        With `max_ep_store` < 1 no folder is deleted.
+        With ``max_ep_store`` < 1 no folder is deleted.
 
         Args:
             episode_path (str): Path of the current episode folder.
             base_name (str): Episode folder prefix, followed by the episode number.
 
         Raises:
-            ValueError: If the episode number cannot be read from `episode_path`.
+            ValueError: If the episode number cannot be read from ``episode_path``.
         """
         match = re.search(rf"{re.escape(base_name)}(\d+)$", episode_path)
         if not match:
@@ -645,14 +645,14 @@ class ModelJSON(object):
     # ---------------------------- Configuration check ---------------------------- #
 
     def _check_eplus_config(self) -> None:
-        """Check that the weather files exist and that `building_config` values are valid.
+        """Check that the weather files exist and that ``building_config`` values are valid.
 
-        Unknown `building_config` keys are logged and ignored.
+        Unknown ``building_config`` keys are logged and ignored.
 
         Raises:
             FileNotFoundError: If a weather file does not exist.
-            TypeError: If `runperiod` is not a tuple or list.
-            ValueError: If `timesteps_per_hour` is lower than 1 or `runperiod` does not have
+            TypeError: If ``runperiod`` is not a tuple or list.
+            ValueError: If ``timesteps_per_hour`` is lower than 1 or ``runperiod`` does not have
                 6 elements.
         """
 
@@ -694,20 +694,37 @@ class ModelJSON(object):
 
     @property  # pragma: no cover
     def building_path(self) -> str:
-        """Path of the source epJSON building file."""
+        """Path of the source epJSON building file.
+
+        Returns:
+            str: Path of the epJSON file given to the constructor (or found in the package
+            ``data/buildings`` folder).
+        """
         return self._json_path
 
     @property  # pragma: no cover
     def weather_path(self) -> str:
-        """Path of the current EPW weather file."""
+        """Path of the current EPW weather file.
+
+        Returns:
+            str: Path of the EPW file drawn for the current episode (without noise).
+        """
         return self._weather_path
 
     @property  # pragma: no cover
     def ddy_path(self) -> Optional[str]:
-        """Path of the DDY file of the current weather."""
+        """Path of the DDY file of the current weather.
+
+        Returns:
+            Optional[str]: Path of the DDY file next to the current EPW file.
+        """
         return self._ddy_path
 
     @property  # pragma: no cover
     def idd_path(self) -> Optional[str]:
-        """Path of the EnergyPlus IDD file."""
+        """Path of the EnergyPlus IDD file.
+
+        Returns:
+            Optional[str]: Path of ``Energy+.idd`` in the ``EPLUS_PATH`` folder.
+        """
         return self._idd

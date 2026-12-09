@@ -31,8 +31,19 @@ TEMPERATURES = [variables.index(f'{zone}_air_temperature') for zone in ZONES]
 
 
 def setback(obs: np.ndarray) -> np.ndarray:
-    """Valves open below the setpoint (20 C by day, 19.5 C from 23:00 to 6:00); supply
-    temperature 26-36 C depending on the outdoor temperature."""
+    """Thermostats with a night setback and a linear heating curve.
+
+    Each valve is open while the zone is below its setpoint (20 C by day, 19.5 C from 23:00
+    to 6:00). The supply temperature goes from 36 C at -18 C to 26 C at 15 C outdoors,
+    extrapolated outside that range and clipped to [25, 45] C.
+
+    Args:
+        obs (np.ndarray): Observation of the discrete environment.
+
+    Returns:
+        np.ndarray: Action of ``MultiDiscrete([2, 2, 2, 2, 2, 21])``: 5 valve states and the
+        supply temperature index ``i`` (``25 + i`` C).
+    """
     night = obs[HOUR] >= 23 or obs[HOUR] < 6
     setpoint = 19.5 if night else 20.0
     valves = (obs[TEMPERATURES] < setpoint).astype(np.int64)

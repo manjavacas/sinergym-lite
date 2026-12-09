@@ -1,4 +1,4 @@
-# Building model
+# EnergyPlus model
 
 This page gives notes on the EnergyPlus model of the environments,
 [hp_hf_heating_residential.epJSON](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/buildings/hp_hf_heating_residential.epJSON):
@@ -41,7 +41,7 @@ at W55). Part-load curve: best efficiency at 50-70 % load.
 
 ## Water loop and circuits
 
-![Water loop: heat pump, pump, floor heating circuits and bypass](images/plant.svg)
+![Water loop: heat pump, pump, floor heating circuits and bypass](../images/plant.svg)
 
 - Designed for 35/30 °C. Each circuit valve is an on/off availability schedule; an open valve
   lets the design flow through the circuit.

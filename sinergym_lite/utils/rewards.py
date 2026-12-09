@@ -26,6 +26,9 @@ class BaseReward:
 
         Returns:
             Tuple[float, Dict[str, Any]]: Reward and its terms.
+
+        Raises:
+            NotImplementedError: Always; subclasses implement the reward.
         """
         raise NotImplementedError('Reward classes must implement __call__.')
 
@@ -193,6 +196,15 @@ class ComfortPriorityReward(LinearReward):
     """
 
     def _terms(self, energy: float, violation: float) -> Tuple[float, float]:
+        """Energy and comfort terms of the reward.
+
+        Args:
+            energy (float): Sum of the energy variables (P).
+            violation (float): Sum of the comfort violations (C).
+
+        Returns:
+            Tuple[float, float]: Energy term (divided by ``sqrt(1 + C)``) and comfort term.
+        """
         energy_term = -self.lambda_energy * self.W_energy * energy / np.sqrt(1.0 + violation)
         comfort_term = -self.lambda_temp * (1 - self.W_energy) * violation
         return float(energy_term), comfort_term

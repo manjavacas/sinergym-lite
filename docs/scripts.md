@@ -19,9 +19,9 @@ season, and the test suite.
 
 | Script | Description |
 |---|---|
-| [rbc.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rbc.py) | Evaluates the rule-based controller. |
+| [rbc.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rbc.py) | Evaluates the [rule-based controller](controllers/rbc.md). |
 | [rand.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rand.py) | Evaluates a policy with random actions. |
-| [rl.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rl.py) | Trains and evaluates a stable-baselines3 or sb3-contrib agent defined in a YAML file ([rl.md](rl.md)). |
+| [rl.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rl.py) | Trains and evaluates a stable-baselines3 or sb3-contrib agent defined in a YAML file ([Reinforcement learning](controllers/rl.md)). |
 | [plot_results.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/plot_results.py) | Figures that compare runs or show one run in detail. |
 
 `rbc.py` and `rand.py` follow the evaluation protocol of `rl.py`: one episode per seed
@@ -35,23 +35,14 @@ season, and the test suite.
 | `--episodes` | 3 | Episodes |
 | `--seed` | 1000 | Seed of the first episode |
 | `--no-weather-noise` | | Disable the weather noise |
-| `--random-setpoints` | | Random comfort setpoints per zone ([environment.md](environment.md#random-setpoints)) |
+| `--random-setpoints` | | Random comfort setpoints per zone ([Environments](environment/environments.md#random-setpoints)) |
 | `--simulation-steps-per-hour` | 2 | Simulation steps per hour |
 | `--actions-per-hour` | 2 | Control steps per hour; it must divide the simulation steps per hour |
-
-The rule-based controller ([controllers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/controllers.py)) has one
-hysteresis thermostat per circuit: the valve opens 0.25 °C below the setpoint of the zone
-(20 °C, or the random setpoint) and closes 0.25 °C above it. The supply temperature follows a
-heating curve on the outdoor temperature (36 °C at -18 °C, 26 °C at 15 °C).
-
-Example: [controllers.py](examples/controllers.py) evaluates `RadiantRBC` with other
-parameters and a controller written as a function, and saves the runs in `out/results/`
-for `plot_results.py`.
 
 ## Outputs
 
 Everything is written to `out/`. Set the `SINERGYM_OUTPUT_DIR` environment variable to use
-another folder.
+another folder. Running `./setup.sh` again on a set-up project deletes `out/`.
 
 ```
 out/
@@ -69,7 +60,7 @@ out/
 minutes by default). Columns:
 
 - the observation of the simulator at the end of the step (see
-  [environment.md](environment.md#observations));
+  [Environments](environment/environments.md#observations));
 - the actuator values applied during the step: valves 0/1 and supply setpoint in °C,
   constant within a control step;
 - `reward` of the simulation step (the reward of a control step is the mean of its
@@ -111,6 +102,9 @@ uv run python scripts/plot_results.py rbc ppo sac --reference rbc      # selecte
 uv run python scripts/plot_results.py ppo --start 2023-01-10 --end 2023-01-16
 ```
 
+`rbc.py`, `rand.py` and `rl.py` end by printing the commands that plot their run: the run
+alone, the run with the `rbc` run (when it exists) and all the runs.
+
 | File (`out/plots/`) | Content |
 |---|---|
 | `comparison.png`, `comparison.csv` | HVAC electricity, comfort violation, time in the comfort range, cumulative reward, seasonal COP and electricity savings with respect to the reference run (metrics of `summary.json`). |
@@ -147,5 +141,7 @@ spaces, the simulation and control steps, the valves and the supply temperature,
 noise and seeds, random setpoints, the rule-based controller, the evaluation helpers and two
 environments in the same process. Unit tests cover the wrappers, the reward functions and the
 controller, end-to-end tests run `rl.py` (training and evaluation with the
-`multidiscrete` and `box` interfaces) and `plot_results.py`, and the configurations of
-[examples/](examples/README.md) are checked against `rl.py`.
+`multidiscrete` and `box` interfaces) and `plot_results.py`, and the
+[example configurations](examples/README.md) are checked against `rl.py`. The documentation
+tests check that the [API reference](api/README.md) matches the code (regenerate it with
+`uv run python docs/api/generate.py`) and that the links between pages are valid.

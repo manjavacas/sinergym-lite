@@ -28,7 +28,7 @@ reinforcement learning agents.
   setpoints, reproducible with seeds.
 - **Action spaces for every algorithm**: discrete and continuous variants of the same
   environment, exposed to each algorithm in the form it supports
-  ([compatibility table](docs/rl.md#action-spaces)).
+  ([compatibility table](docs/controllers/rl.md#action-spaces)).
 - **Tools**: evaluation helpers with metrics and results files, a training script for any
   stable-baselines3 or sb3-contrib algorithm configured in YAML, periodic multi-seed
   evaluation and comparison figures.
@@ -38,7 +38,7 @@ reinforcement learning agents.
 The repository includes one building: a two-storey house in Stockholm heated by hydronic
 floor heating and an air-to-water heat pump. A controller sets the supply water temperature of
 the heat pump and opens or closes the valves of the 5 main floor heating circuits. See
-[docs/environment.md](docs/environment.md).
+[Environments](docs/environment/environments.md).
 
 ## Setup
 
@@ -50,9 +50,17 @@ Requirements: Linux x86_64, [uv](https://docs.astral.sh/uv/) and `curl`.
 
 The script downloads **EnergyPlus 26.1.0** into `.energyplus/` and creates the virtual
 environment `.venv` with **Python 3.12** and the dependency groups `dev` (pytest), `rl`
-(stable-baselines3, sb3-contrib and the CPU build of PyTorch) and `plots` (matplotlib). It can
-be run again at any time; nothing is installed outside the project folder (apart from `uv`'s
-cache and Python). After deleting `.venv` or running `uv sync --reinstall`, run it again.
+(stable-baselines3, sb3-contrib and the CPU build of PyTorch) and `plots` (matplotlib).
+Nothing is installed outside the project folder (apart from `uv`'s cache and Python).
+
+Run on a project that is already set up, the script restores it to a fresh state: after a
+confirmation, it deletes `.venv/`, `.energyplus/`, the outputs and results in `out/` and the
+caches, and installs everything again. Source files are not modified.
+
+```bash
+./setup.sh -y                      # restore without confirmation
+./setup.sh -y --keep-energyplus    # restore without downloading EnergyPlus again
+```
 
 ## Quick start
 
@@ -80,13 +88,22 @@ Results are written to `out/` (`SINERGYM_OUTPUT_DIR` sets another folder).
 
 Also published at <https://manjavacas.github.io/sinergym-lite/>.
 
-| Document | Content |
-|---|---|
-| [Environment](docs/environment.md) | Environment ids, steps, weather noise and seeds, action spaces, observation variables, reward functions, wrappers, Python API. |
-| [Reinforcement learning](docs/rl.md) | Configuration of `rl.py`, action spaces, compatible algorithms, observations, training and evaluation. |
-| [Scripts and results](docs/scripts.md) | Scripts and their options, output files, figures, reference results and tests. |
-| [Building model](docs/model.md) | Heat pump, water loop, envelope and simulation notes. |
-| [Examples](docs/examples/README.md) | Configurations of `rl.py` and Python scripts: algorithms, environment settings, rewards, wrappers, controllers. |
+- **[Environment](docs/environment/README.md)**
+  - [Environments](docs/environment/environments.md): environment ids, steps, weather noise and
+    seeds, action spaces, observation variables, reward functions, wrappers, Python API.
+  - [EnergyPlus model](docs/environment/energyplus-model.md): time step, heat pump, water loop
+    and circuits, envelope and internal loads, EnergyPlus warnings.
+- **[Controllers](docs/controllers/README.md)**
+  - [Rule-based controller](docs/controllers/rbc.md): control rules of the valves and the supply
+    temperature, parameters, evaluation, custom controllers.
+  - [Reinforcement learning](docs/controllers/rl.md): configuration of `rl.py`, action spaces,
+    compatible algorithms, observations, training and evaluation.
+- **[Scripts and results](docs/scripts.md)**: scripts and their options, output files, figures,
+  reference results and tests.
+- **[Examples](docs/examples/README.md)**: configurations of `rl.py` and Python scripts
+  (algorithms, environment settings, rewards, wrappers, controllers).
+- **[API](docs/api/README.md)**: reference of the modules of the package and of the scripts
+  (classes, functions, arguments, return values and exceptions).
 
 ## Credits and license
 

@@ -13,6 +13,19 @@
     .site-nav .brand { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
                        font-size: 1.25em; margin-right: auto; }
     .site-nav .brand span { color: #4f9399; }
+    .site-nav .nav-group { position: relative; }
+    .site-nav .caret { margin-left: 4px; font-size: 0.75em; color: #656d76; }
+    .site-nav .nav-menu { display: none; position: absolute; top: 100%; left: -14px; z-index: 10;
+                          padding-top: 8px; }
+    .site-nav .nav-group:hover .nav-menu,
+    .site-nav .nav-group:focus-within .nav-menu { display: block; }
+    .site-nav .nav-box { min-width: 220px; padding: 6px 0; background: #ffffff;
+                         border: 1px solid #d0d7de; border-radius: 8px;
+                         box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2); }
+    .site-nav .nav-box a { display: block; padding: 6px 14px; font-weight: 400;
+                           white-space: nowrap; }
+    .site-nav .nav-box a:hover { background: #f6f8fa; text-decoration: none; }
+    .site-nav .nav-box a.active { font-weight: 600; }
     .markdown-body img { max-width: 100%; }
   </style>
 </head>
@@ -21,7 +34,23 @@
     <nav class="site-nav">
       <a class="brand" href="{{ '/' | relative_url }}">sinergym<span>-lite</span></a>
       {% for item in site.nav %}
-      <a href="{{ item.url | relative_url }}"{% if page.url == item.url %} class="active"{% endif %}>{{ item.title }}</a>
+      {% assign active = false %}
+      {% if page.url == item.url %}{% assign active = true %}{% endif %}
+      {% for child in item.children %}{% if page.url == child.url %}{% assign active = true %}{% endif %}{% endfor %}
+      {% if item.children %}
+      <div class="nav-group">
+        <a href="{{ item.url | relative_url }}"{% if active %} class="active"{% endif %}>{{ item.title }}<span class="caret">▾</span></a>
+        <div class="nav-menu">
+          <div class="nav-box">
+            {% for child in item.children %}
+            <a href="{{ child.url | relative_url }}"{% if page.url == child.url %} class="active"{% endif %}>{{ child.title }}</a>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <a href="{{ item.url | relative_url }}"{% if active %} class="active"{% endif %}>{{ item.title }}</a>
+      {% endif %}
       {% endfor %}
       <a href="{{ site.repository_url }}">GitHub</a>
     </nav>

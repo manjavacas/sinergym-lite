@@ -46,7 +46,8 @@ class RandomSetpoints(gym.Wrapper):
         interval_hours: float = 24.0,
         random_interval: bool = True,
     ):
-        """
+        """Wrap an environment and extend its observation space with the setpoints.
+
         Args:
             env (gym.Env): Environment whose reward function has ``set_comfort_ranges``
                 (e.g. :class:`~sinergym_lite.utils.rewards.LinearReward`).
@@ -103,7 +104,18 @@ class RandomSetpoints(gym.Wrapper):
     def reset(
         self, *, seed: Optional[int] = None, options: Optional[Dict[str, Any]] = None
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
-        """Reset the environment and draw the setpoints of the first control step."""
+        """Reset the environment and draw the setpoints of the first control step.
+
+        Args:
+            seed (Optional[int]): Seed of the environment (and of the setpoint draws).
+                Defaults to None.
+            options (Optional[Dict[str, Any]]): Reset options of the environment. Defaults
+                to None.
+
+        Returns:
+            Tuple[np.ndarray, Dict[str, Any]]: Observation with the setpoints appended and
+            info with ``setpoints``.
+        """
         obs, info = self.env.reset(seed=seed, options=options)
         self.steps = 0
         self.setpoints = self.np_random.choice(self.values, size=len(self.temperature_variables))
@@ -112,7 +124,16 @@ class RandomSetpoints(gym.Wrapper):
         return self._observation(obs), info
 
     def step(self, action: Any) -> Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]:
-        """Step the environment and change the setpoints for the next control step."""
+        """Step the environment and change the setpoints for the next control step.
+
+        Args:
+            action (Any): Action of the wrapped environment.
+
+        Returns:
+            Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]: Observation with the
+            setpoints of the next control step appended, reward, terminated, truncated and
+            info with ``setpoints`` (the setpoints used to compute the reward of the step).
+        """
         obs, reward, terminated, truncated, info = self.env.step(action)
         info['setpoints'] = self.setpoint_dict()
         self.steps += 1
@@ -128,7 +149,11 @@ class RandomSetpoints(gym.Wrapper):
         return self._observation(obs), reward, terminated, truncated, info
 
     def setpoint_dict(self) -> Dict[str, float]:
-        """Current setpoints: ``{temperature variable: setpoint}``."""
+        """Current setpoints.
+
+        Returns:
+            Dict[str, float]: ``{temperature variable: setpoint [C]}``.
+        """
         return {v: float(s) for v, s in zip(self.temperature_variables, self.setpoints)}
 
     def _apply(self) -> None:
@@ -139,6 +164,14 @@ class RandomSetpoints(gym.Wrapper):
         )
 
     def _observation(self, obs: np.ndarray) -> np.ndarray:
+        """Append the current setpoints to an observation.
+
+        Args:
+            obs (np.ndarray): Observation of the wrapped environment.
+
+        Returns:
+            np.ndarray: ``float32`` observation followed by the setpoints.
+        """
         return np.concatenate([obs, self.setpoints]).astype(np.float32)
 
 
@@ -149,7 +182,8 @@ class ObservationFilter(gym.ObservationWrapper):
     """Keep only some observation variables, in a given order."""
 
     def __init__(self, env: gym.Env, variables: Sequence[str]):
-        """
+        """Wrap an environment and build the reduced observation space.
+
         Args:
             env (gym.Env): Environment with ``observation_variables`` and a ``Box``
                 observation space.
@@ -173,7 +207,15 @@ class ObservationFilter(gym.ObservationWrapper):
         )
 
     def observation(self, observation: np.ndarray) -> np.ndarray:
-        """Select the variables of an observation."""
+        """Select the variables of an observation.
+
+        Args:
+            observation (np.ndarray): Observation of the wrapped environment.
+
+        Returns:
+            np.ndarray: ``float32`` values of the kept variables, in the order of
+            ``observation_variables``.
+        """
         return np.asarray(observation, dtype=np.float32)[self.indices]
 
 
@@ -195,7 +237,8 @@ class DatetimeWrapper(gym.ObservationWrapper):
     }
 
     def __init__(self, env: gym.Env):
-        """
+        """Wrap an environment and build the encoded observation space.
+
         Args:
             env (gym.Env): Environment whose observation variables include ``month``,
                 ``day_of_month`` and/or ``hour``.
@@ -258,7 +301,8 @@ class ActionMapping(gym.ActionWrapper):
         action_space: gym.spaces.Space,
         mapping: Callable[[Any], np.ndarray],
     ):
-        """
+        """Wrap an environment with another action space.
+
         Args:
             env (gym.Env): Environment.
             action_space (gym.spaces.Space): Action space exposed to the agent.
@@ -270,7 +314,14 @@ class ActionMapping(gym.ActionWrapper):
         self.mapping = mapping
 
     def action(self, action: Any) -> np.ndarray:
-        """Map an action to the action space of the wrapped environment."""
+        """Map an action to the action space of the wrapped environment.
+
+        Args:
+            action (Any): Action of the exposed ``action_space``.
+
+        Returns:
+            np.ndarray: Action of the wrapped environment (``mapping(action)``).
+        """
         return self.mapping(action)
 
 
@@ -282,7 +333,8 @@ class MultiDiscreteToDiscrete(gym.ActionWrapper):
     """
 
     def __init__(self, env: gym.Env):
-        """
+        """Wrap an environment with a ``Discrete(prod(nvec))`` action space.
+
         Args:
             env (gym.Env): Environment with a one-dimensional ``MultiDiscrete`` action space.
 
@@ -298,12 +350,27 @@ class MultiDiscreteToDiscrete(gym.ActionWrapper):
         self.action_space = gym.spaces.Discrete(int(np.prod(self.nvec)))
 
     def action(self, action: Any) -> np.ndarray:
-        """Map a ``Discrete`` action to the ``MultiDiscrete`` space."""
+        """Map a ``Discrete`` action to the ``MultiDiscrete`` space.
+
+        Args:
+            action (Any): Index of a combination of sub-actions, in [0, ``prod(nvec)``).
+
+        Returns:
+            np.ndarray: ``MultiDiscrete`` action (sub-action of each dimension, plus
+            ``start``), with the dtype of the wrapped action space.
+        """
         indices = np.unravel_index(int(action), tuple(self.nvec))
         return (np.array(indices) + self.start).astype(self.env.action_space.dtype)
 
     def reverse_action(self, action: np.ndarray) -> int:
-        """Map a ``MultiDiscrete`` action to the ``Discrete`` space."""
+        """Map a ``MultiDiscrete`` action to the ``Discrete`` space.
+
+        Args:
+            action (np.ndarray): ``MultiDiscrete`` action.
+
+        Returns:
+            int: Index of the combination of sub-actions.
+        """
         return int(np.ravel_multi_index(tuple(np.asarray(action) - self.start), tuple(self.nvec)))
 
 
@@ -316,7 +383,8 @@ class MultiDiscreteToBox(gym.ActionWrapper):
     """
 
     def __init__(self, env: gym.Env):
-        """
+        """Wrap an environment with a ``Box`` action space in [-1, 1].
+
         Args:
             env (gym.Env): Environment with a one-dimensional ``MultiDiscrete`` action space.
 
@@ -334,12 +402,27 @@ class MultiDiscreteToBox(gym.ActionWrapper):
         )
 
     def action(self, action: np.ndarray) -> np.ndarray:
-        """Map a ``Box`` action to the ``MultiDiscrete`` space."""
+        """Map a ``Box`` action to the ``MultiDiscrete`` space.
+
+        Args:
+            action (np.ndarray): ``Box`` action; values outside [-1, 1] are clipped.
+
+        Returns:
+            np.ndarray: ``MultiDiscrete`` action (interval index of each dimension, plus
+            ``start``), with the dtype of the wrapped action space.
+        """
         fraction = (np.clip(action, -1.0, 1.0) + 1.0) / 2.0
         indices = np.minimum(np.floor(fraction * self.nvec), self.nvec - 1)
         return (indices + self.start).astype(self.env.action_space.dtype)
 
     def reverse_action(self, action: np.ndarray) -> np.ndarray:
-        """Map a ``MultiDiscrete`` action to the centre of its ``Box`` interval."""
+        """Map a ``MultiDiscrete`` action to the centre of its ``Box`` interval.
+
+        Args:
+            action (np.ndarray): ``MultiDiscrete`` action.
+
+        Returns:
+            np.ndarray: ``float32`` ``Box`` action in [-1, 1].
+        """
         indices = np.asarray(action) - self.start
         return ((indices + 0.5) / self.nvec * 2.0 - 1.0).astype(np.float32)

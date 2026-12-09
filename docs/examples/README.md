@@ -16,7 +16,7 @@ repository root; results and EnergyPlus files are written to `out/`.
 uv run python scripts/rl.py --config docs/examples/<file>.yaml
 ```
 
-Keys left out take the values of [rl.md](../rl.md#configuration).
+Keys left out take the values of [Reinforcement learning](../controllers/rl.md#configuration).
 
 | File | Algorithm | Environment | What it shows |
 |---|---|---|---|

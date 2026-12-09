@@ -18,7 +18,15 @@ WeatherVariability = Dict[str, Tuple[Any, ...]]
 
 
 def _mean_term(values: List[Any]) -> Any:
-    """Mean of numeric reward terms; last value of other terms."""
+    """Combine the values of a reward term over the simulation steps of a control step.
+
+    Args:
+        values (List[Any]): Values of the term, one per simulation step.
+
+    Returns:
+        Any: Mean of the values (float) if they are all numbers (booleans excluded),
+        otherwise the last value.
+    """
     if all(isinstance(v, (int, float, np.number)) and not isinstance(v, bool) for v in values):
         return float(np.mean(values))
     return values[-1]
@@ -68,9 +76,11 @@ class EplusEnv(gym.Env):
         building_config: Optional[Dict[str, Any]] = None,
         seed: Optional[int] = None,
     ):
-        """
+        """Create the building model, the EnergyPlus simulator and the spaces.
+
         Args:
-            building_file (str): epJSON file name in ``sinergym_lite/data/buildings`` (or a path).
+            building_file (str): epJSON file name in ``sinergym_lite/data/buildings`` (or a
+                path).
             weather_files (Union[str, List[str]]): EPW file name(s) in
                 ``sinergym_lite/data/weather``. With a list, one file is sampled per episode.
             action_space (gym.spaces.Box): Action space; one dimension per actuator.
@@ -552,72 +562,140 @@ class EplusEnv(gym.Env):
 
     @property
     def action_space(self) -> gym.spaces.Space[Any]:
+        """Action space of the environment.
+
+        Returns:
+            gym.spaces.Space[Any]: Action space, one dimension per actuator.
+        """
         return self._action_space
 
     @action_space.setter
     def action_space(self, space: gym.spaces.Space[Any]):
+        """Replace the action space.
+
+        Args:
+            space (gym.spaces.Space[Any]): New action space.
+        """
         self._action_space = space
 
     @property
     def observation_space(self) -> gym.spaces.Space[Any]:
+        """Observation space of the environment.
+
+        Returns:
+            gym.spaces.Space[Any]: ``Box`` with one dimension per observation variable.
+        """
         return self._observation_space
 
     @observation_space.setter
     def observation_space(self, space: gym.spaces.Space[Any]):
+        """Replace the observation space.
+
+        Args:
+            space (gym.spaces.Space[Any]): New observation space.
+        """
         self._observation_space = space
 
     @property
     def is_running(self) -> bool:
-        """True while an EnergyPlus episode is running."""
+        """Whether an EnergyPlus episode is running.
+
+        Returns:
+            bool: True while the simulation thread of the episode is running.
+        """
         return self.energyplus_simulator.is_running
 
     @property
     def runperiod(self) -> Dict[str, int]:
-        """Start and end dates of an episode and number of steps per hour."""
+        """Run period of an episode.
+
+        Returns:
+            Dict[str, int]: Start and end dates, start weekday and simulation steps per hour
+            (see :meth:`~sinergym_lite.config.modeling.ModelJSON.get_eplus_runperiod`).
+        """
         return self.model.runperiod
 
     @property
     def episode_length(self) -> float:
-        """Episode length [s]."""
+        """Length of an episode.
+
+        Returns:
+            float: Episode length [s].
+        """
         return self.model.episode_length
 
     @property
     def timestep_per_episode(self) -> int:
-        """Number of control steps of an episode (the first one is simulated by ``reset``,
-        so an episode has ``timestep_per_episode - 1`` transitions)."""
+        """Number of control steps of an episode.
+
+        The first control step is simulated by ``reset``, so an episode has
+        ``timestep_per_episode - 1`` transitions.
+
+        Returns:
+            int: Control steps per episode.
+        """
         return self.model.timestep_per_episode // self.simulation_steps_per_action
 
     @property
     def step_size(self) -> float:
-        """Control step [s]."""
+        """Length of a control step.
+
+        Returns:
+            float: Control step [s].
+        """
         return self.model.step_size * self.simulation_steps_per_action
 
     @property
     def simulation_step_size(self) -> float:
-        """Simulation step [s]."""
+        """Length of a simulation step.
+
+        Returns:
+            float: Simulation step [s].
+        """
         return self.model.step_size
 
     @property
     def zone_names(self) -> List[str]:
-        """Thermal zones of the building."""
+        """Thermal zones of the building.
+
+        Returns:
+            List[str]: Names of the ``Zone`` objects of the building model.
+        """
         return self.model.zone_names
 
     @property
     def workspace_path(self) -> str:
-        """Output folder of this environment."""
+        """Output folder of the environment.
+
+        Returns:
+            str: Path of the ``<env_name>-res<N>`` folder.
+        """
         return self.model.workspace_path
 
     @property
     def episode_path(self) -> Optional[str]:
-        """Folder of the current episode."""
+        """Folder of the current episode.
+
+        Returns:
+            Optional[str]: Path of the ``episode-<N>`` folder ('' before the first reset).
+        """
         return self.model.episode_path
 
     @property
     def building_path(self) -> str:
-        """Path of the building model (epJSON) of the current episode."""
+        """Source building model.
+
+        Returns:
+            str: Path of the epJSON file the environment was created from (the model of
+            each episode is written to the episode folder).
+        """
         return self.model.building_path
 
     @property
     def weather_path(self) -> str:
-        """Path of the weather file (EPW) of the current episode."""
+        """Weather file of the current episode, before weather noise.
+
+        Returns:
+            str: Path of the EPW file drawn for the current episode.
+        """
         return self.model.weather_path

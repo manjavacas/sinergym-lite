@@ -42,6 +42,7 @@ def short_config(**changes):
 
 
 def test_load_config(tmp_path):
+    """Defaults of the configuration, default run name and rejection of unknown keys."""
     config = rl.load_config(str(SCRIPTS / 'config_rl.yaml'))
     assert config['evaluation'] == {'every': 5, 'episodes': 3, 'seed': 1000,
                                     'weather_noise': True, 'deterministic': True}
@@ -55,6 +56,7 @@ def test_load_config(tmp_path):
 
 
 def test_action_interfaces():
+    """Action interface selected for each environment and algorithm, and unsupported pairs."""
     expected = {
         ('discrete', 'PPO'): 'multidiscrete',
         ('discrete', 'DQN'): 'discrete',
@@ -94,6 +96,7 @@ def test_example_configs(path):
 
 
 def test_train_evaluate_and_plot(tmp_path, monkeypatch):
+    """rl.py training and evaluation files with both action interfaces, and the figures."""
     results = tmp_path / 'out' / 'results'
     monkeypatch.setattr(rl, 'RESULTS_DIR', str(results))
 
@@ -158,3 +161,21 @@ def test_train_evaluate_and_plot(tmp_path, monkeypatch):
         assert (plots / name).is_file(), name
     table = pd.read_csv(plots / 'comparison.csv', index_col='name')
     assert table.loc['rbc', 'electricity_savings_%'] == 0
+
+
+def test_plot_commands(tmp_path):
+    """Plot commands of a run: by name or folder, with the rbc run only when it exists."""
+    script = 'uv run python scripts/plot_results.py'
+    results = tmp_path / 'results'
+    commands = evaluation.plot_commands(str(results / 'ppo-1'), str(results))
+    assert commands == {'this run': f'{script} ppo-1', 'all runs': script}
+
+    (results / 'rbc').mkdir(parents=True)
+    (results / 'rbc' / 'summary.json').write_text('{}')
+    commands = evaluation.plot_commands(str(results / 'ppo-1'), str(results))
+    assert commands['with rbc'] == f'{script} rbc ppo-1'
+    assert 'with rbc' not in evaluation.plot_commands(str(results / 'rbc'), str(results))
+
+    other = tmp_path / 'other run'
+    commands = evaluation.plot_commands(str(other), str(results))
+    assert commands['this run'] == f"{script} '{other}'"

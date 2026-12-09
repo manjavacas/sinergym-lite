@@ -70,7 +70,12 @@ def register_envs_from_yaml(yaml_path: str) -> None:
 
 
 def ids() -> List[str]:
-    """Return the ids of the registered sinergym-lite environments."""
+    """Ids of the registered sinergym-lite environments.
+
+    Returns:
+        List[str]: Ids of the environments of the Gymnasium registry that start with
+        ``Eplus``, in registration order.
+    """
     return [env_id for env_id in gym.envs.registration.registry if env_id.startswith('Eplus')]
 
 

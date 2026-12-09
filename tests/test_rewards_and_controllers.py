@@ -19,6 +19,7 @@ KWARGS = dict(
 
 
 def observation(t1, t2, power, month=1):
+    """Observation dict of the test reward variables on the 15th of a month."""
     return {'month': month, 'day_of_month': 15, 't1': t1, 't2': t2, 'power': power}
 
 
@@ -26,6 +27,7 @@ def observation(t1, t2, power, month=1):
 
 
 def test_linear_reward():
+    """Terms and value of LinearReward with the winter and summer comfort ranges."""
     reward_fn = LinearReward(**KWARGS)
     reward, terms = reward_fn(observation(18.0, 21.5, 2000.0))
     assert terms['total_temperature_violation'] == pytest.approx(1.5)
@@ -39,6 +41,7 @@ def test_linear_reward():
 
 
 def test_comfort_ranges_override():
+    """set_comfort_ranges replaces the seasonal range of some variables and None restores it."""
     reward_fn = LinearReward(**KWARGS)
     reward_fn.set_comfort_ranges({'t1': (17.0, 19.0)})
     _, terms = reward_fn(observation(18.0, 21.5, 0.0))
@@ -51,6 +54,8 @@ def test_comfort_ranges_override():
 
 
 def test_comfort_priority_reward():
+    """ComfortPriorityReward scales the energy term by 1 / sqrt(1 + C) and equals
+    LinearReward without violation."""
     reward_fn = ComfortPriorityReward(**KWARGS)
     # Violation C = 3: energy penalty divided by sqrt(1 + 3) = 2
     reward, terms = reward_fn(observation(17.0, 22.0, 2000.0))
@@ -64,6 +69,7 @@ def test_comfort_priority_reward():
 
 
 def test_reward_arguments():
+    """An energy weight outside [0, 1] raises ValueError."""
     with pytest.raises(ValueError):
         LinearReward(**{**KWARGS, 'energy_weight': 1.5})
 
@@ -75,10 +81,12 @@ class FakeEnv:
     """Object with the attributes used by RadiantRBC."""
 
     def __init__(self, action_space, variables):
+        """Store the action space and the observation variables."""
         self.action_space = action_space
         self.variables = variables
 
     def get_wrapper_attr(self, name):
+        """Return the observation variables (the only attribute read by RadiantRBC)."""
         assert name == 'observation_variables'
         return self.variables
 
@@ -88,6 +96,7 @@ VARIABLES = ['outdoor_temperature', *(f'{z}_air_temperature' for z in ZONES)]
 
 
 def test_rbc_hysteresis_and_heating_curve():
+    """Valve hysteresis around 20 C, heating curve points and reset of the valve states."""
     env = FakeEnv(gym.spaces.MultiDiscrete([2, 2, 2, 2, 2, 21]), VARIABLES)
     rbc = RadiantRBC(env)
     # Below 19.75: open; above 20.25: closed; in between: previous state (open)
@@ -101,6 +110,7 @@ def test_rbc_hysteresis_and_heating_curve():
 
 
 def test_rbc_action_spaces_and_setpoints():
+    """Actions on the Box space and use of the observed setpoint variables."""
     variables = [*VARIABLES, *(f'{z}_air_temperature_setpoint' for z in ZONES)]
     obs = np.array([0.0, 21.0, 21.0, 21.0, 21.0, 21.0, 22.0, 22.0, 20.0, 20.0, 20.0])
 

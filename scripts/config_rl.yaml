@@ -1,5 +1,5 @@
-# Configuration of scripts/rl.py (reference: docs/rl.md). Keys left out take their
-# default value.
+# Configuration of scripts/rl.py (reference: docs/controllers/rl.md). Keys left out take
+# their default value.
 
 # Results folder: out/results/<name>/ (a suffix -2, -3... is added if it exists)
 name: ppo

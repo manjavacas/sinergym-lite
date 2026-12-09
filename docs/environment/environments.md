@@ -1,4 +1,4 @@
-# Environment
+# Environments
 
 This page describes the registered environments: the building and its heating system, the
 environment ids, the simulation and control steps, the weather noise and the seeds, the
@@ -22,7 +22,7 @@ environment.
 
 ## Overview
 
-![Test building: zones, floor heating circuits, heat pump and controller](images/building.svg)
+![Test building: zones, floor heating circuits, heat pump and controller](../images/building.svg)
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ The agent controls the valves of the 5 main circuits (living room, kitchen and b
 1-3) and the supply water temperature of the heat pump. The 3 bathroom circuits have a local
 room thermostat (20 °C); their valves (`Bath Valve`, `BathBed2 Valve`, `BathBed3 Valve`) can
 be added as actuators in the YAML file. The building model is described in
-[model.md](model.md).
+[EnergyPlus model](energyplus-model.md).
 
 ## Environment ids
 
@@ -54,7 +54,7 @@ One environment is registered per action space:
 
 ## Simulation and control steps
 
-![Simulation and control steps](images/steps.svg)
+![Simulation and control steps](../images/steps.svg)
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -70,7 +70,7 @@ simulation step are in `info['substeps']`.
 (valves open, supply water at 35 °C) and returns its last observation, so an episode has
 `timestep_per_episode - 1` transitions. The next `step` returns `truncated=True` without
 simulating. Episodes start with the zones close to 20 °C, whatever the start date (see
-[model.md](model.md#water-loop-and-circuits)).
+[EnergyPlus model](energyplus-model.md#water-loop-and-circuits)).
 
 | Property | Default value | Meaning |
 |---|---|---|
@@ -82,9 +82,9 @@ simulating. Episodes start with the zones close to 20 °C, whatever the start da
 `timesteps_per_hour` and `actions_per_hour` can be changed when the environment is created
 (see [Python API](#python-api)).
 
-Examples: [environment.py](examples/environment.py) (15-minute simulation step, one action
-per hour), [ppo_15min_control.yaml](examples/ppo_15min_control.yaml) and
-[ppo_10min_simulation.yaml](examples/ppo_10min_simulation.yaml).
+Examples: [environment.py](../examples/environment.py) (15-minute simulation step, one action
+per hour), [ppo_15min_control.yaml](../examples/ppo_15min_control.yaml) and
+[ppo_10min_simulation.yaml](../examples/ppo_10min_simulation.yaml).
 
 ## Weather noise and seeds
 
@@ -100,7 +100,7 @@ wrappers that use it (e.g. random setpoints):
 - `reset()` continues its sequence: consecutive episodes differ.
 - `gym.make(env_id, seed=s)` seeds it at creation.
 
-Example: [environment.py](examples/environment.py) (stronger noise on the outdoor
+Example: [environment.py](../examples/environment.py) (stronger noise on the outdoor
 temperature).
 
 ## Action spaces
@@ -112,7 +112,7 @@ The building has 6 actuators, applied during the whole control step:
 | 0-4 | `living_valve`, `kitchen_valve`, `bed1_valve`, `bed2_valve`, `bed3_valve` | 0 = closed, 1 = open (full design flow through the circuit) |
 | 5 | `supply_water_setpoint` | Heat pump supply water temperature [°C], 25-45 |
 
-![Action spaces and their mapping to the actuators](images/actions.svg)
+![Action spaces and their mapping to the actuators](../images/actions.svg)
 
 Each environment exposes one action space and maps its actions to the actuator values with
 [`ActionMapping`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) and the functions of
@@ -124,17 +124,19 @@ Each environment exposes one action space and maps its actions to the actuator v
 | `continuous` | `Box(low=[0, 0, 0, 0, 0, 25], high=[1, 1, 1, 1, 1, 45])` | Valve values rounded: open when ≥ 0.5, closed otherwise; supply temperature clipped to [25, 45] °C. |
 
 `info['action']` holds the actuator values applied to the building. The spaces exposed to an
-RL algorithm (e.g. `Box` in [-1, 1]) are described in [rl.md](rl.md#action-spaces).
+RL algorithm (e.g. `Box` in [-1, 1]) are described in
+[Reinforcement learning](../controllers/rl.md#action-spaces).
 
-Examples: [sac_continuous.yaml](examples/sac_continuous.yaml) (continuous environment),
-[dqn_discrete.yaml](examples/dqn_discrete.yaml) and
-[td3_discrete.yaml](examples/td3_discrete.yaml) (discrete environment).
+Examples: [sac_continuous.yaml](../examples/sac_continuous.yaml) (continuous environment),
+[dqn_discrete.yaml](../examples/dqn_discrete.yaml) and
+[td3_discrete.yaml](../examples/td3_discrete.yaml) (discrete environment).
 
 ## Observations
 
 The observation is a `float32` array with 66 values, ordered as
 `env.get_wrapper_attr('observation_variables')`. Each variable is the value at the end of the
-simulation step (HVAC variables: last HVAC sub-step, see [model.md](model.md#time-step)).
+simulation step (HVAC variables: last HVAC sub-step, see
+[EnergyPlus model](energyplus-model.md#time-step)).
 
 Zones: `living`, `kitchen`, `bed1`, `bed2`, `bed3` (agent-controlled circuits) and `bath`,
 `bath2`, `bath3` (thermostat-controlled circuits).
@@ -212,10 +214,10 @@ The reward of a control step is the mean over its simulation steps. The terms ar
 `comfort_ranges` (`{temperature variable: (low, up)}`).
 
 Another reward class or other arguments can be passed to `gym.make` (`reward`,
-`reward_kwargs`) or set in the YAML file of [rl.py](rl.md#configuration).
+`reward_kwargs`) or set in the YAML file of [rl.py](../controllers/rl.md#configuration).
 
-Examples: [custom_reward.py](examples/custom_reward.py) (reward class derived from
-`LinearReward`) and [ppo_comfort_priority.yaml](examples/ppo_comfort_priority.yaml)
+Examples: [custom_reward.py](../examples/custom_reward.py) (reward class derived from
+`LinearReward`) and [ppo_comfort_priority.yaml](../examples/ppo_comfort_priority.yaml)
 (`ComfortPriorityReward` with other arguments).
 
 ## Wrappers
@@ -234,8 +236,8 @@ and of the agents:
 
 Each wrapper keeps `observation_variables` up to date, so wrappers can be stacked in any
 order that respects their inputs (e.g. `DatetimeWrapper` after `ObservationFilter`).
-[rl.py](rl.md#action-spaces) also uses `RescaleAction` (Gymnasium) and `Monitor` and
-`VecNormalize` (stable-baselines3).
+[rl.py](../controllers/rl.md#action-spaces) also uses `RescaleAction` (Gymnasium) and
+`Monitor` and `VecNormalize` (stable-baselines3).
 
 ```python
 import gymnasium as gym
@@ -251,7 +253,7 @@ env = DatetimeWrapper(env)        # month_cos, month_sin, hour_cos, hour_sin, ..
 env = MultiDiscreteToDiscrete(env)  # Discrete(672)
 ```
 
-Example: [stacked_wrappers.py](examples/stacked_wrappers.py).
+Example: [stacked_wrappers.py](../examples/stacked_wrappers.py).
 
 ### Random setpoints
 
@@ -273,11 +275,11 @@ changes apply from the next control step. The comfort ranges of the reward follo
 setpoints, the setpoints are appended to the observation as
 `<zone>_air_temperature_setpoint`, and `info['setpoints']` holds the setpoints used in the
 reward of the step. The draws use the random generator of the environment, so they are
-reproducible with `reset(seed=...)`. The rule-based controller uses these setpoints when
-they are observed.
+reproducible with `reset(seed=...)`. The [rule-based controller](../controllers/rbc.md) uses
+these setpoints when they are observed.
 
-Examples: [ppo_random_setpoints.yaml](examples/ppo_random_setpoints.yaml) and
-[stacked_wrappers.py](examples/stacked_wrappers.py).
+Examples: [ppo_random_setpoints.yaml](../examples/ppo_random_setpoints.yaml) and
+[stacked_wrappers.py](../examples/stacked_wrappers.py).
 
 ## Step information
 
@@ -330,19 +332,22 @@ datas, summary, table = evaluate_policy(env, RadiantRBC(env), seeds=[1000, 1001,
 env.close()
 ```
 
+Modules of the package (classes, functions and their arguments in the
+[API reference](../api/README.md)):
+
 | Module | Content |
 |---|---|
-| [envs/eplus_env.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/envs/eplus_env.py) | `EplusEnv`, the Gymnasium environment. |
-| [simulators/eplus.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/simulators/eplus.py) | EnergyPlus run in a background thread through the pyenergyplus API. |
-| [config/modeling.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/config/modeling.py) | Building model, weather files and episode folders. |
-| [utils/actions.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/actions.py) | Mappings of the action spaces to the actuator values. |
-| [utils/rewards.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/rewards.py) | `LinearReward`, `ComfortPriorityReward`. |
-| [utils/wrappers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `ActionMapping`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
-| [utils/controllers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/controllers.py) | Rule-based controller `RadiantRBC`. |
-| [utils/evaluation.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/evaluation.py) | Environment creation, episodes, metrics and results files. |
-| [utils/constants.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/constants.py) | Paths and log levels. |
+| [envs/eplus_env.py](../api/sinergym_lite.envs.eplus_env.md) | `EplusEnv`, the Gymnasium environment. |
+| [simulators/eplus.py](../api/sinergym_lite.simulators.eplus.md) | EnergyPlus run in a background thread through the pyenergyplus API. |
+| [config/modeling.py](../api/sinergym_lite.config.modeling.md) | Building model, weather files and episode folders. |
+| [utils/actions.py](../api/sinergym_lite.utils.actions.md) | Mappings of the action spaces to the actuator values. |
+| [utils/rewards.py](../api/sinergym_lite.utils.rewards.md) | `LinearReward`, `ComfortPriorityReward`. |
+| [utils/wrappers.py](../api/sinergym_lite.utils.wrappers.md) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `ActionMapping`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
+| [utils/controllers.py](../api/sinergym_lite.utils.controllers.md) | Rule-based controller `RadiantRBC`. |
+| [utils/evaluation.py](../api/sinergym_lite.utils.evaluation.md) | Environment creation, episodes, metrics and results files. |
+| [utils/constants.py](../api/sinergym_lite.utils.constants.md) | Paths and log levels. |
 
-More examples: [environment.py](examples/environment.py) (control loop),
-[controllers.py](examples/controllers.py) (custom controllers evaluated and saved) and
-[train_sb3.py](examples/train_sb3.py) (stable-baselines3 without `rl.py`); the full list is
-in [examples/](examples/README.md).
+More examples: [environment.py](../examples/environment.py) (control loop),
+[controllers.py](../examples/controllers.py) (custom controllers evaluated and saved) and
+[train_sb3.py](../examples/train_sb3.py) (stable-baselines3 without `rl.py`); the full list is
+in [Examples](../examples/README.md).

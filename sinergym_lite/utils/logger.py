@@ -55,6 +55,7 @@ NAME_STYLES = {
     'EVALUATION': ('green',),
     'TRAINING': ('bright_magenta',),
 }
+# Width of the logger name column of the log messages (characters)
 NAME_WIDTH = 11
 
 
@@ -103,7 +104,8 @@ class ColourFormatter(logging.Formatter):
     """Formatter ``HH:MM:SS LEVEL NAME message``, coloured by level and logger name."""
 
     def __init__(self, stream: Optional[TextIO] = None):
-        """
+        """Create the formatter.
+
         Args:
             stream (Optional[TextIO]): Stream the messages are written to, used to decide
                 whether to write colours. Defaults to the standard output.
@@ -159,6 +161,9 @@ class TerminalLogger:
         formatter: Optional[logging.Formatter] = None,
     ) -> logging.Logger:
         """Create (or get) a logger that writes to the standard output.
+
+        The handler and formatter are added only the first time a name is requested; later
+        calls return the same logger with the new level.
 
         Args:
             name (str): Logger name, shown in each message.
@@ -281,8 +286,10 @@ def warning(message: str) -> None:
 
 def table(rows: Sequence[Sequence[Any]], header: Optional[Sequence[Any]] = None,
           indent: int = 2) -> None:
-    """Write a table: numbers right-aligned (thousands separated by spaces), text
-    left-aligned, first column in grey.
+    """Write a table to the standard output.
+
+    Numbers are right-aligned (thousands separated by spaces), text is left-aligned and the
+    first column is grey.
 
     Args:
         rows (Sequence[Sequence[Any]]): Cells of each row.
@@ -299,6 +306,15 @@ def table(rows: Sequence[Sequence[Any]], header: Optional[Sequence[Any]] = None,
     widths = [max(len(line[j]) for line in lines if j < len(line)) for j in range(columns)]
 
     def render(cells: Sequence[str], styles: Sequence[Sequence[str]]) -> str:
+        """Text of a row.
+
+        Args:
+            cells (Sequence[str]): Cell texts.
+            styles (Sequence[Sequence[str]]): Styles of each cell (see :func:`style`).
+
+        Returns:
+            str: Padded and styled cells separated by two spaces.
+        """
         parts = []
         for j, cell in enumerate(cells):
             text = cell.rjust(widths[j]) if _is_number(cell) else cell.ljust(widths[j])
@@ -314,7 +330,16 @@ def table(rows: Sequence[Sequence[Any]], header: Optional[Sequence[Any]] = None,
 
 
 def _cell(value: Any) -> str:
-    """Text of a table cell: floats with up to 2 decimals, thousands separated by spaces."""
+    """Text of a table cell.
+
+    Args:
+        value (Any): Cell value.
+
+    Returns:
+        str: ``''`` for None; integers with thousands separated by spaces; floats with 3
+        significant digits below 1 in absolute value, otherwise with up to 2 decimals and
+        thousands separated by spaces; ``'-'`` for NaN; other values converted with ``str``.
+    """
     if value is None:
         return ''
     if isinstance(value, bool):
@@ -331,7 +356,14 @@ def _cell(value: Any) -> str:
 
 
 def _is_number(text: str) -> bool:
-    """Whether a cell text is a number."""
+    """Whether a cell text is a number.
+
+    Args:
+        text (str): Cell text (thousands may be separated by spaces).
+
+    Returns:
+        bool: True if the text, without spaces, can be converted to ``float``.
+    """
     try:
         float(text.replace(' ', ''))
         return True

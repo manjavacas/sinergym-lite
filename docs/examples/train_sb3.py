@@ -15,6 +15,12 @@ WEEK = [10, 1, 2023, 16, 1, 2023]  # 336 control steps of 30 minutes
 
 
 def make():
+    """Create the training environment with the observation of the agent.
+
+    Returns:
+        gym.Env: Discrete environment on one week, with a reduced observation and the date
+        encoded with sine and cosine.
+    """
     env = make_env('Eplus-hp_hf_heating_residential-stockholm-discrete-v1', runperiod=WEEK)
     env = ObservationFilter(env, [
         'month', 'hour', 'outdoor_temperature', *[f'{z}_air_temperature' for z in ZONES],

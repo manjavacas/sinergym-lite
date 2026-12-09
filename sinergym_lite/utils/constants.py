@@ -21,6 +21,7 @@ OUTPUT_DIR = os.environ.get('SINERGYM_OUTPUT_DIR') or str(
 
 # ----------------------------------- Dates ----------------------------------- #
 
+# Day of the week (lower case) -> number, Monday 0; used for the start day of run periods
 WEEKDAY_ENCODING = {
     'monday': 0,
     'tuesday': 1,
@@ -36,6 +37,8 @@ YEAR = 1991
 
 # ---------------------------------- Logging ---------------------------------- #
 
+# Levels of the terminal loggers of the environment, simulator, model, reward, common
+# functions and evaluation helpers (DEBUG, INFO, WARNING, ERROR or CRITICAL)
 LOG_ENV_LEVEL = 'INFO'
 LOG_SIM_LEVEL = 'INFO'
 LOG_MODEL_LEVEL = 'INFO'
