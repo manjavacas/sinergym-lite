@@ -1,16 +1,14 @@
-"""Package constants: paths, dates, logging and action mappings."""
+"""Package constants: paths, dates and logging."""
 
 import os
 from importlib import resources
 from pathlib import Path
 
-import numpy as np
-
 # ----------------------------------- Paths ----------------------------------- #
 
 # Building models (buildings/), weather files (weather/) and environment
 # configurations (default_configuration/)
-PKG_DATA_PATH = str(resources.files('sinergym') / 'data')
+PKG_DATA_PATH = str(resources.files('sinergym_lite') / 'data')
 
 # Root folder of the simulation outputs: one sub-folder per environment, with one
 # sub-folder per episode. Defaults to ``out/`` in the project root when the package is
@@ -43,26 +41,4 @@ LOG_SIM_LEVEL = 'INFO'
 LOG_MODEL_LEVEL = 'INFO'
 LOG_REWARD_LEVEL = 'INFO'
 LOG_COMMON_LEVEL = 'INFO'
-LOG_FORMAT = '[%(name)s] (%(levelname)s) : %(message)s'
-
-# -------------------------- Discrete action mappings -------------------------- #
-# DEFAULT_<ID_BASE>_DISCRETE_FUNCTION maps the discrete action space of an environment
-# configuration (``action_space_discrete``) to its continuous action space.
-
-MIN_SUPPLY_TEMPERATURE = 25.0
-
-
-def DEFAULT_HP_HF_HEATING_RESIDENTIAL_DISCRETE_FUNCTION(action: np.ndarray) -> np.ndarray:
-    """Map a ``MultiDiscrete([2, 2, 2, 2, 2, 21])`` action to the continuous action space.
-
-    Args:
-        action (np.ndarray): 5 valve states (0 closed, 1 open) and the supply water
-            temperature index ``i`` (0-20).
-
-    Returns:
-        np.ndarray: ``float32`` copy of the action with the index replaced by the supply
-        water temperature setpoint ``25 + i`` [C].
-    """
-    mapped = np.array(action, dtype=np.float32)
-    mapped[5] += MIN_SUPPLY_TEMPERATURE
-    return mapped
+LOG_EVAL_LEVEL = 'INFO'

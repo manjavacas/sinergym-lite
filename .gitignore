@@ -1,4 +1,4 @@
-# Environment and EnergyPlus (created by ./setup_env.sh)
+# Environment and EnergyPlus (created by ./setup.sh)
 .venv/
 .energyplus/
 

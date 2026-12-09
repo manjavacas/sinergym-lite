@@ -1,6 +1,6 @@
 """Rule-based controllers for the hp_hf_heating_residential environments."""
 
-from typing import Sequence, Tuple
+from typing import Any, Sequence, Tuple
 
 import gymnasium as gym
 import numpy as np
@@ -11,11 +11,15 @@ class RadiantRBC:
 
     - Valves: one hysteresis thermostat per circuit on the zone air temperature. A valve
       opens below ``setpoint - deadband / 2`` and closes above ``setpoint + deadband / 2``.
+      The setpoint of a zone is the observation variable
+      ``<zone>_air_temperature_setpoint`` when it exists (see
+      :class:`~sinergym_lite.utils.wrappers.RandomSetpoints`) and ``setpoint`` otherwise.
     - Supply water temperature: heating curve, linear in the outdoor temperature and
       clipped to ``supply_limits``.
 
     Works with the discrete (``MultiDiscrete``) and continuous (``Box``) action spaces. The
-    valve states are kept between calls; call :meth:`reset` at the start of each episode.
+    valve states are kept between calls; call :meth:`reset` at the start of each episode
+    (:func:`~sinergym_lite.utils.evaluation.run_episode` does it).
     """
 
     def __init__(
@@ -34,7 +38,8 @@ class RadiantRBC:
         Args:
             env (gym.Env): Environment (it may be wrapped).
             zones (Sequence[str]): Zone prefixes, in the same order as the valves of the action.
-            setpoint (float): Air temperature setpoint [C]. Defaults to 20.
+            setpoint (float): Air temperature setpoint [C] of the zones without a setpoint
+                variable. Defaults to 20.
             deadband (float): Hysteresis band of the thermostats [C]. Defaults to 0.5.
             heating_curve (Tuple[Tuple[float, float], Tuple[float, float]]): Two points
                 (outdoor temperature [C], supply temperature [C]). Defaults to 36 C at
@@ -42,7 +47,7 @@ class RadiantRBC:
             supply_limits (Tuple[float, float]): Supply setpoint limits [C]. Defaults to (25, 45).
         """
         self.observation_variables = env.get_wrapper_attr('observation_variables')
-        self.discrete = isinstance(env.action_space, gym.spaces.MultiDiscrete)
+        self.action_space = env.action_space
         self.zones = list(zones)
         self.setpoint = setpoint
         self.deadband = deadband
@@ -67,27 +72,29 @@ class RadiantRBC:
         t = np.interp(outdoor_temperature, self.curve_x, self.curve_y)
         return float(np.clip(t, *self.supply_limits))
 
-    def act(self, observation: np.ndarray) -> np.ndarray:
+    def act(self, observation: np.ndarray) -> Any:
         """Select an action from an observation.
 
         Args:
             observation (np.ndarray): Observation of the environment.
 
         Returns:
-            np.ndarray: Action of the environment's action space (discrete supply
-            temperatures are rounded to the nearest index).
+            Any: Action of the environment's action space (discrete supply temperatures are
+            rounded to the nearest index).
         """
         obs = dict(zip(self.observation_variables, observation))
-        low = self.setpoint - self.deadband / 2
-        high = self.setpoint + self.deadband / 2
         for i, zone in enumerate(self.zones):
+            setpoint = obs.get(f'{zone}_air_temperature_setpoint', self.setpoint)
             temperature = obs[f'{zone}_air_temperature']
-            if temperature < low:
+            if temperature < setpoint - self.deadband / 2:
                 self.valves[i] = 1
-            elif temperature > high:
+            elif temperature > setpoint + self.deadband / 2:
                 self.valves[i] = 0
         supply = self.supply_temperature(obs['outdoor_temperature'])
-        if self.discrete:
+
+        if isinstance(self.action_space, gym.spaces.MultiDiscrete):
             index = int(round(supply - self.supply_limits[0]))
-            return np.array([*self.valves.astype(np.int64), index], dtype=np.int64)
+            return np.array([*self.valves, index], dtype=np.int64)
         return np.array([*self.valves, supply], dtype=np.float32)
+
+    __call__ = act

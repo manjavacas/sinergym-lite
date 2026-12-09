@@ -1,9 +1,10 @@
-"""End-to-end test of the scripts: RL training and evaluation, baseline and figures."""
+"""End-to-end tests of the scripts: RL training and evaluation, baseline and figures."""
 
 import json
 import sys
 from pathlib import Path
 
+import gymnasium as gym
 import matplotlib
 import pandas as pd
 import pytest
@@ -14,56 +15,146 @@ pytest.importorskip('sb3_contrib')
 matplotlib.use('Agg')
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
+EXAMPLES = Path(__file__).resolve().parents[1] / 'docs' / 'examples'
 sys.path.insert(0, str(SCRIPTS))
 
 import plot_results  # noqa: E402
 import rl  # noqa: E402
 
-from sinergym.utils import evaluation  # noqa: E402
-from sinergym.utils.controllers import RadiantRBC  # noqa: E402
+from sinergym_lite.utils import evaluation  # noqa: E402
+from sinergym_lite.utils.controllers import RadiantRBC  # noqa: E402
 
 RUNPERIOD = [10, 1, 2023, 10, 1, 2023]  # one day
+VARIANT_ID = 'Eplus-hp_hf_heating_residential-stockholm-{}-v1'
+
+
+def short_config(**changes):
+    """Configuration of scripts/config_rl.yaml for one-day episodes."""
+    config = rl.load_config(str(SCRIPTS / 'config_rl.yaml'))
+    config['algorithm_kwargs'] = {'n_steps': 48, 'batch_size': 48, 'n_epochs': 1}
+    config['environment']['runperiod'] = RUNPERIOD
+    for section, values in changes.items():
+        if isinstance(values, dict):
+            config[section].update(values)
+        else:
+            config[section] = values
+    return config
+
+
+def test_load_config(tmp_path):
+    config = rl.load_config(str(SCRIPTS / 'config_rl.yaml'))
+    assert config['evaluation'] == {'every': 5, 'episodes': 3, 'seed': 1000,
+                                    'weather_noise': True, 'deterministic': True}
+    path = tmp_path / 'config.yaml'
+    path.write_text('algorithm: SAC\n')
+    config = rl.load_config(str(path))
+    assert config['name'] == 'sac' and config == {**rl.DEFAULTS, 'name': 'sac', 'algorithm': 'SAC'}
+    path.write_text('algorithm: SAC\nevaluation:\n  episode: 2\n')
+    with pytest.raises(ValueError, match='evaluation.episode'):
+        rl.load_config(str(path))
+
+
+def test_action_interfaces():
+    expected = {
+        ('discrete', 'PPO'): 'multidiscrete',
+        ('discrete', 'DQN'): 'discrete',
+        ('discrete', 'SAC'): 'box',
+        ('continuous', 'PPO'): 'box',
+        ('continuous', 'TD3'): 'box',
+    }
+    for (variant, algorithm), interface in expected.items():
+        config = short_config(algorithm=algorithm)
+        env = gym.make(VARIANT_ID.format(variant))
+        assert rl.resolve_action_interface(config, env) == interface, (variant, algorithm)
+        agent_env, _, action_map = rl.make_agent_env(env, {**config, 'agent': {
+            **config['agent'], 'action_space': interface}})
+        if interface == 'box':
+            assert agent_env.action_space == gym.spaces.Box(-1, 1, (6,))
+            assert env.action_space.contains(action_map(agent_env.action_space.sample()))
+        env.close()
+    config = short_config(algorithm='DQN')
+    with pytest.raises(ValueError):
+        rl.resolve_action_interface(config, gym.make(VARIANT_ID.format('continuous')))
+
+
+@pytest.mark.parametrize('path', sorted(EXAMPLES.glob('*.yaml')), ids=lambda p: p.stem)
+def test_example_configs(path):
+    """The example configurations have known keys, observation variables of the environment,
+    an action interface supported by the algorithm and valid algorithm arguments."""
+    config = rl.load_config(str(path))
+    env = rl.make_environment(config, config['name'])
+    try:
+        interface = rl.resolve_action_interface(config, env)
+        agent_env, _, _ = rl.make_agent_env(env, config, interface)
+        kwargs = rl.build_algorithm_kwargs(config['algorithm_kwargs'], agent_env.action_space)
+        rl.get_algorithm(config['algorithm'])(config['policy'], agent_env, device='cpu',
+                                              _init_setup_model=False, **kwargs)
+    finally:
+        env.close()
 
 
 def test_train_evaluate_and_plot(tmp_path, monkeypatch):
     results = tmp_path / 'out' / 'results'
     monkeypatch.setattr(rl, 'RESULTS_DIR', str(results))
 
-    # Baseline over the same period
+    # Baseline over the same period and seeds
     env = evaluation.make_env(env_name='rbc', runperiod=RUNPERIOD)
-    data = evaluation.run_episode(env, RadiantRBC(env).act)
+    datas, summary, table = evaluation.evaluate_policy(env, RadiantRBC(env), [1000, 1001])
     env.close()
-    evaluation.save_run(str(results / 'rbc'), data, evaluation.summarize(data))
+    evaluation.save_run(str(results / 'rbc'), datas[0], summary, table)
 
-    # Training: 2 episodes, one evaluation after each
-    config = rl.load_config(str(SCRIPTS / 'config_rl.yaml'))
-    config['name'] = 'agent'
-    config['algorithm_kwargs'] = {'n_steps': 48, 'batch_size': 48, 'n_epochs': 1}
-    config['environment']['runperiod'] = RUNPERIOD
-    config['training'].update(episodes=2, eval_every=1)
+    # Training: 2 episodes with random setpoints and some observation variables, one
+    # evaluation of 2 episodes after each
+    config = short_config(
+        name='agent',
+        environment={'random_setpoints': True},
+        agent={'observation_variables': [
+            'month', 'hour', 'outdoor_temperature', 'living_air_temperature',
+            'living_air_temperature_setpoint', 'hvac_electricity_demand_rate']},
+        training={'episodes': 2},
+        evaluation={'every': 1, 'episodes': 2},
+    )
     rl.train(config)
 
     run_dir = results / 'agent'
     for name in ['config.yaml', 'model.zip', 'vecnormalize.pkl', 'best_model.zip',
                  'best_vecnormalize.pkl', 'progress.csv', 'evaluations.csv', 'episode.csv',
-                 'summary.json']:
+                 'summary.json', 'episodes.csv']:
         assert (run_dir / name).is_file(), name
-    assert yaml.safe_load((run_dir / 'config.yaml').read_text())['action_space'] == 'multidiscrete'
-    assert pd.read_csv(run_dir / 'evaluations.csv')['training_episodes'].tolist() == [1, 2]
+    saved = yaml.safe_load((run_dir / 'config.yaml').read_text())
+    assert saved['agent']['action_space'] == 'multidiscrete'
+    evaluations = pd.read_csv(run_dir / 'evaluations.csv')
+    assert evaluations['training_episodes'].tolist() == [1, 2]
+    assert (evaluations['episodes'] == 2).all()
     summary = json.loads((run_dir / 'summary.json').read_text())
-    assert summary['model'] == 'best' and summary['steps'] == len(data)
+    assert summary['model'] == 'best' and summary['seeds'] == [1000, 1001]
+    assert summary['steps'] == len(datas[0])
+    assert pd.read_csv(run_dir / 'episodes.csv')['seed'].tolist() == [1000, 1001]
+    episode = pd.read_csv(run_dir / 'episode.csv')
+    lows = episode[[f'{z}_air_temperature_comfort_low' for z in evaluation.ZONES]]
+    assert lows.stack().nunique() > 1  # random setpoints
 
     # Evaluation of the saved final agent
     rl.evaluate(str(run_dir), 'final')
     assert json.loads((run_dir / 'summary.json').read_text())['model'] == 'final'
 
+    # Continuous action space (Box interface), evaluated only at the end
+    config = short_config(
+        name='continuous', environment={'id': VARIANT_ID.format('continuous')},
+        training={'episodes': 1}, evaluation={'every': 0, 'episodes': 1},
+    )
+    rl.train(config)
+    saved = yaml.safe_load((results / 'continuous' / 'config.yaml').read_text())
+    assert saved['agent']['action_space'] == 'box'
+    assert len(pd.read_csv(results / 'continuous' / 'evaluations.csv')) == 1
+
     # Figures
     plots = tmp_path / 'plots'
     monkeypatch.setattr(sys, 'argv', ['plot_results.py', '--results-dir', str(results),
-                                      '--output', str(plots), '--detail', 'agent'])
+                                      '--output', str(plots), '--detail', 'agent', 'rbc'])
     plot_results.main()
     for name in ['comparison.png', 'comparison.csv', 'timeseries.png', 'training.png',
-                 'detail_agent.png']:
+                 'detail_agent.png', 'detail_rbc.png']:
         assert (plots / name).is_file(), name
     table = pd.read_csv(plots / 'comparison.csv', index_col='name')
     assert table.loc['rbc', 'electricity_savings_%'] == 0

@@ -3233,6 +3233,44 @@
             "zone_secondary_recirculation_fraction": 0.0
         }
     },
+    "EnergyManagementSystem:Actuator": {
+        "RadiantControlTemperature": {
+            "actuated_component_unique_name": "Radiant Full Flow Control Temperature",
+            "actuated_component_type": "Schedule:Compact",
+            "actuated_component_control_type": "Schedule Value"
+        }
+    },
+    "EnergyManagementSystem:Program": {
+        "WarmupRadiantThermostat": {
+            "lines": [
+                {
+                    "program_line": "IF WarmupFlag == 1"
+                },
+                {
+                    "program_line": "SET RadiantControlTemperature = 20.0"
+                },
+                {
+                    "program_line": "ELSE"
+                },
+                {
+                    "program_line": "SET RadiantControlTemperature = Null"
+                },
+                {
+                    "program_line": "ENDIF"
+                }
+            ]
+        }
+    },
+    "EnergyManagementSystem:ProgramCallingManager": {
+        "Warmup Radiant Thermostat Manager": {
+            "energyplus_model_calling_point": "BeginTimestepBeforePredictor",
+            "programs": [
+                {
+                    "program_name": "WarmupRadiantThermostat"
+                }
+            ]
+        }
+    },
     "EnvironmentalImpactFactors": {
         "EnvironmentalImpactFactors 1": {
             "district_cooling_cop": 3.0,

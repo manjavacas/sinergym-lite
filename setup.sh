@@ -16,9 +16,20 @@ EPLUS_URL="https://github.com/NatLabRockies/EnergyPlus/releases/download/${EPLUS
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EPLUS_DIR="${ROOT}/.energyplus/EnergyPlus-${EPLUS_VERSION}"
 
+# Coloured messages on terminals (NO_COLOR disables them, FORCE_COLOR enables them)
+if [[ -n "${FORCE_COLOR:-}" || ( -t 1 && -z "${NO_COLOR:-}" ) ]]; then
+    BOLD=$'\e[1m' DIM=$'\e[2m' CYAN=$'\e[36m' GREEN=$'\e[32m' RED=$'\e[31m' RESET=$'\e[0m'
+else
+    BOLD='' DIM='' CYAN='' GREEN='' RED='' RESET=''
+fi
+step() { echo "${CYAN}${BOLD}━━${RESET} ${BOLD}$*${RESET}"; }
+ok() { echo "${GREEN}${BOLD}✔${RESET} $*"; }
+trap 'echo "${RED}${BOLD}✘ Setup failed (line ${LINENO}).${RESET}" >&2' ERR
+
 # 1. EnergyPlus
+step "EnergyPlus ${EPLUS_VERSION}"
 if [[ ! -x "${EPLUS_DIR}/energyplus" ]]; then
-    echo ">> Downloading EnergyPlus ${EPLUS_VERSION}..."
+    echo "${DIM}Downloading ${EPLUS_URL}${RESET}"
     tmp="$(mktemp -d)"
     trap 'rm -rf "${tmp}"' EXIT
     curl -fSL -o "${tmp}/eplus.tar.gz" "${EPLUS_URL}"
@@ -26,17 +37,20 @@ if [[ ! -x "${EPLUS_DIR}/energyplus" ]]; then
     mkdir -p "${ROOT}/.energyplus"
     mv "${tmp}/${EPLUS_ASSET}" "${EPLUS_DIR}"
 fi
-"${EPLUS_DIR}/energyplus" --version
+ok "$("${EPLUS_DIR}/energyplus" --version) ${DIM}(${EPLUS_DIR})${RESET}"
 
 # 2. uv environment
+step "Python environment (.venv)"
 cd "${ROOT}"
 uv sync
 
 # 3. Link EnergyPlus into the venv
+step "Link EnergyPlus into the environment"
 site_packages="$(uv run --no-sync python -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
 cat > "${site_packages}/energyplus.pth" <<EOF
 ${EPLUS_DIR}
 import os; os.environ.setdefault('EPLUS_PATH', '${EPLUS_DIR}')
 EOF
 
-uv run --no-sync python -c 'import os, pyenergyplus, sinergym; print(">> OK:", os.environ["EPLUS_PATH"], "| sinergym", sinergym.__version__)'
+version="$(uv run --no-sync python -c 'import pyenergyplus, sinergym_lite; print(sinergym_lite.__version__)')"
+ok "sinergym-lite ${version} ready ${DIM}(EPLUS_PATH=${EPLUS_DIR})${RESET}"

@@ -12,7 +12,10 @@ Figures (written to out/plots/):
                        comfort violation of each run, per day (per hour for short periods)
     training.png       evaluations made during the training of the RL runs
     detail_<run>.png   zone and water temperatures, electric power and valve states of each
-                       run, per control step (daily means for periods over 14 days)
+                       run, per simulation step (daily means for periods over 14 days)
+
+The time series are those of episode.csv (first evaluation episode); the metrics are those
+of summary.json (mean over the evaluation episodes).
 
 Each run keeps its colour in all the figures. Runs are compared only over the same
 period: a warning is printed when their periods differ.
@@ -32,10 +35,17 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
-from matplotlib.ticker import MaxNLocator  # noqa: E402
+from matplotlib.ticker import FuncFormatter, MaxNLocator  # noqa: E402
 
-from sinergym.utils.constants import OUTPUT_DIR  # noqa: E402
-from sinergym.utils.evaluation import COMFORT, RESULTS_DIR, ZONES, load_run  # noqa: E402
+from sinergym_lite.utils.constants import OUTPUT_DIR  # noqa: E402
+from sinergym_lite.utils.evaluation import (  # noqa: E402
+    RESULTS_DIR,
+    ZONES,
+    comfort_bounds,
+    load_run,
+    print_header,
+)
+from sinergym_lite.utils.logger import success, warning  # noqa: E402
 
 # ----------------------------------- Style ----------------------------------- #
 
@@ -110,7 +120,7 @@ class Run:
         self.name = os.path.basename(os.path.normpath(run_dir))
         self.color = color
         self.data, self.summary = load_run(run_dir)
-        self.step_hours = self.summary['step_size_s'] / 3600
+        self.step_hours = self.summary['simulation_step_s'] / 3600
         self.evaluations = self._read_csv('evaluations.csv')
         self.progress = self._read_csv('progress.csv')
 
@@ -138,8 +148,9 @@ class Run:
         # Index at the middle of each step, so that a step belongs to the right period
         data = data.set_axis(data.index - pd.Timedelta(hours=self.step_hours / 2))
         temps = data[[f'{z}_air_temperature' for z in ZONES]]
-        low, high = COMFORT
-        violation = (np.maximum(low - temps, 0) + np.maximum(temps - high, 0)).sum(axis=1)
+        low, high = comfort_bounds(data)
+        values = temps.to_numpy()
+        violation = (np.maximum(low - values, 0) + np.maximum(values - high, 0)).sum(axis=1)
         frame = pd.DataFrame({
             'outdoor': data['outdoor_temperature'],
             'electricity': data['hvac_electricity_demand_rate'] * self.step_hours / 1000,
@@ -176,13 +187,21 @@ def find_runs(names: List[str], results_dir: str, reference: Optional[str]) -> L
         if all(os.path.isfile(os.path.join(folder, f)) for f in ('episode.csv', 'summary.json')):
             runs.append(folder)
         else:
-            print(f'Skipping {folder}: no episode.csv and summary.json.')
+            warning(f'Skipping {folder}: no episode.csv and summary.json.')
     if len(runs) > len(SERIES):
-        print(f'Only the first {len(SERIES)} runs are plotted.')
+        warning(f'Only the first {len(SERIES)} runs are plotted.')
     return runs[: len(SERIES)]
 
 
 # --------------------------------- Figures --------------------------------- #
+
+
+def fixed_comfort_range(data: pd.DataFrame) -> Optional[tuple]:
+    """Comfort range of the run if it is the same for all zones and steps, else None."""
+    low, high = comfort_bounds(data)
+    if low.size and np.ptp(low) == 0 and np.ptp(high) == 0:
+        return float(low.flat[0]), float(high.flat[0])
+    return None
 
 
 def format_dates(ax: plt.Axes) -> None:
@@ -219,12 +238,16 @@ def plot_comparison(runs: List[Run], reference: Run, output: str) -> None:
         ax.grid(axis='y', visible=False)
         ax.axvline(0, color=NEUTRAL, linewidth=0.8)
         ax.margins(x=0.25)
+        ax.xaxis.set_major_locator(MaxNLocator(4))
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f'{v:,.0f}' if abs(v) >= 100
+                                                   else f'{v:g}'))
     fig.suptitle('Comparison of runs', x=0.01, ha='left', color=TEXT, fontweight='bold')
     fig.savefig(os.path.join(output, 'comparison.png'))
 
 
 def plot_timeseries(runs: List[Run], output: str, start=None, end=None) -> None:
     """Outdoor temperature, electricity, mean zone temperature and violation over time."""
+    band = fixed_comfort_range(runs[0].data)
     span = runs[0].data.loc[start:end].index
     hourly = len(span) > 0 and (span[-1] - span[0]) <= pd.Timedelta(days=7)
     freq, unit = ('h', 'hour') if hourly else ('D', 'day')
@@ -240,8 +263,11 @@ def plot_timeseries(runs: List[Run], output: str, start=None, end=None) -> None:
         axes[2].plot(frame['zone_T'], color=run.color)
         axes[3].plot(frame['violation'], color=run.color)
     axes[1].set_title(f'HVAC electricity [kWh per {unit}]')
-    axes[2].axhspan(*COMFORT, color=BAND, zorder=0, linewidth=0)
-    axes[2].set_title(f'Mean zone air temperature [C], comfort range shaded, mean per {unit}')
+    if band is not None:
+        axes[2].axhspan(*band, color=BAND, zorder=0, linewidth=0)
+        axes[2].set_title(f'Mean zone air temperature [C], comfort range shaded, mean per {unit}')
+    else:
+        axes[2].set_title(f'Mean zone air temperature [C], mean per {unit}')
     axes[3].set_title(f'Comfort violation [Kh per {unit}]')
     format_dates(axes[-1])
     legend_above(fig, runs)
@@ -300,10 +326,18 @@ def plot_detail(run: Run, output: str, start=None, end=None) -> None:
     fig, axes = plt.subplots(5, 1, figsize=(12, 11), sharex=True, layout='constrained',
                              height_ratios=[2.2, 1, 1.6, 1.2, 1.2])
     ax = axes[0]
-    ax.axhspan(*COMFORT, color=BAND, zorder=0, linewidth=0)
-    for zone, color in zip(ZONES, SERIES):
+    band = fixed_comfort_range(run.data)
+    low, high = comfort_bounds(data)
+    for i, (zone, color) in enumerate(zip(ZONES, SERIES)):
         ax.plot(data[f'{zone}_air_temperature'], color=color, label=zone)
-    ax.set_title(f'Zone air temperature [C], comfort range shaded{suffix}')
+        if band is None:  # comfort range of each zone: centre as a thin dashed line
+            ax.plot(data.index, (low[:, i] + high[:, i]) / 2, color=color, linewidth=0.8,
+                    linestyle='--', drawstyle=drawstyle)
+    if band is not None:
+        ax.axhspan(*band, color=BAND, zorder=0, linewidth=0)
+        ax.set_title(f'Zone air temperature [C], comfort range shaded{suffix}')
+    else:
+        ax.set_title(f'Zone air temperature [C], centre of the comfort range dashed{suffix}')
     ax.legend(loc='lower right', bbox_to_anchor=(1, 1), ncol=len(ZONES))
 
     axes[1].plot(data['outdoor_temperature'], color=NEUTRAL)
@@ -361,12 +395,17 @@ def main() -> None:
     runs = [Run(folder, color) for folder, color in zip(folders, SERIES)]
     reference = next((r for r in runs if r.name == args.reference), runs[0])
     os.makedirs(args.output, exist_ok=True)
+    print_header('Figures', {
+        'runs': ', '.join(r.name for r in runs),
+        'reference': reference.name,
+        'output': args.output,
+    })
 
     periods = {r.name: r.period() for r in runs}
     if len(set(periods.values())) > 1:
-        print('Warning: the runs cover different periods, their totals are not comparable:')
+        warning('The runs cover different periods, their totals are not comparable:')
         for name, (first, last) in periods.items():
-            print(f'  {name}: {first} - {last}')
+            warning(f'  {name}: {first} - {last}')
     end = f'{args.end} 23:59:59' if args.end else None
 
     plot_comparison(runs, reference, args.output)
@@ -377,7 +416,7 @@ def main() -> None:
         if run.name in detail:
             plot_detail(run, args.output, args.start, end)
 
-    print(f'Figures saved in {args.output}')
+    success(f'Figures saved in {args.output}')
     if args.show:
         plt.show()
 

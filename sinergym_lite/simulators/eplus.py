@@ -3,7 +3,6 @@
 Observations, actions and context values are exchanged with the Gymnasium environment via queues.
 """
 
-import sys
 import threading
 from ctypes import c_void_p
 from pathlib import Path
@@ -12,10 +11,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from pyenergyplus import runtime as eplus_runtime
 from pyenergyplus.api import EnergyPlusAPI
-from tqdm import tqdm
 
-from sinergym.utils.constants import LOG_SIM_LEVEL
-from sinergym.utils.logger import TerminalLogger
+from sinergym_lite.utils.constants import LOG_SIM_LEVEL
+from sinergym_lite.utils.logger import TerminalLogger
 
 
 class EnergyPlus(object):
@@ -97,8 +95,6 @@ class EnergyPlus(object):
         self.initialized_handlers = False
         self.system_ready = False
         self.simulation_complete = False
-        self.progress_bar = None
-        self.episode = None
         # Callbacks registered by this simulator (see _release_callbacks)
         self._callback_refs: List[Any] = []
 
@@ -106,13 +102,11 @@ class EnergyPlus(object):
         self._weather_path: Optional[str] = None
         self._output_path: Optional[str] = None
 
-        self.logger.debug('Energyplus simulator initialized.')
+        self.logger.debug('EnergyPlus simulator initialized.')
 
     # ----------------------------- Episode control ------------------------------ #
 
-    def start(
-        self, building_path: str, weather_path: str, output_path: str, episode: int
-    ) -> None:
+    def start(self, building_path: str, weather_path: str, output_path: str) -> None:
         """Start an episode: create an EnergyPlus state, register the callbacks and run it.
 
         EnergyPlus runs in a daemon thread and this method returns immediately; the
@@ -122,10 +116,7 @@ class EnergyPlus(object):
             building_path (str): Path of the building model (epJSON) to simulate.
             weather_path (str): Path of the EPW weather file.
             output_path (str): Directory where EnergyPlus writes its output files.
-            episode (int): Episode number, shown in the progress bar.
         """
-        self.episode = episode
-
         self._building_path = building_path
         self._weather_path = weather_path
         self._output_path = output_path
@@ -133,15 +124,10 @@ class EnergyPlus(object):
         self.energyplus_state = self.api.state_manager.new_state()
         self.api.runtime.set_console_output_status(self.energyplus_state, False)
 
-        self.progress_bar = None
-
         # pyenergyplus appends every registered callback to the module-level list
         # all_callbacks; the snapshot identifies the ones added below as this instance's.
         known_callbacks = {id(cb) for cb in eplus_runtime.all_callbacks}
 
-        self.api.runtime.callback_progress(
-            self.energyplus_state, self._progress_update  # type: ignore
-        )
         self.api.runtime.callback_after_new_environment_warmup_complete(
             self.energyplus_state, self._warmup_complete  # type: ignore
         )
@@ -180,7 +166,7 @@ class EnergyPlus(object):
         )
 
         self.energyplus_thread.start()
-        self.logger.debug('Energyplus thread started.')
+        self.logger.debug('EnergyPlus thread started.')
 
     def stop(self) -> None:
         """Stop the running episode, if any, and reset the simulator for the next one.
@@ -191,8 +177,6 @@ class EnergyPlus(object):
         reused in the next episode.
         """
         if self.energyplus_thread:
-            if self.progress_bar is not None:
-                self.progress_bar.close()
             self.simulation_complete = True
             # _process_action may be blocked on act_queue.get(): a dummy action lets the
             # thread reach the next callback, which stops the simulation.
@@ -211,7 +195,7 @@ class EnergyPlus(object):
             self.system_ready = False
             self.simulation_complete = False
 
-            self.logger.debug('Energyplus thread stopped.')
+            self.logger.debug('EnergyPlus thread stopped.')
 
     def failed(self) -> bool:
         """Whether EnergyPlus finished with an error.
@@ -231,34 +215,6 @@ class EnergyPlus(object):
 
     # --------------------------- EnergyPlus callbacks --------------------------- #
 
-    def _progress_update(self, percent: int) -> None:
-        """Progress callback: update the tqdm bar with the percentage of the run completed.
-
-        Calls before the system is ready are ignored, so the bar starts after warmup.
-
-        Args:
-            percent (int): Percentage completed, as reported by EnergyPlus.
-        """
-        if self.system_ready:
-
-            if not self.progress_bar:
-                self.progress_bar = tqdm(
-                    total=100,
-                    desc=f'Simulation Progress [Episode {self.episode}]',
-                    ncols=100,
-                    unit='%',
-                    leave=True,
-                    position=0,
-                    ascii=False,
-                    dynamic_ncols=True,
-                    file=sys.stdout,
-                )
-
-            percent = percent + 1 if percent < 100 else percent
-            self.progress_bar.update(percent - self.progress_bar.n)
-            self.progress_bar.set_postfix_str(f'{percent}% completed')
-            self.progress_bar.refresh()
-
     def _warmup_complete(self, state: Any) -> None:
         """Callback run after the warmup of each simulation environment: signal warmup_queue.
 
@@ -267,7 +223,7 @@ class EnergyPlus(object):
         """
         self.warmup_complete = True
         self.warmup_queue.put(True)
-        self.logger.debug('Warmup process has been completed successfully.')
+        self.logger.debug('Warmup completed.')
 
     def _init_system(self, state_argument: c_void_p) -> None:
         """Set ``system_ready`` once the handles are initialized and warmup is over.
@@ -285,7 +241,7 @@ class EnergyPlus(object):
                 and not self.exchange.warmup_flag(state_argument)
             )
             if self.system_ready:
-                self.logger.info('System is ready.')
+                self.logger.debug('System ready.')
 
     def _init_handlers(self, state_argument: c_void_p) -> None:
         """Resolve the variable, meter, actuator and context handles once API data is ready.
@@ -371,9 +327,9 @@ class EnergyPlus(object):
                     self.api.runtime.stop_simulation(state_argument)
                     return
 
-                self.logger.info('handlers initialized.')
+                self.logger.debug('Handlers initialized.')
 
-            self.logger.info('handlers are ready.')
+            self.logger.debug('Handlers ready.')
             self.initialized_handlers = True
 
     def _collect_obs_and_info(self, state_argument: c_void_p) -> None:
@@ -424,7 +380,8 @@ class EnergyPlus(object):
         """Callback at the end of each zone timestep: wait for an action and apply it.
 
         Blocks the EnergyPlus thread on ``act_queue`` until the environment sends the next
-        action, then writes its values to the actuators in the order of ``actuators``.
+        action, then writes its values to the actuators in the order of ``actuators``. A
+        ``None`` action leaves the actuators unchanged.
 
         Args:
             state_argument (c_void_p): EnergyPlus state.
@@ -437,7 +394,7 @@ class EnergyPlus(object):
             return
         next_action = self.act_queue.get()
         # The action may be the dummy one put by stop() to unblock this thread
-        if not self.simulation_complete:
+        if next_action is not None and not self.simulation_complete:
             for i, (_, act_handle) in enumerate(
                 self.actuator_handlers.items()
             ):  # type: ignore

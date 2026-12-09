@@ -1,4 +1,4 @@
-"""Building model, weather and output folder management for Sinergym environments.
+"""Building model, weather and output folder management for the sinergym-lite environments.
 
 Defines `ModelJSON`, which prepares the epJSON model and EPW weather file of each episode.
 """
@@ -16,19 +16,19 @@ import numpy as np
 from eppy.modeleditor import IDF
 from epw.weather import Weather
 
-from sinergym.utils.common import (
+from sinergym_lite.utils.common import (
     eppy_element_to_dict,
     get_delta_seconds,
     ornstein_uhlenbeck_process,
 )
-from sinergym.utils.constants import (
+from sinergym_lite.utils.constants import (
     LOG_MODEL_LEVEL,
     OUTPUT_DIR,
     PKG_DATA_PATH,
     WEEKDAY_ENCODING,
     YEAR,
 )
-from sinergym.utils.logger import TerminalLogger
+from sinergym_lite.utils.logger import TerminalLogger
 
 
 class ModelJSON(object):
@@ -151,7 +151,7 @@ class ModelJSON(object):
 
         # Validate the configuration and adapt the model to it
         self._check_eplus_config()
-        self.logger.info('Model Config is correct.')
+        self.logger.debug('Configuration checked.')
 
         self.adapt_building_to_variables()
         self.adapt_building_to_meters()
@@ -162,11 +162,12 @@ class ModelJSON(object):
         self.step_size = 3600 / self.runperiod['n_steps_per_hour']
         self.timestep_per_episode = int(self.episode_length / self.step_size)
 
-        self.logger.info('Runperiod established.')
-        self.logger.debug(f'Runperiod: {self.runperiod}')
-        self.logger.info(f'Episode length (seconds): {self.episode_length}')
-        self.logger.info(f'timestep size (seconds): {self.step_size}')
-        self.logger.info(f'timesteps per episode: {self.timestep_per_episode}')
+        rp = self.runperiod
+        self.logger.info(
+            f'Run period {rp["start_year"]}-{rp["start_month"]:02d}-{rp["start_day"]:02d} to '
+            f'{rp["end_year"]}-{rp["end_month"]:02d}-{rp["end_day"]:02d}: '
+            f'{self.timestep_per_episode} simulation steps of {self.step_size:.0f} s.'
+        )
 
     # ------------------------- Building model adaptation ------------------------- #
 
@@ -209,8 +210,8 @@ class ModelJSON(object):
             **eppy_element_to_dict(summer_designday),
         }
 
-        self.logger.info('Adapting weather to building model.')
-        self.logger.debug(f'Weather path: {self._weather_path.split('/')[-1]}')
+        self.logger.debug('Adapting the building model to the weather file.')
+        self.logger.debug(f'Weather file: {os.path.basename(self._weather_path)}.')
 
     def adapt_building_to_variables(self) -> None:
         """Replace the model Output:Variable objects with the configured variables.
@@ -229,9 +230,7 @@ class ModelJSON(object):
             )
         }
 
-        self.logger.info(
-            'Building model Output:Variable updated with defined variable names.'
-        )
+        self.logger.debug('Output:Variable objects replaced with the configured variables.')
 
     def adapt_building_to_meters(self) -> None:
         """Replace the model Output:Meter objects with the configured meters.
@@ -247,7 +246,7 @@ class ModelJSON(object):
             for i, meter_name in enumerate(self._meters.values(), start=1)
         }
 
-        self.logger.info('Updated building model Output:Meter with meter names.')
+        self.logger.debug('Output:Meter objects replaced with the configured meters.')
 
     def adapt_building_to_config(self) -> None:
         """Apply `building_config` (time steps per hour and run period) to the model.
@@ -266,8 +265,7 @@ class ModelJSON(object):
             ] = self.building_config['timesteps_per_hour']
 
             self.logger.debug(
-                'Building configuration: timesteps_per_hour set up to '
-                f'{self.building_config['timesteps_per_hour']}'
+                f'Simulation steps per hour: {self.building_config["timesteps_per_hour"]}.'
             )
 
         runperiod = self.building_config.get('runperiod')
@@ -292,10 +290,7 @@ class ModelJSON(object):
             self.step_size = 3600 / self.runperiod['n_steps_per_hour']
             self.timestep_per_episode = int(self.episode_length / self.step_size)
 
-            self.logger.info(f'Building configuration: runperiod updated to {self.runperiod}')
-            self.logger.info(f'Updated episode length (seconds): {self.episode_length}')
-            self.logger.info(f'Updated timestep size (seconds): {self.step_size}')
-            self.logger.info(f'Updated timesteps per episode: {self.timestep_per_episode}')
+            self.logger.debug(f'Run period set to {self.runperiod}.')
 
     def save_building_model(self) -> str:
         """Write the current building model as epJSON in the episode folder.
@@ -360,7 +355,7 @@ class ModelJSON(object):
         self.ddy_model = IDF(self._ddy_path)
         self.weather_data.read(self._weather_path)
 
-        self.logger.info(f'Weather file {self._weather_path.split('/')[-1]} used.')
+        self.logger.debug(f'Weather file: {os.path.basename(self._weather_path)}.')
 
     def apply_weather_variability(
         self,
@@ -379,10 +374,10 @@ class ModelJSON(object):
         """Write the episode EPW file, adding Ornstein-Uhlenbeck noise if configured.
 
         `weather_variability` maps EPW columns (e.g. 'Dry Bulb Temperature') to
-        `(sigma, mu, tau[, var_range])`. sigma, mu and tau are numbers or `(low, high)` tuples
-        from which a value is drawn uniformly for the episode; the optional `var_range` is a
-        `(min, max)` clipping range. The resulting parameters are stored in
-        `weather_variability_config`.
+        `(sigma, mu, tau[, var_range])` (tuples or lists). sigma, mu and tau are numbers or
+        `(low, high)` pairs from which a value is drawn uniformly for the episode; the
+        optional `var_range` is a `(min, max)` clipping range. The resulting parameters are
+        stored in `weather_variability_config`.
 
         Args:
             weather_variability (Optional[Dict[str, Tuple]]): Noise parameters per EPW column.
@@ -393,7 +388,7 @@ class ModelJSON(object):
                 '_OU_Noise' when noise is applied.
 
         Raises:
-            ValueError: If sigma, mu or tau is neither a number nor a tuple.
+            ValueError: If sigma, mu or tau is neither a number nor a (low, high) pair.
         """
 
         base_filename, ext = os.path.splitext(os.path.basename(self._weather_path))
@@ -408,7 +403,7 @@ class ModelJSON(object):
                 for i, param in enumerate(params):
                     # sigma, mu and tau: draw a value when a range is given
                     if i < 3:
-                        if isinstance(param, tuple):
+                        if isinstance(param, (tuple, list)):
                             processed_params.append(
                                 float(self.np_random.uniform(param[0], param[1]))
                             )
@@ -417,7 +412,7 @@ class ModelJSON(object):
                         else:
                             raise ValueError(
                                 f'Invalid parameter for Ornstein-Uhlenbeck process: {param}. '
-                                'It must be a tuple or a float/int.'
+                                'It must be a (low, high) pair or a number.'
                             )
                     # var_range is passed unchanged
                     else:
@@ -430,9 +425,8 @@ class ModelJSON(object):
                 np_random=self.np_random,
             )  # type: ignore
 
-            self.logger.info(
-                'Weather noise applied to columns: '
-                f'{list(self.weather_variability_config.keys())}'
+            self.logger.debug(
+                f'Weather noise applied to {list(self.weather_variability_config.keys())}.'
             )
 
             base_filename += '_OU_Noise'
@@ -559,7 +553,7 @@ class ModelJSON(object):
 
         self.workspace_path = workspace_path
 
-        self.logger.info(f'Working directory created: {workspace_path}')
+        self.logger.info(f'Workspace: {workspace_path}')
 
         return workspace_path
 
@@ -665,7 +659,7 @@ class ModelJSON(object):
         for w_file in self.weather_files:
             w_path = os.path.join(self.pkg_data_path, 'weather', w_file)
             if not os.path.isfile(w_path):
-                msg = f'Weather files: {w_file} is not a weather file available in Sinergym.'
+                msg = f'Weather files: {w_file} is not a weather file available in sinergym-lite.'
                 self.logger.critical(msg)
                 raise FileNotFoundError(msg)
 
@@ -692,9 +686,8 @@ class ModelJSON(object):
                         self.logger.critical(msg)
                         raise ValueError(msg)
                 else:
-                    self.logger.error(
-                        'Building configuration: Key name specified in config called '
-                        f'[{config_key}] is not available in Sinergym, it will be ignored.'
+                    self.logger.warning(
+                        f'Unknown building configuration key {config_key!r}, ignored.'
                     )
 
     # -------------------------------- Properties --------------------------------- #

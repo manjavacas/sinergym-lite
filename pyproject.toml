@@ -1,52 +1,49 @@
-#:schema null
 # -------------------------------- Package -------------------------------- #
 [project]
-name = "sinergym"
-version = "3.12.4"
-description = "Sinergym lite: a residential building with heat pump and hydronic floor heating, simulated with EnergyPlus through a Gymnasium interface"
-
+name = "sinergym-lite"
+version = "0.1.0"
+description = "EnergyPlus building simulations as Gymnasium environments for HVAC control with reinforcement learning"
 authors = [
-    { name = "Alejandro Campoy Nieves", email = "alejandroac79@gmail.com" },
     { name = "Antonio Manjavacas" },
+    { name = "Alejandro Campoy Nieves" },
     { name = "Javier Jiménez" },
     { name = "Miguel Molina" },
     { name = "Juan Gómez" },
 ]
-maintainers = [
-    { name = "Alejandro Campoy Nieves", email = "alejandroac79@gmail.com" },
-    { name = "Antonio Manjavacas" },
-]
-
+maintainers = [{ name = "Antonio Manjavacas" }]
 license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
 keywords = [
-    "deep-reinforcement-learning",
-    "buildings",
-    "simulation",
-    "control",
-    "energy-optimization",
+    "reinforcement-learning",
+    "gymnasium",
+    "energyplus",
+    "building-simulation",
+    "hvac-control",
+    "heat-pump",
 ]
 classifiers = [
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
-    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
-
 requires-python = ">=3.12"
 dependencies = [
+    "eppy>=0.5.63",
+    "epw>=1.2.dev2",
     "gymnasium>=1.2.0",
     "numpy>=2.3.2",
     "pandas>=2.3.1",
-    "eppy>=0.5.63",
-    "tqdm>=4.67.1",
-    "epw>=1.2.dev2",
     "pyyaml>=6.0.2",
+    "tqdm>=4.67.1",
 ]
 
 [project.urls]
-Homepage = "https://github.com/ugr-sail/sinergym"
-Repository = "https://github.com/ugr-sail/sinergym"
-Documentation = "https://ugr-sail.github.io/sinergym"
+Homepage = "https://github.com/manjavacas/sinergym-lite"
+Repository = "https://github.com/manjavacas/sinergym-lite"
+Documentation = "https://github.com/manjavacas/sinergym-lite/tree/main/docs"
 
 # --------------------------- Dependency groups --------------------------- #
 # All groups are installed by `uv sync`; skip one with `uv sync --no-group <name>`.
@@ -73,17 +70,29 @@ url = "https://download.pytorch.org/whl/cpu"
 explicit = true
 
 # -------------------------------- Build -------------------------------- #
-[tool.poetry]
-package-mode = true
-include = ["sinergym/data/**"]
-
+# The distribution `sinergym-lite` installs the import package `sinergym_lite` (folder
+# sinergym_lite/, with its data files: buildings, weather, YAML).
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sinergym_lite"
+module-root = ""
 
 # -------------------------------- Tools -------------------------------- #
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore:The epw.data submodule is not installed"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["F", "E9", "I"]
+
 [tool.pyright]
-include = ["sinergym", "tests", "scripts"]
+include = ["sinergym_lite", "tests", "scripts"]
 typeCheckingMode = "basic"
 reportMissingImports = false
 reportUnusedImport = false
@@ -92,23 +101,3 @@ reportMissingTypeStubs = false
 reportOptionalMemberAccess = false
 reportAttributeAccessIssue = false
 reportUnusedVariable = true
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-filterwarnings = ["ignore:The epw.data submodule is not installed"]
-
-[tool.black]
-line-length = 100
-target-version = ["py312"]
-skip-string-normalization = true
-
-[tool.ruff]
-line-length = 100
-exclude = [".git", "__pycache__", "build", "dist", ".venv", "out"]
-
-[tool.ruff.lint]
-select = ["F", "E9", "I"]
-
-[tool.ruff.lint.isort]
-known-third-party = ["gymnasium"]
-known-first-party = ["sinergym"]

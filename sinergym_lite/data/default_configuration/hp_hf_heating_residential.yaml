@@ -6,7 +6,8 @@
 #   - Not controlled by the agent: the 3 bathroom circuits, with a local room
 #     thermostat (20 C). Their valves ("Bath Valve", "BathBed2 Valve",
 #     "BathBed3 Valve") can be added to the actuators.
-# Format: https://ugr-sail.github.io/sinergym/compilation/main/pages/environments_registration.html
+# One environment is registered per weather file and action space:
+#   Eplus-<id_base>-<weather key>-<action space>-v1
 # ---------------------------------------------------------------------------- #
 #                            BASE OF THE ENVIRONMENT IDS                        #
 # ---------------------------------------------------------------------------- #
@@ -17,7 +18,6 @@ id_base: hp_hf_heating_residential
 # ---------------------------------------------------------------------------- #
 building_file: hp_hf_heating_residential.epJSON
 
-# One environment per weather file: Eplus-<id_base>-<key>-...
 weather_specification:
   weather_files:
     - SWE_Stockholm.Arlanda.024600_IWEC.epw
@@ -31,12 +31,21 @@ building_config:
   # Heating season: 1 October - 30 April (both included)
   # (start_day, start_month, start_year, end_day, end_month, end_year)
   runperiod: [1, 10, 2022, 30, 4, 2023]
-  timesteps_per_hour: 2 # one control step every 30 minutes
+  timesteps_per_hour: 2 # simulation step: 30 minutes
 
 # ---------------------------------------------------------------------------- #
-#                        WEATHER VARIABILITY (OPTIONAL)                        #
+#                               CONTROL FREQUENCY                              #
 # ---------------------------------------------------------------------------- #
-# Ornstein-Uhlenbeck noise added to the weather of the -stochastic- environments:
+# Agent actions per hour (control step: 30 minutes). It must divide timesteps_per_hour;
+# each action is held during timesteps_per_hour / actions_per_hour simulation steps (1 by
+# default).
+actions_per_hour: 2
+
+# ---------------------------------------------------------------------------- #
+#                              WEATHER VARIABILITY                             #
+# ---------------------------------------------------------------------------- #
+# Ornstein-Uhlenbeck noise added to the weather file at every episode. Disabled with
+# gym.make(env_id, weather_variability=None).
 # EPW column: [sigma, mu, tau (hours)] or [sigma, mu, tau, [min, max]]; sigma, mu and
 # tau can be [low, high] ranges, sampled at every episode.
 weather_variability:
@@ -291,22 +300,32 @@ actuators:
 context: {}
 
 # ---------------------------------------------------------------------------- #
-#                                 ACTIONS SPACE                                #
+#                                 ACTION SPACES                                #
 # ---------------------------------------------------------------------------- #
-# [living_valve, kitchen_valve, bed1_valve, bed2_valve, bed3_valve, supply_water_setpoint]
+# Actuator values: [living_valve, kitchen_valve, bed1_valve, bed2_valve, bed3_valve,
+# supply_water_setpoint]
 action_space: gym.spaces.Box(low=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 25.0], dtype=np.float32), high=np.array([1.0, 1.0, 1.0, 1.0, 1.0, 45.0], dtype=np.float32), shape=(6,), dtype=np.float32)
 
-# Discrete version: 5 valves (0/1) and supply setpoint index i -> 25 + i C (1 C steps)
-action_space_discrete: gym.spaces.MultiDiscrete(nvec=np.array([2, 2, 2, 2, 2, 21]))
-
-only_discrete: true
+# Action spaces exposed to the agent: one environment per entry. 'mapping' converts an
+# action of 'space' to the actuator values (module:function).
+action_spaces:
+  # Valves 0/1 and supply temperature index i -> 25 + i C (1 C steps)
+  discrete:
+    space: gym.spaces.MultiDiscrete(nvec=np.array([2, 2, 2, 2, 2, 21]))
+    mapping: sinergym_lite.utils.actions:discrete_to_actuators
+  # Valves in [0, 1], rounded (open at >= 0.5), and supply temperature in [25, 45] C
+  continuous:
+    space: gym.spaces.Box(low=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 25.0], dtype=np.float32), high=np.array([1.0, 1.0, 1.0, 1.0, 1.0, 45.0], dtype=np.float32), dtype=np.float32)
+    mapping: sinergym_lite.utils.actions:continuous_to_actuators
 
 # ---------------------------------------------------------------------------- #
 #                                REWARD FUNCTION                               #
 # ---------------------------------------------------------------------------- #
 # R = - W * lambda_E * P_hvac[W] - (1 - W) * lambda_T * sum(comfort violations [C])
-# lambda_E = 1e-3 -> 1 kW of electric power weighs like 1 C of violation in one zone.
-reward: sinergym.utils.rewards:LinearReward
+# lambda_E = 1e-3 -> 1 kW of electric power weighs like 1 C of violation in one zone
+# (scales: docs/environment.md#reward-functions).
+# sinergym_lite.utils.rewards:ComfortPriorityReward takes the same arguments.
+reward: sinergym_lite.utils.rewards:LinearReward
 
 reward_kwargs:
   temperature_variables:
@@ -317,6 +336,7 @@ reward_kwargs:
     - bed3_air_temperature
   energy_variables:
     - hvac_electricity_demand_rate
+  # Winter: heating season (1 October - 30 April); summer: 1 May - 30 September
   range_comfort_winter:
     - 19.0
     - 21.0
@@ -324,7 +344,7 @@ reward_kwargs:
     - 19.0
     - 21.0
   summer_start:
-    - 6
+    - 5
     - 1
   summer_final:
     - 9

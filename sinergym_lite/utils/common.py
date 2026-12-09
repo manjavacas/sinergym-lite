@@ -6,15 +6,15 @@ import importlib.util
 import os
 from copy import deepcopy
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Callable, Dict, Optional, Tuple, Union
 
 import gymnasium as gym
 import numpy as np
 import pandas as pd
 from eppy.modeleditor import IDF
 
-from sinergym.utils.constants import LOG_COMMON_LEVEL
-from sinergym.utils.logger import TerminalLogger
+from sinergym_lite.utils.constants import LOG_COMMON_LEVEL
+from sinergym_lite.utils.logger import TerminalLogger
 
 logger = TerminalLogger().getLogger(name='COMMON', level=LOG_COMMON_LEVEL)
 
@@ -254,18 +254,36 @@ def parse_space(expression: str) -> gym.Space:
     return eval(expression, {'__builtins__': {}, 'gym': gym, 'np': np})
 
 
-def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
-    """Build the environment ids and constructor arguments of a YAML configuration.
+def parse_action_spaces(conf: Dict[str, Any]) -> Dict[str, Tuple[gym.Space, Callable[[Any], Any]]]:
+    """Read the ``action_spaces`` section of the YAML configuration.
 
-    One environment ``Eplus-<id_base>-<weather key>-continuous-v1`` is created for each
-    weather file, plus a ``-continuous-stochastic-v1`` variant when
-    ``weather_variability`` is set.
+    Args:
+        conf (Dict[str, Any]): Content of the YAML configuration file. Each entry of
+            ``action_spaces`` is ``{name: {space: <expression>, mapping: <module:function>}}``.
+
+    Returns:
+        Dict[str, Tuple[gym.Space, Callable[[Any], Any]]]: ``{name: (space exposed to the
+        agent, function that maps its actions to the actuator values)}``.
+    """
+    return {
+        name: (parse_space(spec['space']), import_from_path(spec['mapping']))
+        for name, spec in conf['action_spaces'].items()
+    }
+
+
+def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Build the constructor arguments of the environments of a YAML configuration.
+
+    One set of arguments is created for each weather file, with the key
+    ``Eplus-<id_base>-<weather key>``. The environment ids add the name of the action space
+    (see :func:`sinergym_lite.register_envs_from_yaml`).
 
     Args:
         conf (Dict[str, Any]): Content of the YAML configuration file.
 
     Returns:
-        Dict[str, Dict[str, Any]]: ``{environment id: EplusEnv keyword arguments}``.
+        Dict[str, Dict[str, Any]]: ``{Eplus-<id_base>-<weather key>: EplusEnv keyword
+        arguments}`` (without ``env_name``).
 
     Raises:
         ValueError: If the numbers of weather files and weather keys differ.
@@ -285,7 +303,14 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
         logger.error(msg)
         raise ValueError(msg)
 
-    base_id = 'Eplus-' + conf['id_base']
+    # YAML lists -> tuples, the format expected by the noise parameters
+    weather_variability = conf.get('weather_variability')
+    if weather_variability:
+        weather_variability = {
+            var: tuple(tuple(p) if isinstance(p, list) else p for p in params)
+            for var, params in weather_variability.items()
+        }
+
     base_kwargs = {
         'building_file': conf['building_file'],
         'action_space': parse_space(conf['action_space']),
@@ -295,34 +320,14 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
         'actuators': actuators,
         'context': context,
         'initial_context': conf.get('initial_context'),
+        'weather_variability': weather_variability or None,
+        'actions_per_hour': conf.get('actions_per_hour'),
         'reward': import_from_path(conf['reward']),
         'reward_kwargs': conf['reward_kwargs'],
         'max_ep_store': conf['max_ep_store'],
         'building_config': conf.get('building_config'),
     }
-
-    # YAML lists -> tuples, the format expected by the noise parameters
-    weather_variability = conf.get('weather_variability')
-    if weather_variability:
-        weather_variability = {
-            var: tuple(tuple(p) if isinstance(p, list) else p for p in params)
-            for var, params in weather_variability.items()
-        }
-
-    configurations = {}
-    for weather_id, weather_file in zip(weather_keys, weather_files):
-        env_id = f'{base_id}-{weather_id}-continuous-v1'
-        configurations[env_id] = {
-            **base_kwargs,
-            'weather_files': weather_file,
-            'env_name': env_id,
-        }
-        if weather_variability:
-            env_id = f'{base_id}-{weather_id}-continuous-stochastic-v1'
-            configurations[env_id] = {
-                **base_kwargs,
-                'weather_files': weather_file,
-                'weather_variability': weather_variability,
-                'env_name': env_id,
-            }
-    return configurations
+    return {
+        f'Eplus-{conf["id_base"]}-{weather_id}': {**base_kwargs, 'weather_files': weather_file}
+        for weather_id, weather_file in zip(weather_keys, weather_files)
+    }

@@ -6,23 +6,36 @@ from typing import Any, Dict, List, Optional, Tuple, Type, Union
 import gymnasium as gym
 import numpy as np
 
-from sinergym.config import ModelJSON
-from sinergym.simulators import EnergyPlus
-from sinergym.utils.constants import LOG_ENV_LEVEL
-from sinergym.utils.logger import TerminalLogger
-from sinergym.utils.rewards import BaseReward, LinearReward
+from sinergym_lite.config import ModelJSON
+from sinergym_lite.simulators import EnergyPlus
+from sinergym_lite.utils.constants import LOG_ENV_LEVEL
+from sinergym_lite.utils.logger import TerminalLogger, progress_bar
+from sinergym_lite.utils.rewards import BaseReward, LinearReward
 
 # (sigma, mu, tau) or (sigma, mu, tau, (min, max)); sigma, mu and tau can also be
 # (low, high) ranges, sampled uniformly at every reset.
 WeatherVariability = Dict[str, Tuple[Any, ...]]
 
 
+def _mean_term(values: List[Any]) -> Any:
+    """Mean of numeric reward terms; last value of other terms."""
+    if all(isinstance(v, (int, float, np.number)) and not isinstance(v, bool) for v in values):
+        return float(np.mean(values))
+    return values[-1]
+
+
 class EplusEnv(gym.Env):
     """Gymnasium environment where each episode is one EnergyPlus run.
 
     ``reset`` prepares the episode folder (building model and weather file) and starts
-    EnergyPlus in a background thread; ``step`` sends one action and waits for the
-    observation of the next control step.
+    EnergyPlus in a background thread; ``step`` applies one action during one control step
+    and returns the observation at its end.
+
+    The simulation step is set by the building model (``timesteps_per_hour``) and the
+    control step by ``actions_per_hour``: each action is held during
+    ``simulation_steps_per_action`` simulation steps. The reward of a control step is the
+    mean of the rewards of its simulation steps; the observations and rewards of every
+    simulation step are returned in ``info['substeps']``.
 
     Observations are ``float32`` arrays ordered as ``observation_variables`` (time
     variables, then output variables, then meters). Actions are ordered as
@@ -47,6 +60,7 @@ class EplusEnv(gym.Env):
         context: Dict[str, Tuple[str, str, str]] = {},
         initial_context: Optional[List[float]] = None,
         weather_variability: Optional[WeatherVariability] = None,
+        actions_per_hour: Optional[int] = None,
         reward: Type[BaseReward] = LinearReward,
         reward_kwargs: Dict[str, Any] = {},
         max_ep_store: int = 10,
@@ -56,9 +70,9 @@ class EplusEnv(gym.Env):
     ):
         """
         Args:
-            building_file (str): epJSON file name in ``sinergym/data/buildings`` (or a path).
+            building_file (str): epJSON file name in ``sinergym_lite/data/buildings`` (or a path).
             weather_files (Union[str, List[str]]): EPW file name(s) in
-                ``sinergym/data/weather``. With a list, one file is sampled per episode.
+                ``sinergym_lite/data/weather``. With a list, one file is sampled per episode.
             action_space (gym.spaces.Box): Action space; one dimension per actuator.
                 Defaults to an empty space (no control).
             time_variables (List[str]): EnergyPlus ``api.exchange`` time methods to observe
@@ -76,7 +90,10 @@ class EplusEnv(gym.Env):
                 Defaults to None.
             weather_variability (Optional[WeatherVariability]): Ornstein-Uhlenbeck noise
                 added to EPW columns at every reset: ``{column: (sigma, mu, tau)}`` or
-                ``{column: (sigma, mu, tau, (min, max))}``. Defaults to None.
+                ``{column: (sigma, mu, tau, (min, max))}``. Defaults to None (no noise).
+            actions_per_hour (Optional[int]): Agent actions per hour. It must divide the
+                simulation steps per hour of the building model. Defaults to None (one
+                action per simulation step).
             reward (Type[BaseReward]): Reward class. Defaults to LinearReward.
             reward_kwargs (Dict[str, Any]): Arguments of the reward class. Defaults to {}.
             max_ep_store (int): Number of most recent episode folders kept on disk.
@@ -84,15 +101,18 @@ class EplusEnv(gym.Env):
             env_name (str): Name of the environment and of its output folder.
                 Defaults to ``'eplus-env-v1'``.
             building_config (Optional[Dict[str, Any]]): Changes applied to the building
-                model, e.g. ``{'runperiod': [d, m, y, d, m, y], 'timesteps_per_hour': 2}``.
+                model, e.g. ``{'runperiod': [d, m, y, d, m, y], 'timesteps_per_hour': 4}``.
                 Defaults to None.
-            seed (Optional[int]): Seed of the random generator (weather selection and
-                noise). If set, the seed given to ``reset`` is ignored. Defaults to None.
+            seed (Optional[int]): Seed of the random generator (weather selection, weather
+                noise and wrappers that use ``np_random``). ``reset(seed=...)`` reseeds it.
+                Defaults to None.
+
+        Raises:
+            ValueError: If the arguments are not consistent (see :meth:`_check_eplus_env`).
         """
         self.logger.info(f'Creating environment {env_name}.')
 
-        self.seed = seed
-        self.np_random = np.random.Generator(np.random.PCG64(self.seed))
+        self.np_random = np.random.Generator(np.random.PCG64(seed))
 
         self.building_file = building_file
         self.weather_files = weather_files
@@ -123,9 +143,16 @@ class EplusEnv(gym.Env):
             np_random=self.np_random,
         )
 
+        # Control step: number of simulation steps per action
+        steps_per_hour = int(self.model.runperiod['n_steps_per_hour'])
+        self.actions_per_hour = int(actions_per_hour or steps_per_hour)
+        self.simulation_steps_per_action = max(steps_per_hour // self.actions_per_hour, 1)
+
         self.name = env_name
         self.episode = 0
         self.timestep = 0
+        self._progress = None  # progress bar of the running episode
+        self.simulation_timestep = 0
 
         # Queues shared with the simulator thread (one item at a time)
         self.obs_queue = Queue(maxsize=1)
@@ -170,7 +197,11 @@ class EplusEnv(gym.Env):
         self.reward_fn = reward(**reward_kwargs)
 
         self._check_eplus_env()
-        self.logger.info('Environment created.')
+        self.logger.info(
+            f'Environment ready: {len(self.observation_variables)} observation variables, '
+            f'one action every {self.step_size / 60:g} min, '
+            f'simulation step {self.simulation_step_size / 60:g} min.'
+        )
 
     # ---------------------------------- Episode ---------------------------------- #
 
@@ -179,9 +210,12 @@ class EplusEnv(gym.Env):
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
         """Stop the running episode (if any) and start a new one.
 
+        The first observation is taken at the end of the first control step, simulated
+        with the actuator values of the building model.
+
         Args:
-            seed (Optional[int]): Seed for this episode. Ignored when the environment
-                was created with a seed. Defaults to None.
+            seed (Optional[int]): Seed of the random generator. Defaults to None (the
+                generator continues its sequence).
             options (Optional[Dict[str, Any]]): ``weather_variability`` and/or
                 ``initial_context`` for this episode. Defaults to the constructor values.
 
@@ -192,21 +226,22 @@ class EplusEnv(gym.Env):
             RuntimeError: If EnergyPlus stops or does not answer before the first
                 observation.
         """
-        if self.seed is None:
+        if seed is not None:
             self.np_random = np.random.Generator(np.random.PCG64(seed))
-            self.model.np_random = self.np_random
+        self.model.np_random = self.np_random
 
         reset_options = options if options else self.default_options
 
         self.episode += 1
         self.timestep = 0
+        self.simulation_timestep = 0
 
+        self._close_progress()
         self.energyplus_simulator.stop()
 
         self.last_obs = dict(zip(self.observation_variables, self.observation_space.sample()))
         self.last_info = {'timestep': self.timestep}
 
-        self.logger.info(f'Starting episode {self.episode}: {self.name}')
 
         # Episode folder with the building model and (possibly noisy) weather file
         self.episode_dir = self.model.set_episode_working_dir()
@@ -215,6 +250,10 @@ class EplusEnv(gym.Env):
         building_path = self.model.save_building_model()
         weather_path = self.model.apply_weather_variability(
             weather_variability=reset_options.get('weather_variability')
+        )
+        self.logger.debug(
+            f'Episode {self.episode} started'
+            + (' with weather noise.' if reset_options.get('weather_variability') else '.')
         )
         output_path = self.episode_dir + '/output'
         self.logger.debug(f'EnergyPlus output path: {output_path}')
@@ -226,17 +265,26 @@ class EplusEnv(gym.Env):
             building_path=building_path,
             weather_path=weather_path,
             output_path=output_path,
-            episode=self.episode,
         )
 
         if not self.energyplus_simulator.warmup_complete:
             self._wait_simulator(self.energyplus_simulator.warmup_queue)
         obs = self._wait_simulator(self.obs_queue)
         info = self._wait_simulator(self.info_queue)
+        self.simulation_timestep = 1
+        # Complete the first control step without setting the actuators (None action)
+        for _ in range(self.simulation_steps_per_action - 1):
+            self.act_queue.put(None)
+            obs = self._wait_simulator(self.obs_queue)
+            info = self._wait_simulator(self.info_queue)
+            self.simulation_timestep += 1
 
-        info.update({'timestep': self.timestep})
+        info.update({'timestep': self.timestep, 'simulation_timestep': self.simulation_timestep})
         self.last_obs = obs
         self.last_info = info
+        self._progress = progress_bar(self.model.timestep_per_episode,
+                                      f'{self.name} · episode {self.episode}')
+        self._progress.update(self.simulation_timestep)
 
         self.logger.debug(f'Reset observation: {obs}')
         return np.fromiter(obs.values(), dtype=np.float32), info
@@ -248,17 +296,23 @@ class EplusEnv(gym.Env):
             action (np.ndarray): Action contained in ``action_space``.
 
         Returns:
-            Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]: Observation, reward,
-            terminated (always False), truncated (True when the run period is over) and
-            info. ``info`` contains the date, the action, the timestep and the reward
-            terms.
+            Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]: Observation at the end of
+            the control step, reward, terminated (always False), truncated (True when the
+            run period is over) and info. The reward is the mean of the rewards of the
+            simulation steps. ``info`` contains the date, ``action``, ``timestep`` (control
+            steps since reset), ``simulation_timestep`` (simulation steps since the start
+            of the episode), the reward terms (numeric terms averaged over the simulation
+            steps, other terms of the last one) and ``substeps``: one dict per simulation
+            step with ``simulation_timestep``, ``observation``, ``reward`` and the reward
+            terms. When the run period is over, no simulation step is run: the last
+            observation is returned again and ``substeps`` is empty.
 
         Raises:
             ValueError: If the action is not in the action space.
             RuntimeError: If EnergyPlus failed.
         """
         self.timestep += 1
-        terminated, truncated = False, False
+        terminated = False
 
         if not self._action_space.contains(action):
             msg = f'Action {action} is not valid for {self._action_space}.'
@@ -273,34 +327,42 @@ class EplusEnv(gym.Env):
             self.logger.critical(msg)
             raise RuntimeError(msg)
 
-        transition = False
-        if not self.energyplus_simulator.simulation_complete:
-            # The end of the simulation is asynchronous: if the queues do not answer
-            # in time, the run period is over.
-            timeout = 2
-            try:
-                self.act_queue.put(action, timeout=timeout)
-                self.last_action = action
-                self.last_obs = self.obs_queue.get(timeout=timeout)
-                self.last_info = self.info_queue.get(timeout=timeout)
-                transition = True
-            except (Full, Empty):
-                pass
-        if not transition:
+        substeps: List[Dict[str, Any]] = []
+        for _ in range(self.simulation_steps_per_action):
+            if not self._simulate(action):
+                break
+            reward, terms = self.reward_fn(self.last_obs)
+            substeps.append({
+                'simulation_timestep': self.simulation_timestep,
+                'observation': np.fromiter(self.last_obs.values(), dtype=np.float32),
+                'reward': reward,
+                **terms,
+            })
+
+        truncated = not substeps
+        if self._progress is not None:
+            self._progress.update(len(substeps))
+        if truncated:
+            self._close_progress()
             # End of the run period: the last observation is returned again and the
             # timestep counter is not increased
-            truncated = True
             self.timestep -= 1
-        obs, info = self.last_obs, self.last_info
+            reward, terms = self.reward_fn(self.last_obs)
+        else:
+            reward = float(np.mean([sub['reward'] for sub in substeps]))
+            terms = {key: _mean_term([sub[key] for sub in substeps]) for key in terms}
 
-        reward, reward_terms = self.reward_fn(obs)
-
-        info.update({'action': np.asarray(action).tolist(), 'timestep': self.timestep})
-        info.update(reward_terms)
-        self.last_info = info
+        info = dict(self.last_info)
+        info.update({
+            'action': np.asarray(action).tolist(),
+            'timestep': self.timestep,
+            'simulation_timestep': self.simulation_timestep,
+            **terms,
+            'substeps': substeps,
+        })
 
         return (
-            np.fromiter(obs.values(), dtype=np.float32),
+            np.fromiter(self.last_obs.values(), dtype=np.float32),
             reward,
             terminated,
             truncated,
@@ -309,8 +371,15 @@ class EplusEnv(gym.Env):
 
     def close(self) -> None:
         """Stop the running episode."""
+        self._close_progress()
         self.energyplus_simulator.stop()
-        self.logger.info(f'Environment closed: {self.name}')
+        self.logger.info(f'Environment {self.name} closed.')
+
+    def _close_progress(self) -> None:
+        """Close the progress bar of the running episode, if any."""
+        if self._progress is not None:
+            self._progress.close()
+            self._progress = None
 
     def update_context(
         self, context_values: Union[np.ndarray, List[float], Dict[str, float]]
@@ -357,6 +426,32 @@ class EplusEnv(gym.Env):
         self.last_context = values
 
     # ---------------------------------- Helpers ---------------------------------- #
+
+    def _simulate(self, action: np.ndarray) -> bool:
+        """Send an action to EnergyPlus and receive the observation of the next simulation
+        step.
+
+        Args:
+            action (np.ndarray): Actuator values.
+
+        Returns:
+            bool: False if the run period is over (no simulation step was run).
+        """
+        if self.energyplus_simulator.simulation_complete:
+            return False
+        # The end of the simulation is asynchronous: if the queues do not answer in
+        # time, the run period is over.
+        timeout = 2
+        try:
+            self.act_queue.put(action, timeout=timeout)
+            self.last_action = action
+            obs = self.obs_queue.get(timeout=timeout)
+            info = self.info_queue.get(timeout=timeout)
+        except (Full, Empty):
+            return False
+        self.last_obs, self.last_info = obs, info
+        self.simulation_timestep += 1
+        return True
 
     def _wait_simulator(self, queue: Queue, timeout: float = 600.0) -> Any:
         """Get an item from a simulator queue.
@@ -418,6 +513,13 @@ class EplusEnv(gym.Env):
                 f'{len(self.action_variables)} actuators are defined.'
             )
 
+        steps_per_hour = int(self.model.runperiod['n_steps_per_hour'])
+        if self.actions_per_hour < 1 or steps_per_hour % self.actions_per_hour:
+            raise ValueError(
+                f'actions_per_hour ({self.actions_per_hour}) must divide the simulation '
+                f'steps per hour ({steps_per_hour}).'
+            )
+
         initial_context = self.default_options.get('initial_context')
         if initial_context and len(initial_context) != len(self.context_variables):
             raise ValueError(
@@ -426,7 +528,7 @@ class EplusEnv(gym.Env):
             )
 
         for column, params in self.default_options.get('weather_variability', {}).items():
-            if not isinstance(params, tuple) or len(params) not in (3, 4):
+            if not isinstance(params, (tuple, list)) or len(params) not in (3, 4):
                 raise ValueError(
                     f'Weather variability of "{column}" must be (sigma, mu, tau) or '
                     f'(sigma, mu, tau, (min, max)); got {params}.'
@@ -481,12 +583,18 @@ class EplusEnv(gym.Env):
 
     @property
     def timestep_per_episode(self) -> int:
-        """Number of control steps of an episode."""
-        return self.model.timestep_per_episode
+        """Number of control steps of an episode (the first one is simulated by ``reset``,
+        so an episode has ``timestep_per_episode - 1`` transitions)."""
+        return self.model.timestep_per_episode // self.simulation_steps_per_action
 
     @property
     def step_size(self) -> float:
         """Control step [s]."""
+        return self.model.step_size * self.simulation_steps_per_action
+
+    @property
+    def simulation_step_size(self) -> float:
+        """Simulation step [s]."""
         return self.model.step_size
 
     @property

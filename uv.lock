@@ -1821,8 +1821,8 @@ wheels = [
 ]
 
 [[package]]
-name = "sinergym"
-version = "3.12.4"
+name = "sinergym-lite"
+version = "0.1.0"
 source = { editable = "." }
 default-groups = ["dev", "plots", "rl"]
 dependencies = [

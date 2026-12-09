@@ -11,77 +11,142 @@ import pandas as pd
 import pytest
 from pyenergyplus import runtime as eplus_runtime
 
-import sinergym
-from sinergym.utils import evaluation
-from sinergym.utils.constants import DEFAULT_HP_HF_HEATING_RESIDENTIAL_DISCRETE_FUNCTION
-from sinergym.utils.controllers import RadiantRBC
+import sinergym_lite
+from sinergym_lite.utils import evaluation
+from sinergym_lite.utils.actions import (
+    continuous_to_actuators,
+    discrete_to_actuators,
+)
+from sinergym_lite.utils.controllers import RadiantRBC
+from sinergym_lite.utils.wrappers import RandomSetpoints
 
 ENV_ID = 'Eplus-hp_hf_heating_residential-stockholm-discrete-v1'
+VARIANT_ID = 'Eplus-hp_hf_heating_residential-stockholm-{}-v1'
 ZONES = ['living', 'kitchen', 'bed1', 'bed2', 'bed3']
-# Same control step as the registered environment (2 steps per hour = 30 minutes)
-STEPS_PER_HOUR = gym.spec(ENV_ID).kwargs['building_config']['timesteps_per_hour']
+SPEC = gym.spec(ENV_ID).kwargs
+# Registered steps: 2 simulation steps and 2 actions per hour (30 minutes)
+SIMULATION_STEPS_PER_HOUR = SPEC['building_config']['timesteps_per_hour']
+STEPS_PER_HOUR = SPEC['actions_per_hour']
 STEPS_PER_DAY = 24 * STEPS_PER_HOUR
-# Three days in January: (start_day, start_month, start_year, end_day, end_month, end_year)
-SHORT_RUNPERIOD = {'runperiod': [10, 1, 2023, 12, 1, 2023], 'timesteps_per_hour': STEPS_PER_HOUR}
+# Simulation steps per hour of the tests with several simulation steps per action
+SUBSTEPS_PER_HOUR = 2 * STEPS_PER_HOUR
+# (start_day, start_month, start_year, end_day, end_month, end_year)
+THREE_DAYS = [10, 1, 2023, 12, 1, 2023]
+ONE_DAY = [10, 1, 2023, 10, 1, 2023]
 
 
-def make_env(**kwargs):
-    return gym.make(ENV_ID, building_config=SHORT_RUNPERIOD, **kwargs)
+def make_env(env_id=ENV_ID, runperiod=THREE_DAYS, steps_per_hour=SIMULATION_STEPS_PER_HOUR,
+             **kwargs):
+    config = {'runperiod': runperiod, 'timesteps_per_hour': steps_per_hour}
+    return gym.make(env_id, building_config=config, **kwargs)
 
 
-def run(env, policy):
+def run(env, policy, seed=0):
+    """Run one episode; return the observations, actions and infos of the transitions."""
     obs_vars = env.get_wrapper_attr('observation_variables')
-    obs, _ = env.reset(seed=0)
-    observations, actions, rewards, infos = [], [], [], []
-    terminated = truncated = False
-    while not (terminated or truncated):
+    obs, _ = env.reset(seed=seed)
+    observations, actions, infos = [], [], []
+    while True:
         action = policy(obs)
         obs, reward, terminated, truncated, info = env.step(action)
         if terminated or truncated:
             break
         observations.append(dict(zip(obs_vars, obs)))
-        actions.append(np.asarray(action))
-        rewards.append(reward)
-        infos.append(info)
+        actions.append(action)
+        infos.append({**info, 'reward': reward})
     env.close()
-    return observations, np.array(actions), rewards, infos
+    return observations, actions, infos
 
 
-def test_only_stockholm_environments():
-    ids = [i for i in sinergym.ids() if i.startswith('Eplus-hp_hf_heating_residential')]
-    assert sorted(ids) == sorted(
-        [
-            'Eplus-hp_hf_heating_residential-stockholm-discrete-v1',
-            'Eplus-hp_hf_heating_residential-stockholm-discrete-stochastic-v1',
-        ]
-    )
+# ------------------------------ Registration ------------------------------ #
 
 
-def test_discrete_mapping():
-    action = np.array([1, 0, 1, 0, 1, 10])
-    mapped = DEFAULT_HP_HF_HEATING_RESIDENTIAL_DISCRETE_FUNCTION(action)
+def test_registered_environments():
+    ids = [i for i in sinergym_lite.ids() if i.startswith('Eplus-hp_hf_heating_residential')]
+    assert sorted(ids) == sorted(VARIANT_ID.format(v) for v in ('discrete', 'continuous'))
+    # Weather noise is enabled by default
+    assert SPEC['weather_variability']
+
+
+def test_action_mappings():
+    mapped = discrete_to_actuators(np.array([1, 0, 1, 0, 1, 10]))
     np.testing.assert_array_equal(mapped, [1, 0, 1, 0, 1, 35])
     assert mapped.dtype == np.float32
-    np.testing.assert_array_equal(action, [1, 0, 1, 0, 1, 10])  # input not modified
-    # also works with lists
-    np.testing.assert_array_equal(DEFAULT_HP_HF_HEATING_RESIDENTIAL_DISCRETE_FUNCTION([0] * 6), [0] * 5 + [25])
+    np.testing.assert_array_equal(discrete_to_actuators([0] * 6), [0] * 5 + [25])
+
+    np.testing.assert_allclose(
+        continuous_to_actuators([0.7, 0.3, 0.5, 0.49, 1.0, 33.3]), [1, 0, 1, 0, 1, 33.3],
+        rtol=1e-6,
+    )
+    np.testing.assert_array_equal(continuous_to_actuators([0, 0, 0, 0, 0, 50.0])[5], 45.0)
 
 
-def test_spaces_and_names():
-    env = make_env()
-    assert env.get_wrapper_attr('step_size') == 1800  # 30-minute control step
-    assert env.get_wrapper_attr('action_variables') == [
-        'living_valve', 'kitchen_valve', 'bed1_valve', 'bed2_valve', 'bed3_valve',
-        'supply_water_setpoint',
-    ]
-    assert env.action_space == gym.spaces.MultiDiscrete([2, 2, 2, 2, 2, 21])
-    obs_vars = env.get_wrapper_attr('observation_variables')
+def test_spaces_and_steps():
+    spaces = {
+        'discrete': gym.spaces.MultiDiscrete([2, 2, 2, 2, 2, 21]),
+        'continuous': gym.spaces.Box(
+            np.array([0, 0, 0, 0, 0, 25], dtype=np.float32),
+            np.array([1, 1, 1, 1, 1, 45], dtype=np.float32),
+        ),
+    }
+    for variant, space in spaces.items():
+        env = make_env(VARIANT_ID.format(variant))
+        assert env.action_space == space, variant
+        assert env.get_wrapper_attr('step_size') == 1800  # control step: 30 minutes
+        assert env.get_wrapper_attr('simulation_step_size') == 1800  # simulation step
+        assert env.get_wrapper_attr('simulation_steps_per_action') == 1
+        assert env.get_wrapper_attr('timestep_per_episode') == 3 * STEPS_PER_DAY
+        assert env.get_wrapper_attr('action_variables') == [
+            'living_valve', 'kitchen_valve', 'bed1_valve', 'bed2_valve', 'bed3_valve',
+            'supply_water_setpoint',
+        ]
+        env.close()
+
+    obs_vars = make_env().get_wrapper_attr('observation_variables')
     for zone in ZONES:
         for var in ['air_temperature', 'operative_temperature', 'floor_temperature',
                     'slab_temperature', 'circuit_flow_rate', 'circuit_heating_rate']:
             assert f'{zone}_{var}' in obs_vars
     assert 'hvac_electricity_demand_rate' in obs_vars
+
+    # Two simulation steps per action
+    env = make_env(steps_per_hour=SUBSTEPS_PER_HOUR)
+    assert env.get_wrapper_attr('step_size') == 1800
+    assert env.get_wrapper_attr('simulation_step_size') == 900
+    assert env.get_wrapper_attr('simulation_steps_per_action') == 2
+    assert env.get_wrapper_attr('timestep_per_episode') == 3 * STEPS_PER_DAY
     env.close()
+    # One action per simulation step of 15 minutes
+    env = make_env(steps_per_hour=SUBSTEPS_PER_HOUR, actions_per_hour=SUBSTEPS_PER_HOUR)
+    assert env.get_wrapper_attr('step_size') == 900
+    assert env.get_wrapper_attr('timestep_per_episode') == 3 * 24 * SUBSTEPS_PER_HOUR
+    env.close()
+    with pytest.raises(ValueError, match='actions_per_hour'):
+        make_env(steps_per_hour=SUBSTEPS_PER_HOUR, actions_per_hour=3)
+
+
+# ------------------------------- Simulation ------------------------------- #
+
+
+def test_control_and_simulation_steps():
+    """With 4 simulation steps per hour, each action is held during 2 simulation steps; the
+    reward is their mean and the observation the one of the last simulation step."""
+    env = make_env(runperiod=ONE_DAY, steps_per_hour=SUBSTEPS_PER_HOUR)
+    observations, _, infos = run(env, lambda obs: np.array([1, 1, 1, 1, 1, 8]))
+    assert len(infos) == STEPS_PER_DAY - 1  # the first control step is simulated by reset
+    expected_sim_step = 2 * np.arange(len(infos)) + 3
+    for i, (obs, info) in enumerate(zip(observations, infos)):
+        substeps = info['substeps']
+        assert info['timestep'] == i + 1
+        assert [s['simulation_timestep'] for s in substeps] == [expected_sim_step[i],
+                                                                 expected_sim_step[i] + 1]
+        assert info['simulation_timestep'] == expected_sim_step[i] + 1
+        assert info['reward'] == pytest.approx(np.mean([s['reward'] for s in substeps]))
+        assert info['total_power_demand'] == pytest.approx(
+            np.mean([s['total_power_demand'] for s in substeps]))
+        np.testing.assert_array_equal(np.fromiter(obs.values(), np.float32),
+                                      substeps[-1]['observation'])
+        assert info['comfort_ranges'] == {f'{z}_air_temperature': (19.0, 21.0) for z in ZONES}
 
 
 def test_valves_and_supply_temperature():
@@ -89,12 +154,12 @@ def test_valves_and_supply_temperature():
     the supply temperature setpoint; the energy term is the HVAC electric power."""
     env = make_env()
     # living, bed1 and bed3 open; kitchen and bed2 closed; supply 32 C
-    observations, actions, rewards, infos = run(env, lambda obs: np.array([1, 0, 1, 0, 1, 7]))
+    observations, actions, infos = run(env, lambda obs: np.array([1, 0, 1, 0, 1, 7]))
     obs = {k: np.array([o[k] for o in observations]) for k in observations[0]}
     steps = slice(STEPS_PER_HOUR, None)  # skip the first hour (transient from the warmup state)
     for i, zone in enumerate(ZONES):
         flow = obs[f'{zone}_circuit_flow_rate'][steps]
-        if actions[0, i] == 0:
+        if actions[0][i] == 0:
             assert np.all(flow == 0), zone
         else:
             assert np.mean(flow > 0) > 0.95, zone
@@ -107,18 +172,53 @@ def test_valves_and_supply_temperature():
         obs['heat_pump_electricity_rate'] + obs['circulation_pump_electricity_rate'],
         rtol=1e-3, atol=1e-3,
     )
-    np.testing.assert_allclose(
-        [info['total_power_demand'] for info in infos], obs['hvac_electricity_demand_rate']
-    )
+    variables = env.get_wrapper_attr('observation_variables')
+    power = variables.index('hvac_electricity_demand_rate')
+    for info in infos:
+        for sub in info['substeps']:
+            assert sub['total_power_demand'] == pytest.approx(sub['observation'][power])
     cop = obs['heat_pump_heating_rate'][steps][hp_on] / obs['heat_pump_electricity_rate'][steps][hp_on]
     assert 1.5 < np.median(cop) < 6
-    assert all(np.isfinite(rewards))
+    assert all(np.isfinite([info['reward'] for info in infos]))
+
+
+def test_continuous_and_discrete_actions():
+    """The valve values of the continuous space are rounded (open at >= 0.5): a continuous
+    action gives the same simulation as the equivalent discrete action."""
+    continuous = np.array([0.7, 0.3, 0.5, 0.49, 1.0, 33.0], dtype=np.float32)
+    discrete = np.array([1, 0, 1, 0, 1, 8], dtype=np.int64)  # supply 25 + 8 = 33 C
+    results = {}
+    for variant, action in (('continuous', continuous), ('discrete', discrete)):
+        env = make_env(VARIANT_ID.format(variant), runperiod=ONE_DAY)
+        observations, _, infos = run(env, lambda obs: action)
+        np.testing.assert_allclose(infos[0]['action'], [1, 0, 1, 0, 1, 33], rtol=1e-6)
+        for zone in ('kitchen', 'bed2'):
+            assert max(o[f'{zone}_circuit_flow_rate'] for o in observations[STEPS_PER_HOUR:]) == 0
+        results[variant] = [list(o.values()) for o in observations]
+    np.testing.assert_array_equal(results['continuous'], results['discrete'])
+
+
+def test_weather_noise_and_seeds():
+    """Noise is applied by default; reset(seed) makes it reproducible and reset() continues
+    the random sequence. Without noise, all episodes are equal."""
+    def outdoor_temperatures(env, seeds):
+        index = env.get_wrapper_attr('observation_variables').index('outdoor_temperature')
+        values = [env.reset(seed=seed)[0][index] for seed in seeds]
+        env.close()
+        return values
+
+    noisy = outdoor_temperatures(make_env(runperiod=ONE_DAY), [0, 0, 1, None])
+    assert noisy[0] == noisy[1]
+    assert len({noisy[1], noisy[2], noisy[3]}) == 3
+    plain = outdoor_temperatures(make_env(runperiod=ONE_DAY, weather_variability=None), [0, 1])
+    assert plain[0] == plain[1]
+    assert plain[0] not in noisy
 
 
 def test_all_valves_closed():
     """With every agent valve closed only the bathroom circuits heat."""
     env = make_env()
-    observations, _, _, _ = run(env, lambda obs: np.array([0, 0, 0, 0, 0, 10]))
+    observations, _, _ = run(env, lambda obs: np.array([0, 0, 0, 0, 0, 10]))
     for zone in ZONES:
         assert max(o[f'{zone}_circuit_flow_rate'] for o in observations[STEPS_PER_HOUR:]) == 0
     # bathrooms keep their local thermostat (20 C)
@@ -129,46 +229,85 @@ def test_all_valves_closed():
 def test_rule_based_controller():
     env = make_env()
     rbc = RadiantRBC(env)
-    observations, actions, _, _ = run(env, rbc.act)
+    observations, actions, _ = run(env, rbc.act)
     assert all(env.action_space.contains(a) for a in actions)
     temps = np.array([[o[f'{z}_air_temperature'] for z in ZONES] for o in observations])
     assert 18.5 < temps[-STEPS_PER_DAY:].mean() < 21.5  # last day
 
 
-def test_evaluation_run_summary_and_files(tmp_path):
-    env = make_env(env_name='rbc')
-    data = evaluation.run_episode(env, RadiantRBC(env).act)
-    steps_per_episode = env.get_wrapper_attr('timestep_per_episode')
-    env.close()
+def test_random_setpoints():
+    """Setpoints are observed, change every 12 hours and set the comfort range of the
+    reward."""
+    env = RandomSetpoints(make_env(), interval_hours=12, random_interval=False)
+    obs_vars = env.get_wrapper_attr('observation_variables')
+    setpoint_vars = [f'{z}_air_temperature_setpoint' for z in ZONES]
+    assert obs_vars[-5:] == setpoint_vars
+    observations, actions, infos = run(env, RadiantRBC(env))
+    assert all(env.action_space.contains(a) for a in actions)
 
-    # One row per transition (the first observation comes from reset), every 30 minutes
-    assert len(data) == steps_per_episode - 1
-    assert (data.index.to_series().diff().dropna() == pd.Timedelta(minutes=30)).all()
+    observed = np.array([[o[v] for v in setpoint_vars] for o in observations])
+    changes = np.flatnonzero(np.any(np.diff(observed, axis=0) != 0, axis=1)) + 1
+    np.testing.assert_array_equal(changes % (12 * STEPS_PER_HOUR), 12 * STEPS_PER_HOUR - 1)
+    assert len(changes) == 5
+    for info in infos:
+        expected = {f'{z}_air_temperature': (info['setpoints'][f'{z}_air_temperature'] - 1,
+                                             info['setpoints'][f'{z}_air_temperature'] + 1)
+                    for z in ZONES}
+        assert info['comfort_ranges'] == expected
+    # The observed setpoints are those of the next step
+    for obs, info in zip(observations[:-1], infos[1:]):
+        assert [obs[v] for v in setpoint_vars] == list(info['setpoints'].values())
+
+
+# ------------------------------- Evaluation ------------------------------- #
+
+
+def test_evaluation_run_summary_and_files(tmp_path):
+    env = evaluation.make_env(ENV_ID, 'rbc', THREE_DAYS,
+                              simulation_steps_per_hour=SUBSTEPS_PER_HOUR)
+    datas, summary, table = evaluation.evaluate_policy(env, RadiantRBC(env), [3, 4])
+    env.close()
+    data = datas[0]
+
+    # One row per simulation step of 15 minutes (the first control step is simulated by reset)
+    assert len(data) == 3 * 24 * SUBSTEPS_PER_HOUR - 2
+    assert (data.index.to_series().diff().dropna() == pd.Timedelta(minutes=15)).all()
+    assert data.index[0] == pd.Timestamp('2023-01-10 00:45')
     assert data.index[-1] == pd.Timestamp('2023-01-13 00:00')
-    # Actions as applied to the building: valves 0/1 and supply setpoint in C
+    # Actions as applied to the building, constant within a control step
     assert set(data['living_valve'].unique()) <= {0.0, 1.0}
     assert data['supply_water_setpoint'].between(25, 45).all()
+    assert (data['supply_water_setpoint'].iloc[0::2].to_numpy()
+            == data['supply_water_setpoint'].iloc[1::2].to_numpy()).all()
     np.testing.assert_allclose(data['total_power_demand'], data['hvac_electricity_demand_rate'])
+    assert (data['living_air_temperature_comfort_low'] == 19).all()
 
-    summary = evaluation.summarize(data)
-    assert summary['steps'] == len(data)
-    assert summary['start'] == '2023-01-10 00:30:00'
-    hours = 0.5
-    assert summary['hvac_electricity_kWh'] == pytest.approx(
-        data['hvac_electricity_demand_rate'].sum() * hours / 1000, abs=0.1
+    single = evaluation.summarize(data)
+    assert single['steps'] == len(data)
+    assert single['start'] == '2023-01-10 00:30:00'
+    assert single['hvac_electricity_kWh'] == pytest.approx(
+        data['hvac_electricity_demand_rate'].sum() * 0.25 / 1000, abs=0.1
     )
-    assert summary['reward'] == pytest.approx(data['reward'].sum(), abs=0.01)
-    assert 0 <= summary['comfort_%_all_zones'] <= summary['comfort_%_per_zone'] <= 100
+    assert single['reward'] == pytest.approx(data['reward'].sum() / 2, abs=0.01)
+    assert 0 <= single['comfort_%_all_zones'] <= single['comfort_%_per_zone'] <= 100
+
+    # Two seeds: two different noisy episodes, averaged
+    assert table['seed'].tolist() == [3, 4]
+    assert table['reward'].nunique() == 2
+    assert summary['episodes'] == 2 and summary['seeds'] == [3, 4]
+    assert summary['reward'] == pytest.approx(table['reward'].mean(), abs=0.01)
+    assert summary['reward_std'] > 0
 
     run_dir = str(tmp_path / 'out' / 'results' / 'rbc')
-    evaluation.save_run(run_dir, data, summary)
+    evaluation.save_run(run_dir, data, summary, table)
     loaded, loaded_summary = evaluation.load_run(run_dir)
     assert loaded_summary == {'name': 'rbc', **summary}
     pd.testing.assert_frame_equal(loaded, data, check_freq=False, rtol=1e-6)
+    assert pd.read_csv(f'{run_dir}/episodes.csv')['seed'].tolist() == [3, 4]
 
 
 def test_invalid_variable_raises():
-    variables = dict(gym.spec(ENV_ID).kwargs['variables'])
+    variables = dict(SPEC['variables'])
     variables['wrong'] = ('Zone Air Temperature', 'NonExistingZone')
     env = make_env(variables=variables)
     with pytest.raises(RuntimeError, match='NonExistingZone'):
@@ -198,18 +337,18 @@ def test_two_environments_in_one_process():
     signal.alarm(300)
     try:
         training = make_env(env_name='training')
-        evaluation = make_env(env_name='evaluation')
+        evaluation_env = make_env(env_name='evaluation')
         training.reset(seed=0)
         first = steps(training, 20)
         for _ in range(2):  # the second reset stops the previous evaluation simulation
-            evaluation.reset(seed=0)
-            steps(evaluation)
+            evaluation_env.reset(seed=0)
+            steps(evaluation_env)
         registered = {id(cb) for cb in eplus_runtime.all_callbacks}
         training_callbacks = training.unwrapped.energyplus_simulator._callback_refs
         assert training_callbacks and all(id(cb) in registered for cb in training_callbacks)
         rest = steps(training)
         training.close()
-        evaluation.close()
+        evaluation_env.close()
 
         reference = make_env(env_name='reference')
         reference.reset(seed=0)

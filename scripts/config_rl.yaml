@@ -1,4 +1,5 @@
-# Configuration of scripts/rl.py
+# Configuration of scripts/rl.py (reference: docs/rl.md). Keys left out take their
+# default value.
 
 # Results folder: out/results/<name>/ (a suffix -2, -3... is added if it exists)
 name: ppo
@@ -20,19 +21,45 @@ algorithm_kwargs:
     net_arch: [64, 64]
     activation_fn: Tanh
 
-# Action space of the agent: auto, multidiscrete, discrete or box
-action_space: auto
-
 environment:
-  train_id: Eplus-hp_hf_heating_residential-stockholm-discrete-v1
-  eval_id: Eplus-hp_hf_heating_residential-stockholm-discrete-v1
-  # [start_day, start_month, start_year, end_day, end_month, end_year]; null: whole season
+  # Registered environment: Eplus-hp_hf_heating_residential-stockholm-<discrete | continuous>-v1
+  id: Eplus-hp_hf_heating_residential-stockholm-discrete-v1
+  # [start_day, start_month, start_year, end_day, end_month, end_year]; null: heating season
   runperiod: null
+  # null: registered values (2 simulation steps and 2 actions per hour)
+  simulation_steps_per_hour: null
+  actions_per_hour: null
+  # Weather noise in the training episodes
+  weather_noise: true
+  # Random comfort setpoints per zone: false, true (defaults) or arguments of RandomSetpoints:
+  # {setpoint_range: [19, 22], resolution: 0.5, comfort_band: 2.0, interval_hours: 24,
+  #  random_interval: true}
+  random_setpoints: false
+  # Reward class (module:Class; null: registered LinearReward) and arguments that replace
+  # the registered ones, e.g. sinergym_lite.utils.rewards:ComfortPriorityReward
+  reward: null
+  reward_kwargs: {}
+
+agent:
+  # Action space of the agent: auto, multidiscrete, discrete or box
+  action_space: auto
+  # Observation variables of the agent (null: all), e.g. [month, hour, outdoor_temperature,
+  # living_air_temperature, ...]
+  observation_variables: null
+  # Encode month, day_of_month and hour as sine/cosine
+  datetime_encoding: true
+  # Running mean/std normalisation (VecNormalize)
+  normalize_observation: true
+  normalize_reward: true
 
 training:
   episodes: 30
-  eval_every: 5 # training episodes between evaluations (0: only at the end)
   seed: 0
   device: cpu
-  normalize_observation: true
-  normalize_reward: true
+
+evaluation:
+  every: 5 # training episodes between evaluations (0: only at the end)
+  episodes: 3 # episodes per evaluation, with seeds seed, seed + 1, ...
+  seed: 1000
+  weather_noise: true
+  deterministic: true
