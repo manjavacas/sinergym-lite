@@ -1,9 +1,15 @@
 # sinergym-lite
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/downloads/release/python-3120/)
+[![EnergyPlus 26.1](https://img.shields.io/badge/EnergyPlus-26.1.0-orange.svg)](https://energyplus.net/)
+[![Gymnasium](https://img.shields.io/badge/Gymnasium-%E2%89%A51.2-0081A5.svg)](https://gymnasium.farama.org/)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+
 A residential building in Stockholm heated by hydronic floor heating and an air-to-water heat
 pump, simulated with EnergyPlus and exposed as a [Gymnasium](https://gymnasium.farama.org/)
-environment. An external controller (rule-based or reinforcement learning) sets the supply water
-temperature of the heat pump and opens or closes the valve of each floor heating circuit.
+environment. An external controller sets the supply water temperature of the heat pump and opens or closes the valve of each floor heating circuit.
 
 Derived from [Sinergym](https://github.com/ugr-sail/sinergym).
 
@@ -25,15 +31,15 @@ The script can be run again at any time. It:
 - Writes `.venv/lib/python3.12/site-packages/energyplus.pth`, which makes `pyenergyplus`
   importable and sets `EPLUS_PATH`.
 
-Nothing is installed outside the project folder (apart from uv's cache and Python). After
+Nothing is installed outside the project folder (apart from `uv`'s cache and Python). After
 deleting `.venv` or running `uv sync --reinstall`, run `./setup_env.sh` again.
 
 ## Quick start
 
 ```bash
 uv run python scripts/rbc.py             # rule-based controller, one heating season
-uv run python scripts/random_policy.py   # random actions, one heating season
-uv run python scripts/rl.py              # train and evaluate the agent of scripts/config_rl.json
+uv run python scripts/rand.py            # random actions, one heating season
+uv run python scripts/rl.py              # train and evaluate the agent of scripts/config_rl.yaml
 uv run python scripts/plot_results.py    # compare the results
 uv run pytest                            # tests
 ```
@@ -42,23 +48,22 @@ Commands can also be run after `source .venv/bin/activate` without `uv run`.
 
 | Script | Description |
 |---|---|
-| [random_policy.py](scripts/random_policy.py) | One episode with random actions. |
+| [rand.py](scripts/rand.py) | One episode with random actions. |
 | [rbc.py](scripts/rbc.py) | One episode with the rule-based controller. |
-| [rl.py](scripts/rl.py) | Trains and evaluates a stable-baselines3 or sb3-contrib agent defined in a JSON file. |
+| [rl.py](scripts/rl.py) | Trains and evaluates a stable-baselines3 or sb3-contrib agent defined in a YAML file. |
 | [plot_results.py](scripts/plot_results.py) | Figures that compare runs or show one run in detail. |
 
-`random_policy.py` and `rbc.py` accept `--name` (results folder), `--runperiod D,M,Y,D,M,Y`
+`rand.py` and `rbc.py` accept `--name` (results folder), `--runperiod D,M,Y,D,M,Y`
 (another period, e.g. `10,1,2023,16,1,2023` for one week) and `--env-id`. Use `--help` on any
 script to list its options.
 
 ## Outputs
 
-Everything is written to `out/` (ignored by git). Set the `SINERGYM_OUTPUT_DIR` environment
-variable to use another folder.
+Everything is written to `out/`. Set the `SINERGYM_OUTPUT_DIR` environment variable to use another folder.
 
 ```
 out/
-├── results/<run>/              one folder per run (controller or agent)
+├── results/<run>/              one folder per run
 │   ├── episode.csv             one row per control step
 │   ├── summary.json            metrics of the episode
 │   └── ...                     agent files and training logs (rl.py)
@@ -80,11 +85,11 @@ out/
 
 [rl.py](scripts/rl.py) works with any algorithm of
 [stable-baselines3](https://stable-baselines3.readthedocs.io/) or
-[sb3-contrib](https://sb3-contrib.readthedocs.io/). Everything is set in a JSON file
-(default [scripts/config_rl.json](scripts/config_rl.json)):
+[sb3-contrib](https://sb3-contrib.readthedocs.io/). Everything is set in a YAML file
+(default [scripts/config_rl.yaml](scripts/config_rl.yaml)):
 
 ```bash
-uv run python scripts/rl.py --config scripts/config_rl.json
+uv run python scripts/rl.py --config scripts/config_rl.yaml
 uv run python scripts/rl.py --evaluate out/results/ppo --model final
 ```
 
@@ -107,10 +112,10 @@ uv run python scripts/rl.py --evaluate out/results/ppo --model final
 
 `algorithm_kwargs` are passed to the algorithm, with these conversions:
 `policy_kwargs.activation_fn` and `policy_kwargs.optimizer_class` are names in `torch.nn` and
-`torch.optim` (e.g. `"ReLU"`, `"Adam"`), and `action_noise` is
-`{"type": "NormalActionNoise" | "OrnsteinUhlenbeckActionNoise", "sigma": 0.1}`.
+`torch.optim` (e.g. `ReLU`, `Adam`), and `action_noise` is
+`{type: NormalActionNoise | OrnsteinUhlenbeckActionNoise, sigma: 0.1}`.
 
-**Action spaces.** The environment has a `MultiDiscrete` action space. With `"auto"`, the agent
+**Action spaces.** The environment has a `MultiDiscrete` action space. With `auto`, the agent
 uses it directly if the algorithm supports it; otherwise it is exposed as a `Discrete` space
 with one action per combination (672 actions, `MultiDiscreteToDiscrete`) or as a `Box` in
 [-1, 1] where each dimension is split into equal intervals (`MultiDiscreteToBox`):
@@ -121,27 +126,26 @@ with one action per combination (672 actions, `MultiDiscreteToDiscrete`) or as a
 | `Discrete` | DQN, QRDQN, ARS |
 | `Box` | SAC, TD3, DDPG, TQC, CrossQ |
 
-MaskablePPO is not supported (the environment provides no action masks).
+Example for SAC:
 
-Example for SAC (off-policy algorithms allocate the replay buffer up front, so a smaller
-`buffer_size` saves memory):
-
-```json
-{
-  "name": "sac",
-  "algorithm": "SAC",
-  "algorithm_kwargs": {"buffer_size": 200000, "learning_starts": 1000, "batch_size": 256},
-  "training": {"episodes": 20, "eval_every": 5}
-}
+```yaml
+name: sac
+algorithm: SAC
+algorithm_kwargs:
+  buffer_size: 200000
+  learning_starts: 1000
+  batch_size: 256
+training:
+  episodes: 20
+  eval_every: 5
 ```
 
 **Training.** One episode is one heating season (10 176 steps of 30 minutes). The agent observes
 the environment with the date variables encoded as sine/cosine (`DatetimeWrapper`). Every
 `eval_every` episodes and at the end, the deterministic policy runs one episode in the evaluation
-environment; the agent with the highest evaluation reward is kept as `best_model.zip`. A season
-takes about 10 s to simulate; with the default PPO, a training episode takes about 20 s on CPU.
+environment; the agent with the highest evaluation reward is kept as `best_model.zip`.
 
-`out/results/<name>/` contains `config.json` (configuration, with the selected action space),
+`out/results/<name>/` contains `config.yaml` (configuration, with the selected action space),
 `model.zip` and `vecnormalize.pkl` (final agent), `best_model.zip` and `best_vecnormalize.pkl`
 (best agent), `progress.csv` (stable-baselines3 log), `evaluations.csv` (metrics of each
 evaluation), and `episode.csv` and `summary.json` (evaluation episode of the best agent).
@@ -160,7 +164,7 @@ uv run python scripts/plot_results.py ppo --start 2023-01-10 --end 2023-01-16
 | `comparison.png`, `comparison.csv` | HVAC electricity, comfort violation, time in the comfort range, cumulative reward, seasonal COP and electricity savings with respect to the reference run. |
 | `timeseries.png` | Outdoor temperature, HVAC electricity, mean zone temperature and comfort violation per day (per hour for periods of up to 7 days). |
 | `training.png` | Metrics of the evaluations made during training (runs of `rl.py`). |
-| `detail_<run>.png` | Zone, outdoor and water temperatures, electric power and valve states per step (daily means for periods over 14 days). Created for the selected run, or with `--detail <run> ...`. |
+| `detail_<run>.png` | Zone, outdoor and water temperatures, electric power and valve states per step (daily means for periods over 14 days). Created for every run; `--detail <run> ...` limits them to some runs and `--detail` alone skips them. |
 
 The reference run (`--reference`, default `rbc`) is used for the savings. Totals are comparable
 only between runs over the same period; the script warns when periods differ. `--show` opens
@@ -206,7 +210,7 @@ over the air temperature of the 5 controlled zones; 1 kW of electric power weigh
 | Controller | HVAC electricity | Heat delivered | Seasonal COP | Mean zone temp. | Time in [19, 21] °C (per zone) | Comfort violation | Reward |
 |---|---|---|---|---|---|---|---|
 | Rule-based (`rbc.py`) | 4 309 kWh | 17 278 kWh | 4.04 | 20.2 °C | 96.4 % | 1 642 Kh | -5 952 |
-| Random (`random_policy.py`) | 6 387 kWh | 22 158 kWh | 3.49 | 24.2 °C | 5.5 % | 83 217 Kh | -89 604 |
+| Random (`rand.py`) | 6 387 kWh | 22 158 kWh | 3.49 | 24.2 °C | 5.5 % | 83 217 Kh | -89 604 |
 
 The rule-based controller ([controllers.py](sinergym/utils/controllers.py)) opens each valve
 below 19.75 °C and closes it above 20.25 °C, and sets the supply temperature with a heating
@@ -269,7 +273,7 @@ Observation and action names: `env.get_wrapper_attr('observation_variables')` an
 
   Capacity relative to A7/W35 at W35: 0.65, 0.72, 0.84, 0.93, 1.00, 1.06 (x0.96 at W45, x0.92
   at W55). Part-load curve: best efficiency at 50-70 % load.
-- **Water loop**: designed for 30/35 °C. A small permanent circulation (0.05 kg/s, zero load)
+- **Water loop**: designed for 35/30 °C. A small permanent circulation (0.05 kg/s, zero load)
   keeps the loop water at the supply setpoint while circuits are closed, so that the loop can
   always restart (radiant systems do not accept water colder than the slab).
 - **Ground**: monthly temperatures under the slab from ISO 13370 (4-14 °C).

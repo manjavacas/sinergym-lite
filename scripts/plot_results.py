@@ -11,7 +11,7 @@ Figures (written to out/plots/):
     timeseries.png     outdoor temperature, HVAC electricity, mean zone temperature and
                        comfort violation of each run, per day (per hour for short periods)
     training.png       evaluations made during the training of the RL runs
-    detail_<run>.png   zone and water temperatures, electric power and valve states of a
+    detail_<run>.png   zone and water temperatures, electric power and valve states of each
                        run, per control step (daily means for periods over 14 days)
 
 Each run keeps its colour in all the figures. Runs are compared only over the same
@@ -349,7 +349,7 @@ def main() -> None:
     parser.add_argument('--reference', default='rbc',
                         help='run used for the savings (default: rbc, or the first run)')
     parser.add_argument('--detail', nargs='*', default=None,
-                        help='runs with a detail figure (default: the run, if only one)')
+                        help='runs with a detail figure (default: all; no names: none)')
     parser.add_argument('--start', help='first date of the time series, e.g. 2023-01-10')
     parser.add_argument('--end', help='last date of the time series, e.g. 2023-01-17')
     parser.add_argument('--show', action='store_true', help='open the figures')
@@ -372,7 +372,7 @@ def main() -> None:
     plot_comparison(runs, reference, args.output)
     plot_timeseries(runs, args.output, args.start, end)
     plot_training(runs, reference, args.output)
-    detail = args.detail if args.detail is not None else ([runs[0].name] if len(runs) == 1 else [])
+    detail = args.detail if args.detail is not None else [r.name for r in runs]
     for run in runs:
         if run.name in detail:
             plot_detail(run, args.output, args.start, end)

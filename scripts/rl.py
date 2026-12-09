@@ -1,14 +1,14 @@
 """Train and evaluate a stable-baselines3 or sb3-contrib agent.
 
 The algorithm, its hyperparameters, the environments and the training settings are read
-from a JSON file (see ``scripts/config_rl.json`` and the README).
+from a YAML file (see ``scripts/config_rl.yaml`` and the README).
 
 Usage:
-    uv run python scripts/rl.py [--config scripts/config_rl.json]
+    uv run python scripts/rl.py [--config scripts/config_rl.yaml]
     uv run python scripts/rl.py --evaluate out/results/<name> [--model best|final]
 
 Training writes in ``out/results/<name>/``:
-    config.json                             configuration of the run
+    config.yaml                             configuration of the run
     model.zip, vecnormalize.pkl             agent at the end of the training
     best_model.zip, best_vecnormalize.pkl   agent with the highest evaluation reward
     progress.csv                            training log of stable-baselines3
@@ -27,7 +27,6 @@ deterministic policy.
 
 import argparse
 import copy
-import json
 import os
 import time
 from typing import Any, Callable, Dict, List, Optional, Tuple, Type
@@ -38,6 +37,7 @@ import pandas as pd
 import sb3_contrib
 import stable_baselines3
 import torch
+import yaml
 from stable_baselines3.common import noise as sb3_noise
 from stable_baselines3.common.base_class import BaseAlgorithm
 from stable_baselines3.common.callbacks import BaseCallback
@@ -56,7 +56,7 @@ from sinergym.utils.evaluation import (
 )
 from sinergym.utils.wrappers import DatetimeWrapper, MultiDiscreteToBox, MultiDiscreteToDiscrete
 
-DEFAULT_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config_rl.json')
+DEFAULT_CONFIG = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'config_rl.yaml')
 
 # Action space exposed to the agent -> wrapper over the MultiDiscrete space
 ACTION_INTERFACES: Dict[str, Optional[Type[gym.ActionWrapper]]] = {
@@ -76,13 +76,13 @@ def load_config(path: str) -> Dict[str, Any]:
     """Read a configuration file and fill in the default values.
 
     Args:
-        path (str): JSON configuration file.
+        path (str): YAML configuration file.
 
     Returns:
         Dict[str, Any]: Configuration.
     """
     with open(path) as f:
-        config = json.load(f)
+        config = yaml.safe_load(f)
     config.setdefault('name', config['algorithm'].lower())
     config.setdefault('policy', 'MlpPolicy')
     config.setdefault('algorithm_kwargs', {})
@@ -121,12 +121,12 @@ def get_algorithm(name: str) -> Type[BaseAlgorithm]:
 
 
 def build_algorithm_kwargs(kwargs: Dict[str, Any], action_space: gym.Space) -> Dict[str, Any]:
-    """Convert the JSON values of ``algorithm_kwargs`` that must be Python objects.
+    """Convert the values of ``algorithm_kwargs`` that must be Python objects.
 
     - ``policy_kwargs.activation_fn``: name of a ``torch.nn`` module, e.g. ``"ReLU"``.
     - ``policy_kwargs.optimizer_class``: name of a ``torch.optim`` class, e.g. ``"Adam"``.
-    - ``action_noise``: ``{"type": "NormalActionNoise" | "OrnsteinUhlenbeckActionNoise",
-      "sigma": float}``, for ``Box`` action spaces.
+    - ``action_noise``: ``{type: NormalActionNoise | OrnsteinUhlenbeckActionNoise,
+      sigma: float}``, for ``Box`` action spaces.
 
     Args:
         kwargs (Dict[str, Any]): ``algorithm_kwargs`` of the configuration.
@@ -355,8 +355,8 @@ def train(config: Dict[str, Any]) -> None:
 
     env = make_env(environment['train_id'], f'{name}-train', environment['runperiod'])
     config['action_space'] = resolve_action_interface(config, env)
-    with open(os.path.join(run_dir, 'config.json'), 'w') as f:
-        json.dump(config, f, indent=2)
+    with open(os.path.join(run_dir, 'config.yaml'), 'w') as f:
+        yaml.safe_dump(config, f, sort_keys=False, default_flow_style=None)
 
     agent_env, _, _ = make_agent_env(env, config['action_space'])
     venv = DummyVecEnv([lambda: Monitor(agent_env)])
@@ -420,7 +420,7 @@ def evaluate(run_dir: str, model_name: str) -> None:
         run_dir (str): Folder of a training run.
         model_name (str): ``'best'`` or ``'final'``.
     """
-    config = load_config(os.path.join(run_dir, 'config.json'))
+    config = load_config(os.path.join(run_dir, 'config.yaml'))
     name = os.path.basename(os.path.normpath(run_dir))
     prefix = 'best_' if model_name == 'best' else ''
     environment = config['environment']
@@ -448,7 +448,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument('--config', default=DEFAULT_CONFIG, help='JSON configuration file')
+    parser.add_argument('--config', default=DEFAULT_CONFIG, help='YAML configuration file')
     parser.add_argument('--evaluate', metavar='RUN_DIR', help='evaluate a saved agent')
     parser.add_argument('--model', choices=['best', 'final'], default='best',
                         help='agent evaluated with --evaluate (default: best)')

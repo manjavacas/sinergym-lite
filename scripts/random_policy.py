@@ -1,7 +1,7 @@
 """Run one episode with random actions and save the results.
 
 Usage:
-    uv run python scripts/random_policy.py [--name random] [--runperiod D,M,Y,D,M,Y] [--seed 0]
+    uv run python scripts/rand.py [--name random] [--runperiod D,M,Y,D,M,Y] [--seed 0]
 
 Results: out/results/<name>/episode.csv and summary.json.
 """

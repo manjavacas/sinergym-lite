@@ -7,6 +7,7 @@ from pathlib import Path
 import matplotlib
 import pandas as pd
 import pytest
+import yaml
 
 pytest.importorskip('stable_baselines3')
 pytest.importorskip('sb3_contrib')
@@ -35,7 +36,7 @@ def test_train_evaluate_and_plot(tmp_path, monkeypatch):
     evaluation.save_run(str(results / 'rbc'), data, evaluation.summarize(data))
 
     # Training: 2 episodes, one evaluation after each
-    config = rl.load_config(str(SCRIPTS / 'config_rl.json'))
+    config = rl.load_config(str(SCRIPTS / 'config_rl.yaml'))
     config['name'] = 'agent'
     config['algorithm_kwargs'] = {'n_steps': 48, 'batch_size': 48, 'n_epochs': 1}
     config['environment']['runperiod'] = RUNPERIOD
@@ -43,11 +44,11 @@ def test_train_evaluate_and_plot(tmp_path, monkeypatch):
     rl.train(config)
 
     run_dir = results / 'agent'
-    for name in ['config.json', 'model.zip', 'vecnormalize.pkl', 'best_model.zip',
+    for name in ['config.yaml', 'model.zip', 'vecnormalize.pkl', 'best_model.zip',
                  'best_vecnormalize.pkl', 'progress.csv', 'evaluations.csv', 'episode.csv',
                  'summary.json']:
         assert (run_dir / name).is_file(), name
-    assert json.loads((run_dir / 'config.json').read_text())['action_space'] == 'multidiscrete'
+    assert yaml.safe_load((run_dir / 'config.yaml').read_text())['action_space'] == 'multidiscrete'
     assert pd.read_csv(run_dir / 'evaluations.csv')['training_episodes'].tolist() == [1, 2]
     summary = json.loads((run_dir / 'summary.json').read_text())
     assert summary['model'] == 'best' and summary['steps'] == len(data)
