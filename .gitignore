@@ -15,3 +15,7 @@ dist/
 
 # Simulation outputs, results and figures
 out/
+
+# Documentation site built locally (Jekyll)
+docs/_site/
+docs/.jekyll-cache/

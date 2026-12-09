@@ -1,0 +1,25 @@
+# PPO with random comfort setpoints per zone (19-22 C, a new setpoint every 12 h on average
+# in each zone). The agent observes the setpoints, the weather, the date and the zone
+# temperatures.
+#   uv run python scripts/rl.py --config docs/examples/ppo_random_setpoints.yaml
+name: ppo-random-setpoints
+algorithm: PPO
+
+environment:
+  random_setpoints:
+    setpoint_range: [19, 22]
+    resolution: 0.5
+    comfort_band: 2.0
+    interval_hours: 12
+
+agent:
+  observation_variables: [month, day_of_month, hour, outdoor_temperature,
+                          direct_solar_radiation, diffuse_solar_radiation,
+                          living_air_temperature, kitchen_air_temperature,
+                          bed1_air_temperature, bed2_air_temperature, bed3_air_temperature,
+                          living_air_temperature_setpoint, kitchen_air_temperature_setpoint,
+                          bed1_air_temperature_setpoint, bed2_air_temperature_setpoint,
+                          bed3_air_temperature_setpoint, living_slab_temperature,
+                          kitchen_slab_temperature, bed1_slab_temperature,
+                          bed2_slab_temperature, bed3_slab_temperature,
+                          heat_pump_supply_temperature, hvac_electricity_demand_rate]

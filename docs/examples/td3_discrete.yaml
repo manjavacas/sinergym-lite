@@ -1,0 +1,20 @@
+# TD3 on the discrete environment, with Gaussian exploration noise. The agent acts in a Box
+# in [-1, 1]; each dimension is split into equal intervals, one per discrete value
+# (MultiDiscreteToBox).
+#   uv run python scripts/rl.py --config docs/examples/td3_discrete.yaml
+name: td3
+algorithm: TD3
+algorithm_kwargs:
+  learning_rate: 0.001
+  buffer_size: 200000
+  learning_starts: 2000
+  batch_size: 256
+  action_noise:
+    type: NormalActionNoise
+    sigma: 0.1
+
+environment:
+  id: Eplus-hp_hf_heating_residential-stockholm-discrete-v1
+
+agent:
+  action_space: box

@@ -1,0 +1,12 @@
+# PPO with one action every 15 minutes: 4 simulation steps and 4 actions per hour
+# (20 352 control steps per heating season).
+#   uv run python scripts/rl.py --config docs/examples/ppo_15min_control.yaml
+name: ppo-15min
+algorithm: PPO
+algorithm_kwargs:
+  n_steps: 4096
+  batch_size: 128
+
+environment:
+  simulation_steps_per_hour: 4
+  actions_per_hour: 4

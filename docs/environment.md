@@ -1,0 +1,348 @@
+# Environment
+
+This page describes the registered environments: the building and its heating system, the
+environment ids, the simulation and control steps, the weather noise and the seeds, the
+action and observation spaces, the reward functions, the wrappers and the information
+returned at every step. It ends with the Python API to create, configure and run an
+environment.
+
+**Contents**
+
+- [Overview](#overview)
+- [Environment ids](#environment-ids)
+- [Simulation and control steps](#simulation-and-control-steps)
+- [Weather noise and seeds](#weather-noise-and-seeds)
+- [Action spaces](#action-spaces)
+- [Observations](#observations)
+- [Reward functions](#reward-functions)
+- [Wrappers](#wrappers)
+  - [Random setpoints](#random-setpoints)
+- [Step information](#step-information)
+- [Python API](#python-api)
+
+## Overview
+
+![Test building: zones, floor heating circuits, heat pump and controller](images/building.svg)
+
+| | |
+|---|---|
+| Building | Two-storey house (kitchen, living room, 3 bedrooms, 3 bathrooms and an unheated attic), [hp_hf_heating_residential.epJSON](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/buildings/hp_hf_heating_residential.epJSON) |
+| System | Hydronic floor heating: 8 circuits on one water loop fed by an air-to-water heat pump (`HeatPump:PlantLoop:EIR:Heating`) |
+| Weather | Stockholm Arlanda (IWEC), with Ornstein-Uhlenbeck noise on the outdoor temperature and humidity |
+| Episode | Heating season, 1 October 2022 - 30 April 2023 (both included) |
+| Steps | Simulation and control step of 30 minutes (10 176 control steps per episode) |
+| Configuration | [hp_hf_heating_residential.yaml](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/default_configuration/hp_hf_heating_residential.yaml) |
+
+The agent controls the valves of the 5 main circuits (living room, kitchen and bedrooms
+1-3) and the supply water temperature of the heat pump. The 3 bathroom circuits have a local
+room thermostat (20 °C); their valves (`Bath Valve`, `BathBed2 Valve`, `BathBed3 Valve`) can
+be added as actuators in the YAML file. The building model is described in
+[model.md](model.md).
+
+## Environment ids
+
+One environment is registered per action space:
+
+| Id | Action space | Actions |
+|---|---|---|
+| `Eplus-hp_hf_heating_residential-stockholm-discrete-v1` | `MultiDiscrete([2, 2, 2, 2, 2, 21])` | Valves 0/1, supply temperature 25-45 °C in 1 °C steps |
+| `Eplus-hp_hf_heating_residential-stockholm-continuous-v1` | `Box` (6 values) | Valves in [0, 1], rounded (open at ≥ 0.5); supply temperature in [25, 45] °C |
+
+`sinergym_lite.ids()` returns the registered ids. The YAML file registers
+`Eplus-<id_base>-<weather key>-<action space>-v1` for each weather file and each entry of
+`action_spaces`.
+
+## Simulation and control steps
+
+![Simulation and control steps](images/steps.svg)
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `building_config.timesteps_per_hour` | 2 | Simulation steps per hour: EnergyPlus time step and frequency of the observations. |
+| `actions_per_hour` | 2 | Agent actions per hour. It must divide `timesteps_per_hour`. |
+
+Each action is held during `timesteps_per_hour / actions_per_hour` simulation steps
+(`simulation_steps_per_action`). `step` returns the observation of the last simulation step
+and the mean of the rewards of the simulation steps; the observation and reward of every
+simulation step are in `info['substeps']`.
+
+`reset` simulates the first control step with the actuator values of the building model
+(valves open, supply water at 35 °C) and returns its last observation, so an episode has
+`timestep_per_episode - 1` transitions. The next `step` returns `truncated=True` without
+simulating. Episodes start with the zones close to 20 °C, whatever the start date (see
+[model.md](model.md#water-loop-and-circuits)).
+
+| Property | Default value | Meaning |
+|---|---|---|
+| `step_size` | 1800 | Control step [s] |
+| `simulation_step_size` | 1800 | Simulation step [s] |
+| `simulation_steps_per_action` | 1 | Simulation steps per control step |
+| `timestep_per_episode` | 10 176 | Control steps per episode |
+
+`timesteps_per_hour` and `actions_per_hour` can be changed when the environment is created
+(see [Python API](#python-api)).
+
+Examples: [environment.py](examples/environment.py) (15-minute simulation step, one action
+per hour), [ppo_15min_control.yaml](examples/ppo_15min_control.yaml) and
+[ppo_10min_simulation.yaml](examples/ppo_10min_simulation.yaml).
+
+## Weather noise and seeds
+
+Weather noise is enabled by default: at every reset, Ornstein-Uhlenbeck noise is added to the
+outdoor dry bulb temperature (σ = 1 °C, τ = 24 h) and relative humidity (σ sampled in
+[2, 5] %, τ = 24 h, clipped to [0, 100] %) of the weather file. `weather_variability=None`
+disables it.
+
+The environment has one random generator (`np_random`) for the weather noise and the
+wrappers that use it (e.g. random setpoints):
+
+- `reset(seed=s)` reseeds it: the same seed gives the same episode.
+- `reset()` continues its sequence: consecutive episodes differ.
+- `gym.make(env_id, seed=s)` seeds it at creation.
+
+Example: [environment.py](examples/environment.py) (stronger noise on the outdoor
+temperature).
+
+## Action spaces
+
+The building has 6 actuators, applied during the whole control step:
+
+| Index | Name | Values |
+|---|---|---|
+| 0-4 | `living_valve`, `kitchen_valve`, `bed1_valve`, `bed2_valve`, `bed3_valve` | 0 = closed, 1 = open (full design flow through the circuit) |
+| 5 | `supply_water_setpoint` | Heat pump supply water temperature [°C], 25-45 |
+
+![Action spaces and their mapping to the actuators](images/actions.svg)
+
+Each environment exposes one action space and maps its actions to the actuator values with
+[`ActionMapping`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) and the functions of
+[actions.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/actions.py):
+
+| Variant | Action space | Mapping to the actuators |
+|---|---|---|
+| `discrete` | `MultiDiscrete([2, 2, 2, 2, 2, 21])` | Valves as they are; supply temperature `25 + i` °C (1 °C steps). |
+| `continuous` | `Box(low=[0, 0, 0, 0, 0, 25], high=[1, 1, 1, 1, 1, 45])` | Valve values rounded: open when ≥ 0.5, closed otherwise; supply temperature clipped to [25, 45] °C. |
+
+`info['action']` holds the actuator values applied to the building. The spaces exposed to an
+RL algorithm (e.g. `Box` in [-1, 1]) are described in [rl.md](rl.md#action-spaces).
+
+Examples: [sac_continuous.yaml](examples/sac_continuous.yaml) (continuous environment),
+[dqn_discrete.yaml](examples/dqn_discrete.yaml) and
+[td3_discrete.yaml](examples/td3_discrete.yaml) (discrete environment).
+
+## Observations
+
+The observation is a `float32` array with 66 values, ordered as
+`env.get_wrapper_attr('observation_variables')`. Each variable is the value at the end of the
+simulation step (HVAC variables: last HVAC sub-step, see [model.md](model.md#time-step)).
+
+Zones: `living`, `kitchen`, `bed1`, `bed2`, `bed3` (agent-controlled circuits) and `bath`,
+`bath2`, `bath3` (thermostat-controlled circuits).
+
+| Variable | Count | Unit | Description | EnergyPlus output (key) |
+|---|---|---|---|---|
+| `month` | 1 | 1-12 | Month | API time function |
+| `day_of_month` | 1 | 1-31 | Day of the month | API time function |
+| `day_of_week` | 1 | 1-7 | Day of the week (1 = Sunday) | API time function |
+| `hour` | 1 | 0-23 | Hour | API time function |
+| `outdoor_temperature` | 1 | °C | Outdoor dry bulb temperature | Site Outdoor Air DryBulb Temperature |
+| `outdoor_humidity` | 1 | % | Outdoor relative humidity | Site Outdoor Air Relative Humidity |
+| `wind_speed` | 1 | m/s | Wind speed | Site Wind Speed |
+| `wind_direction` | 1 | deg | Wind direction | Site Wind Direction |
+| `diffuse_solar_radiation` | 1 | W/m² | Diffuse solar radiation | Site Diffuse Solar Radiation Rate per Area |
+| `direct_solar_radiation` | 1 | W/m² | Direct solar radiation | Site Direct Solar Radiation Rate per Area |
+| `<zone>_air_temperature` | 8 (all zones) | °C | Zone air temperature | Zone Air Temperature |
+| `<zone>_operative_temperature` | 5 | °C | Zone operative temperature | Zone Operative Temperature |
+| `<zone>_air_humidity` | 5 | % | Zone air relative humidity | Zone Air Relative Humidity |
+| `<zone>_occupancy` | 5 | people | Occupants | Zone People Occupant Count |
+| `<zone>_floor_temperature` | 5 | °C | Floor surface temperature (room side) | Surface Inside Face Temperature (main floor surface) |
+| `<zone>_slab_temperature` | 5 | °C | Slab temperature at the pipe plane | Surface Internal Source Location Temperature |
+| `<zone>_circuit_flow_rate` | 5 | kg/s | Water flow through the circuit | Zone Radiant HVAC Mass Flow Rate |
+| `<zone>_circuit_return_temperature` | 5 | °C | Water temperature at the circuit outlet | Zone Radiant HVAC Outlet Temperature |
+| `<zone>_circuit_heating_rate` | 5 | W | Heat delivered by the circuit | Zone Radiant HVAC Heating Rate |
+| `heat_pump_supply_temperature` | 1 | °C | Water temperature at the heat pump outlet | Heat Pump Load Side Outlet Temperature |
+| `heat_pump_return_temperature` | 1 | °C | Water temperature at the heat pump inlet | Heat Pump Load Side Inlet Temperature |
+| `heat_pump_flow_rate` | 1 | kg/s | Water flow through the heat pump | Heat Pump Load Side Mass Flow Rate |
+| `heat_pump_heating_rate` | 1 | W | Heat delivered by the heat pump | Heat Pump Load Side Heat Transfer Rate |
+| `heat_pump_electricity_rate` | 1 | W | Heat pump electric power | Heat Pump Electricity Rate |
+| `heat_pump_part_load_ratio` | 1 | 0-1 | Heat pump part-load ratio | Heat Pump Part Load Ratio |
+| `circulation_pump_electricity_rate` | 1 | W | Circulation pump electric power | Pump Electricity Rate |
+| `hvac_electricity_demand_rate` | 1 | W | HVAC electric power (heat pump + circulation pump) | Facility Total HVAC Electricity Demand Rate |
+
+With [random setpoints](#random-setpoints), 5 variables `<zone>_air_temperature_setpoint`
+[°C] are appended. Variables are added or removed in the `variables` and `meters` sections
+of the YAML file; [`ObservationFilter`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) selects some of them
+for an agent and [`DatetimeWrapper`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) encodes `month`,
+`day_of_month` and `hour` as sine/cosine.
+
+## Reward functions
+
+Both functions are in [rewards.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/rewards.py) and take the same arguments.
+With `P` the HVAC electric power [W] and `C` the sum over the 5 controlled zones of the
+distance of the air temperature to its comfort range [°C]:
+
+| Class | Reward |
+|---|---|
+| `LinearReward` (registered) | `R = -W λE P - (1 - W) λT C` |
+| `ComfortPriorityReward` | `R = -W λE P / sqrt(1 + C) - (1 - W) λT C` |
+
+Registered arguments: `W = 0.5`, `λE = 1e-3`, `λT = 1` and comfort range [19, 21] °C. The
+winter range applies in the heating season (1 October - 30 April) and the summer range from
+`summer_start` (1 May) to `summer_final` (30 September). `ComfortPriorityReward` reduces the
+energy penalty while comfort is violated, so comfort is recovered first; with all zones in
+their range it equals `LinearReward`.
+
+Scale of the terms: `λE = 1e-3` expresses P in kW, so 1 kW of electric power weighs the same
+as 1 °C of violation in one zone. Over the heating season (30-minute steps, weather noise):
+
+| Policy | P mean (max) | C mean | Energy term | Comfort term |
+|---|---|---|---|---|
+| Rule-based controller | 0.86 kW (3.7 kW) | 0.06 °C | 0.43 | 0.03 |
+| Random actions | 1.27 kW (4.2 kW) | 15.8 °C | 0.63 | 7.9 |
+
+Keeping the 5 zones 1 °C warmer costs about 0.05 kW of electricity (0.02 per step), whereas
+1 °C below the range in the 5 zones costs 2.5 per step. The reward therefore favours keeping
+every zone in its range and, within the range, the lowest consumption; switching the heating
+off only pays when the violation it causes stays below `λE P` (e.g. 1.3 °C summed over the
+zones at 1.3 kW).
+
+The reward of a control step is the mean over its simulation steps. The terms are added to
+`info`: `energy_term`, `comfort_term`, `energy_penalty`, `comfort_penalty`,
+`total_power_demand` (P), `total_temperature_violation` (C), `reward_weight` (W) and
+`comfort_ranges` (`{temperature variable: (low, up)}`).
+
+Another reward class or other arguments can be passed to `gym.make` (`reward`,
+`reward_kwargs`) or set in the YAML file of [rl.py](rl.md#configuration).
+
+Examples: [custom_reward.py](examples/custom_reward.py) (reward class derived from
+`LinearReward`) and [ppo_comfort_priority.yaml](examples/ppo_comfort_priority.yaml)
+(`ComfortPriorityReward` with other arguments).
+
+## Wrappers
+
+[wrappers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) contains the wrappers of the environments
+and of the agents:
+
+| Wrapper | Type | Purpose | Applied by |
+|---|---|---|---|
+| `ActionMapping` | action | Exposes the action space of a variant (`discrete`, `continuous`) and maps its actions to the actuator values | `gym.make` (registered ids) |
+| `RandomSetpoints` | environment | Random comfort setpoints per zone ([below](#random-setpoints)) | `make_env(random_setpoints=...)`, `--random-setpoints` of the scripts, `environment.random_setpoints` of rl.py; disabled by default |
+| `ObservationFilter` | observation | Keeps some observation variables, in a given order | `agent.observation_variables` of rl.py |
+| `DatetimeWrapper` | observation | Replaces `month`, `day_of_month` and `hour` with their cosine and sine (`month_cos`, `month_sin`, `day_cos`, ...) | `agent.datetime_encoding` of rl.py |
+| `MultiDiscreteToDiscrete` | action | `MultiDiscrete` → `Discrete(prod(nvec))`, one action per combination | `agent.action_space: discrete` of rl.py |
+| `MultiDiscreteToBox` | action | `MultiDiscrete` → `Box` in [-1, 1], each dimension split into equal intervals | `agent.action_space: box` of rl.py (discrete environment) |
+
+Each wrapper keeps `observation_variables` up to date, so wrappers can be stacked in any
+order that respects their inputs (e.g. `DatetimeWrapper` after `ObservationFilter`).
+[rl.py](rl.md#action-spaces) also uses `RescaleAction` (Gymnasium) and `Monitor` and
+`VecNormalize` (stable-baselines3).
+
+```python
+import gymnasium as gym
+import sinergym_lite
+from sinergym_lite.utils.wrappers import (DatetimeWrapper, MultiDiscreteToDiscrete,
+                                          ObservationFilter, RandomSetpoints)
+
+env = gym.make('Eplus-hp_hf_heating_residential-stockholm-discrete-v1')
+env = RandomSetpoints(env, interval_hours=12)
+env = ObservationFilter(env, ['month', 'hour', 'outdoor_temperature',
+                              'living_air_temperature', 'living_air_temperature_setpoint'])
+env = DatetimeWrapper(env)        # month_cos, month_sin, hour_cos, hour_sin, ...
+env = MultiDiscreteToDiscrete(env)  # Discrete(672)
+```
+
+Example: [stacked_wrappers.py](examples/stacked_wrappers.py).
+
+### Random setpoints
+
+[`RandomSetpoints`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) gives each controlled zone a comfort
+setpoint that changes during the episode. It is disabled by default: without it, the comfort
+range is the seasonal one of the reward.
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `setpoint_range` | (19, 22) | Lowest and highest setpoint [°C] |
+| `resolution` | 0.5 | Setpoint step [°C] |
+| `comfort_band` | 2.0 | Comfort range: `setpoint ± comfort_band / 2` |
+| `interval_hours` | 24 | Mean (random) or fixed time between changes [h] |
+| `random_interval` | true | true: each zone changes independently, with exponentially distributed times between changes; false: all zones change every `interval_hours` |
+| `temperature_variables` | temperature variables of the reward | Variables with a setpoint |
+
+Setpoints are drawn at every reset, a new setpoint always differs from the previous one, and
+changes apply from the next control step. The comfort ranges of the reward follow the
+setpoints, the setpoints are appended to the observation as
+`<zone>_air_temperature_setpoint`, and `info['setpoints']` holds the setpoints used in the
+reward of the step. The draws use the random generator of the environment, so they are
+reproducible with `reset(seed=...)`. The rule-based controller uses these setpoints when
+they are observed.
+
+Examples: [ppo_random_setpoints.yaml](examples/ppo_random_setpoints.yaml) and
+[stacked_wrappers.py](examples/stacked_wrappers.py).
+
+## Step information
+
+| Key | Content |
+|---|---|
+| `month`, `day`, `hour`, `is_raining`, `time_elapsed(hours)` | Date and weather at the end of the step |
+| `action` | Actuator values applied during the step |
+| `timestep` | Control steps since reset |
+| `simulation_timestep` | Simulation steps since the start of the episode |
+| reward terms | See [Reward functions](#reward-functions); numeric terms averaged over the simulation steps |
+| `substeps` | One dict per simulation step: `simulation_timestep`, `observation`, `reward` and the reward terms |
+| `setpoints` | Setpoints of the step (with `RandomSetpoints`) |
+
+## Python API
+
+```python
+import gymnasium as gym
+import sinergym_lite
+from sinergym_lite.utils.rewards import ComfortPriorityReward
+
+env = gym.make(
+    'Eplus-hp_hf_heating_residential-stockholm-continuous-v1',
+    building_config={'runperiod': [10, 1, 2023, 16, 1, 2023], 'timesteps_per_hour': 4},
+    actions_per_hour=4,               # one action every 15 minutes
+    weather_variability=None,         # no weather noise
+    reward=ComfortPriorityReward,
+)
+obs, info = env.reset(seed=0)
+obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+env.close()
+```
+
+Keyword arguments of `gym.make` replace the registered ones (`building_config` and
+`reward_kwargs` as a whole).
+[`make_env`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/evaluation.py)
+merges them with the registered values and can add random setpoints:
+
+```python
+from sinergym_lite.utils.controllers import RadiantRBC
+from sinergym_lite.utils.evaluation import evaluate_policy, make_env, run_episode, summarize
+
+env = make_env(
+    'Eplus-hp_hf_heating_residential-stockholm-continuous-v1',
+    runperiod=[10, 1, 2023, 16, 1, 2023],
+    random_setpoints={'interval_hours': 12},
+)
+data = run_episode(env, RadiantRBC(env), seed=0)   # DataFrame, one row per simulation step
+print(summarize(data))
+datas, summary, table = evaluate_policy(env, RadiantRBC(env), seeds=[1000, 1001, 1002])
+env.close()
+```
+
+| Module | Content |
+|---|---|
+| [envs/eplus_env.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/envs/eplus_env.py) | `EplusEnv`, the Gymnasium environment. |
+| [simulators/eplus.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/simulators/eplus.py) | EnergyPlus run in a background thread through the pyenergyplus API. |
+| [config/modeling.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/config/modeling.py) | Building model, weather files and episode folders. |
+| [utils/actions.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/actions.py) | Mappings of the action spaces to the actuator values. |
+| [utils/rewards.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/rewards.py) | `LinearReward`, `ComfortPriorityReward`. |
+| [utils/wrappers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `ActionMapping`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
+| [utils/controllers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/controllers.py) | Rule-based controller `RadiantRBC`. |
+| [utils/evaluation.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/evaluation.py) | Environment creation, episodes, metrics and results files. |
+| [utils/constants.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/constants.py) | Paths and log levels. |
+
+More examples: [environment.py](examples/environment.py) (control loop),
+[controllers.py](examples/controllers.py) (custom controllers evaluated and saved) and
+[train_sb3.py](examples/train_sb3.py) (stable-baselines3 without `rl.py`); the full list is
+in [examples/](examples/README.md).

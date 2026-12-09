@@ -1,0 +1,17 @@
+# Recurrent PPO (LSTM policy) with a reduced observation: date, outdoor temperature and zone
+# temperatures. The LSTM state can make up for the variables that are not observed (e.g. the
+# slab temperatures).
+#   uv run python scripts/rl.py --config docs/examples/recurrent_ppo.yaml
+name: recurrent-ppo
+algorithm: RecurrentPPO
+policy: MlpLstmPolicy
+algorithm_kwargs:
+  n_steps: 1024
+  batch_size: 128
+  policy_kwargs:
+    lstm_hidden_size: 64
+
+agent:
+  observation_variables: [month, hour, outdoor_temperature, living_air_temperature,
+                          kitchen_air_temperature, bed1_air_temperature,
+                          bed2_air_temperature, bed3_air_temperature]

@@ -1,0 +1,21 @@
+# DQN on the discrete environment. DQN only supports Discrete spaces, so the
+# MultiDiscrete([2, 2, 2, 2, 2, 21]) space is exposed as Discrete(672), one action per
+# combination of valve states and supply temperature (MultiDiscreteToDiscrete).
+#   uv run python scripts/rl.py --config docs/examples/dqn_discrete.yaml
+name: dqn
+algorithm: DQN
+algorithm_kwargs:
+  learning_rate: 0.0001
+  buffer_size: 200000
+  learning_starts: 2000
+  batch_size: 64
+  exploration_fraction: 0.3
+  target_update_interval: 2000
+  policy_kwargs:
+    net_arch: [256, 256]
+
+environment:
+  id: Eplus-hp_hf_heating_residential-stockholm-discrete-v1
+
+agent:
+  action_space: discrete

@@ -43,9 +43,41 @@ environment:
 agent:
   # Action space of the agent: auto, multidiscrete, discrete or box
   action_space: auto
-  # Observation variables of the agent (null: all), e.g. [month, hour, outdoor_temperature,
-  # living_air_temperature, ...]
-  observation_variables: null
+  # Observation variables of the agent, in this order (null: all)
+  observation_variables:
+    # Date, encoded as month_cos/sin, day_cos/sin and hour_cos/sin (datetime_encoding)
+    - month
+    - day_of_month
+    - hour
+    # Weather
+    - outdoor_temperature
+    - outdoor_humidity
+    - wind_speed
+    - wind_direction
+    - diffuse_solar_radiation
+    - direct_solar_radiation
+    # Controlled zones: air temperature and relative humidity
+    - living_air_temperature
+    - kitchen_air_temperature
+    - bed1_air_temperature
+    - bed2_air_temperature
+    - bed3_air_temperature
+    - living_air_humidity
+    - kitchen_air_humidity
+    - bed1_air_humidity
+    - bed2_air_humidity
+    - bed3_air_humidity
+    # Heating setpoints: observed only with random_setpoints enabled
+    # - living_air_temperature_setpoint
+    # - kitchen_air_temperature_setpoint
+    # - bed1_air_temperature_setpoint
+    # - bed2_air_temperature_setpoint
+    # - bed3_air_temperature_setpoint
+    # Heat pump: supply (load side outlet) and return (load side inlet) water temperature
+    # and electric power
+    - heat_pump_supply_temperature
+    - heat_pump_return_temperature
+    - heat_pump_electricity_rate
   # Encode month, day_of_month and hour as sine/cosine
   datetime_encoding: true
   # Running mean/std normalisation (VecNormalize)

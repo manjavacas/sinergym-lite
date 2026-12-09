@@ -1,0 +1,19 @@
+# SAC on the continuous environment. The agent acts in a Box in [-1, 1], rescaled to the
+# valves ([0, 1], open at >= 0.5) and the supply water temperature ([25, 45] C).
+#   uv run python scripts/rl.py --config docs/examples/sac_continuous.yaml
+name: sac
+algorithm: SAC
+algorithm_kwargs:
+  learning_rate: 0.0003
+  buffer_size: 200000
+  learning_starts: 2000
+  batch_size: 256
+  gamma: 0.99
+  policy_kwargs:
+    net_arch: [256, 256]
+
+environment:
+  id: Eplus-hp_hf_heating_residential-stockholm-continuous-v1
+
+training:
+  episodes: 20

@@ -86,12 +86,13 @@ Also published at <https://manjavacas.github.io/sinergym-lite/>.
 | [Reinforcement learning](docs/rl.md) | Configuration of `rl.py`, action spaces, compatible algorithms, observations, training and evaluation. |
 | [Scripts and results](docs/scripts.md) | Scripts and their options, output files, figures, reference results and tests. |
 | [Building model](docs/model.md) | Heat pump, water loop, envelope and simulation notes. |
-| [Examples](docs/examples/README.md) | Configurations of `rl.py` (algorithms, environments, rewards, observations, steps) and Python scripts (environment settings, wrappers, custom reward, controllers, stable-baselines3). |
+| [Examples](docs/examples/README.md) | Configurations of `rl.py` and Python scripts: algorithms, environment settings, rewards, wrappers, controllers. |
 
-## Credits
+## Credits and license
 
-Derived from [Sinergym](https://github.com/ugr-sail/sinergym) (MIT license); the logo is
-based on the Sinergym logo. If you use this project, please cite the Sinergym paper:
+sinergym-lite is distributed under the [MIT](LICENSE) license. It is derived from
+[Sinergym](https://github.com/ugr-sail/sinergym) (MIT license), and its logo is based on the
+Sinergym logo. If you use this project, please cite the Sinergym paper:
 
 ```bibtex
 @article{campoy2025sinergym,
@@ -106,7 +107,3 @@ based on the Sinergym logo. If you use this project, please cite the Sinergym pa
   doi     = {10.1016/j.enbuild.2024.115075}
 }
 ```
-
-## License
-
-This project is distributed under [MIT](LICENSE) license.

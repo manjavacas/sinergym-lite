@@ -1,0 +1,45 @@
+# Examples
+
+This page lists ready-to-run examples: YAML configurations of `scripts/rl.py` with other
+algorithms, environments, rewards, observations and time steps, and Python scripts that use
+the environments, wrappers, reward functions and controllers directly. Run them from the
+repository root; results and EnergyPlus files are written to `out/`.
+
+**Contents**
+
+- [Configurations of rl.py](#configurations-of-rlpy)
+- [Python scripts](#python-scripts)
+
+## Configurations of rl.py
+
+```bash
+uv run python scripts/rl.py --config docs/examples/<file>.yaml
+```
+
+Keys left out take the values of [rl.md](../rl.md#configuration).
+
+| File | Algorithm | Environment | What it shows |
+|---|---|---|---|
+| [sac_continuous.yaml](sac_continuous.yaml) | SAC | continuous | Off-policy agent with a `Box` action space and a larger network |
+| [dqn_discrete.yaml](dqn_discrete.yaml) | DQN | discrete | `Discrete(672)` action space (`MultiDiscreteToDiscrete`) |
+| [td3_discrete.yaml](td3_discrete.yaml) | TD3 | discrete | `Box` agent on the discrete environment (`MultiDiscreteToBox`), Gaussian action noise |
+| [ppo_comfort_priority.yaml](ppo_comfort_priority.yaml) | PPO | discrete | `ComfortPriorityReward`, energy weight 0.3, comfort range [20, 22] °C |
+| [ppo_random_setpoints.yaml](ppo_random_setpoints.yaml) | PPO | discrete | Random setpoints every 12 h on average, observed by the agent |
+| [ppo_15min_control.yaml](ppo_15min_control.yaml) | PPO | discrete | One action every 15 minutes (4 simulation steps and 4 actions per hour) |
+| [ppo_10min_simulation.yaml](ppo_10min_simulation.yaml) | PPO | discrete | 10-minute simulation step, each action held for 3 simulation steps |
+| [recurrent_ppo.yaml](recurrent_ppo.yaml) | RecurrentPPO | discrete | LSTM policy with a reduced observation |
+| [quick_test.yaml](quick_test.yaml) | PPO | discrete | 2-week episodes and short training to check a setup |
+
+## Python scripts
+
+```bash
+uv run python docs/examples/<file>.py
+```
+
+| File | What it shows |
+|---|---|
+| [environment.py](environment.py) | `gym.make` with another run period, simulation step, control step and weather noise; control loop with a fixed action and the reward terms of `info` |
+| [stacked_wrappers.py](stacked_wrappers.py) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper` and `MultiDiscreteToDiscrete` stacked on one environment |
+| [custom_reward.py](custom_reward.py) | Reward class derived from `LinearReward` (time-of-use electricity price) passed to `make_env` |
+| [controllers.py](controllers.py) | `RadiantRBC` with other parameters and a controller written as a function, evaluated on two seeds and saved for `plot_results.py` |
+| [train_sb3.py](train_sb3.py) | stable-baselines3 training without `rl.py`: wrappers, `VecNormalize`, PPO and a deterministic episode |

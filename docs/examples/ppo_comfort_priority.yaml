@@ -1,0 +1,12 @@
+# PPO with ComfortPriorityReward: the energy penalty is divided by sqrt(1 + C) while the
+# zones are out of their comfort range. The arguments replace the registered ones: lower
+# weight of the energy term and a comfort range of [20, 22] C.
+#   uv run python scripts/rl.py --config docs/examples/ppo_comfort_priority.yaml
+name: ppo-comfort-priority
+algorithm: PPO
+
+environment:
+  reward: sinergym_lite.utils.rewards:ComfortPriorityReward
+  reward_kwargs:
+    energy_weight: 0.3
+    range_comfort_winter: [20.0, 22.0]

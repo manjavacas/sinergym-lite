@@ -1,0 +1,19 @@
+# Short run to check a setup: 2-week episodes in January, 4 training episodes, evaluation
+# after every 2 episodes on one episode without weather noise.
+#   uv run python scripts/rl.py --config docs/examples/quick_test.yaml
+name: quick-test
+algorithm: PPO
+algorithm_kwargs:
+  n_steps: 336
+  batch_size: 56
+
+environment:
+  runperiod: [1, 1, 2023, 14, 1, 2023]
+
+training:
+  episodes: 4
+
+evaluation:
+  every: 2
+  episodes: 1
+  weather_noise: false

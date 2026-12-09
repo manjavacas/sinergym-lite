@@ -1,0 +1,39 @@
+# GitHub Pages site built from this folder (Settings > Pages > Deploy from a branch:
+# main, /docs). Every Markdown file is a page; links between .md files are converted.
+title: sinergym-lite
+description: EnergyPlus building simulations as Gymnasium environments for HVAC control with reinforcement learning
+repository_url: https://github.com/manjavacas/sinergym-lite
+
+theme: jekyll-theme-primer
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+plugins:
+  - jekyll-relative-links
+  - jekyll-optional-front-matter
+  - jekyll-titles-from-headings
+  - jekyll-readme-index
+  - jekyll-default-layout
+  - jekyll-seo-tag
+
+relative_links:
+  enabled: true
+  collections: false
+
+titles_from_headings:
+  strip_title: false
+
+# Navigation bar
+nav:
+  - title: Environment
+    url: /environment.html
+  - title: Reinforcement learning
+    url: /rl.html
+  - title: Scripts and results
+    url: /scripts.html
+  - title: Building model
+    url: /model.html
+  - title: Examples
+    url: /examples/
