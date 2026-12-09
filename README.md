@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
-    <img src="docs/images/logo.png" alt="sinergym-lite" width="320">
-  </picture>
+  <img src="docs/images/logo.png" alt="sinergym-lite" width="320">
 </p>
 
 <p align="center">
