@@ -55,8 +55,9 @@ Keys left out take their default value; unknown keys raise an error.
 | `normalize_observation` | Normalise the observations with running statistics (`VecNormalize`). | `true` |
 | `normalize_reward` | Normalise the rewards during training (`VecNormalize`). | `true` |
 | **`training`** | | |
-| `episodes` | Training episodes. | 30 |
-| `seed` | Seed of the algorithm and of the training environment. | 0 |
+| `episodes` | Training episodes, in total over all the environments. It must be a multiple of `n_envs`. | 30 |
+| `n_envs` | Training environments simulated in parallel (see [Parallel environments](#parallel-environments)). | 1 |
+| `seed` | Seed of the algorithm and of the training environments (`seed + i` for environment `i`). | 0 |
 | `device` | Torch device. | `cpu` |
 | **`evaluation`** | | |
 | `every` | Training episodes between evaluations (0: only at the end). | 5 |
@@ -152,6 +153,31 @@ minutes). The training environment has weather noise (`environment.weather_noise
 random generator is seeded with `training.seed` at the first reset; each episode continues
 the sequence, so every training episode has a different weather.
 
+### Parallel environments
+
+With `training.n_envs` greater than 1, the agent is trained on a `SubprocVecEnv` of
+stable-baselines3: each environment runs its own EnergyPlus simulation in a separate
+process, so the episodes are simulated in parallel on several CPU cores.
+
+- Environment `i` is named `<name>-train-<i>` (output folder) and seeded with
+  `training.seed + i`, so the environments see different weather sequences.
+- `training.episodes` is the total over all the environments: each one runs
+  `episodes / n_envs` episodes. The episodes of all the environments end at the same step,
+  and the agent is evaluated when the number of completed episodes reaches a multiple of
+  `evaluation.every`.
+- The algorithm collects one transition per environment and step. With on-policy
+  algorithms (PPO, A2C), `n_steps` is per environment: a rollout has `n_steps * n_envs`
+  transitions, so `n_steps` can be divided by `n_envs` to keep the rollout size.
+- The environments have no progress bars; the completed episodes are logged.
+- Each process uses one CPU core: `n_envs` should not exceed the available cores, leaving
+  one for the agent and the evaluation environment.
+
+On a 16-core CPU, the environments simulate about 480 steps per second with one
+environment, 1 650 with 4 and 2 800 with 8 (random actions). The gradient updates of the
+agent are not parallelised.
+
+Example: [ppo_parallel.yaml](../examples/ppo_parallel.yaml).
+
 ## Evaluation
 
 Every `evaluation.every` training episodes and at the end of the training, the agent is
@@ -198,6 +224,7 @@ The files are described in [Scripts and results](../scripts.md#outputs).
 | [ppo_15min_control.yaml](../examples/ppo_15min_control.yaml) | One action every 15 minutes |
 | [ppo_10min_simulation.yaml](../examples/ppo_10min_simulation.yaml) | 10-minute simulation step |
 | [recurrent_ppo.yaml](../examples/recurrent_ppo.yaml) | LSTM policy, reduced observation |
+| [ppo_parallel.yaml](../examples/ppo_parallel.yaml) | 4 training environments in parallel |
 | [quick_test.yaml](../examples/quick_test.yaml) | Short run to check a setup |
 | [train_sb3.py](../examples/train_sb3.py) | stable-baselines3 training in Python, without `rl.py` |
 

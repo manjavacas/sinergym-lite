@@ -60,6 +60,7 @@ class EplusEnv(gym.Env):
         env_name: str = 'eplus-env-v1',
         building_config: Optional[Dict[str, Any]] = None,
         seed: Optional[int] = None,
+        show_progress: bool = True,
     ):
         """Create the building model, the EnergyPlus simulator and the spaces.
 
@@ -101,6 +102,8 @@ class EplusEnv(gym.Env):
             seed (Optional[int]): Seed of the random generator (weather selection, weather
                 noise and wrappers that use ``np_random``). ``reset(seed=...)`` reseeds it.
                 Defaults to None.
+            show_progress (bool): Show a progress bar of each episode in the terminal.
+                Defaults to True.
 
         Raises:
             ValueError: If the arguments are not consistent (see :meth:`_check_eplus_env`).
@@ -146,6 +149,7 @@ class EplusEnv(gym.Env):
         self.name = env_name
         self.episode = 0
         self.timestep = 0
+        self.show_progress = show_progress
         self._progress = None  # progress bar of the running episode
         self.simulation_timestep = 0
 
@@ -277,9 +281,10 @@ class EplusEnv(gym.Env):
         info.update({'timestep': self.timestep, 'simulation_timestep': self.simulation_timestep})
         self.last_obs = obs
         self.last_info = info
-        self._progress = progress_bar(self.model.timestep_per_episode,
-                                      f'{self.name} · episode {self.episode}')
-        self._progress.update(self.simulation_timestep)
+        if self.show_progress:
+            self._progress = progress_bar(self.model.timestep_per_episode,
+                                          f'{self.name} · episode {self.episode}')
+            self._progress.update(self.simulation_timestep)
 
         self.logger.debug(f'Reset observation: {obs}')
         return np.fromiter(obs.values(), dtype=np.float32), info

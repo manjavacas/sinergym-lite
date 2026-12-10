@@ -40,7 +40,7 @@ from stable_baselines3.common.base_class import BaseAlgorithm
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.logger import CSVOutputFormat, KVWriter, Logger
 from stable_baselines3.common.monitor import Monitor
-from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
+from stable_baselines3.common.vec_env import DummyVecEnv, SubprocVecEnv, VecEnv, VecNormalize
 
 import sinergym_lite  # noqa: F401
 from sinergym_lite.utils.evaluation import (
@@ -91,6 +91,7 @@ DEFAULTS: Dict[str, Any] = {
     },
     'training': {
         'episodes': 30,
+        'n_envs': 1,
         'seed': 0,
         'device': 'cpu',
     },
@@ -124,7 +125,8 @@ def load_config(path: str) -> Dict[str, Any]:
         Dict[str, Any]: Configuration.
 
     Raises:
-        ValueError: If ``algorithm`` is missing or a key is unknown.
+        ValueError: If ``algorithm`` is missing, a key is unknown, ``training.n_envs`` is
+            not a positive integer or ``training.episodes`` is not a multiple of it.
     """
     with open(path) as f:
         loaded = yaml.safe_load(f) or {}
@@ -145,6 +147,14 @@ def load_config(path: str) -> Dict[str, Any]:
             config[key] = copy.deepcopy(default) if value is None else value
     if unknown:
         raise ValueError(f'{path}: unknown keys {sorted(unknown)}.')
+    n_envs, episodes = config['training']['n_envs'], config['training']['episodes']
+    if not isinstance(n_envs, int) or n_envs < 1:
+        raise ValueError(f'{path}: training.n_envs must be a positive integer, got {n_envs!r}.')
+    if episodes % n_envs:
+        raise ValueError(
+            f'{path}: training.episodes ({episodes}) must be a multiple of training.n_envs '
+            f'({n_envs}).'
+        )
     return config
 
 
@@ -200,13 +210,16 @@ def build_algorithm_kwargs(kwargs: Dict[str, Any], action_space: gym.Space) -> D
 # -------------------------------- Environments -------------------------------- #
 
 
-def make_environment(config: Dict[str, Any], name: str, evaluation: bool = False) -> gym.Env:
+def make_environment(
+    config: Dict[str, Any], name: str, evaluation: bool = False, show_progress: bool = True
+) -> gym.Env:
     """Create the training or evaluation environment of a configuration.
 
     Args:
         config (Dict[str, Any]): Configuration.
         name (str): Name of the environment (output folder).
         evaluation (bool): Use the weather noise setting of the evaluation. Defaults to False.
+        show_progress (bool): Show a progress bar of each episode. Defaults to True.
 
     Returns:
         gym.Env: Environment (registered environment and, if enabled, random setpoints).
@@ -223,6 +236,7 @@ def make_environment(config: Dict[str, Any], name: str, evaluation: bool = False
         reward=env_conf['reward'],
         reward_kwargs=env_conf['reward_kwargs'],
         random_setpoints=env_conf['random_setpoints'],
+        show_progress=show_progress,
     )
 
 
@@ -395,6 +409,49 @@ def resolve_action_interface(config: Dict[str, Any], env: gym.Env) -> str:
     )
 
 
+def make_training_env(config: Dict[str, Any], name: str) -> VecEnv:
+    """Create the vectorised training environment.
+
+    ``training.n_envs`` environments, each wrapped with the spaces of the agent
+    (:func:`make_agent_env`) and ``Monitor``. One environment runs in this process
+    (``DummyVecEnv``); several run in parallel, one per subprocess (``SubprocVecEnv``), named
+    ``<name>-0``, ``<name>-1``... and without progress bars.
+
+    Args:
+        config (Dict[str, Any]): Configuration, with the action interface resolved.
+        name (str): Name of the environment (output folder).
+
+    Returns:
+        VecEnv: Training environment.
+    """
+    n_envs = config['training']['n_envs']
+
+    def factory(index: int) -> Callable[[], gym.Env]:
+        """Function that creates one training environment.
+
+        Args:
+            index (int): Index of the environment.
+
+        Returns:
+            Callable[[], gym.Env]: Function without arguments that creates it.
+        """
+        env_name = name if n_envs == 1 else f'{name}-{index}'
+
+        def make() -> gym.Env:
+            """Create the environment.
+
+            Returns:
+                gym.Env: Environment with the spaces of the agent, wrapped with Monitor.
+            """
+            env = make_environment(config, env_name, show_progress=n_envs == 1)
+            return Monitor(make_agent_env(env, config)[0])
+
+        return make
+
+    factories = [factory(i) for i in range(n_envs)]
+    return DummyVecEnv(factories) if n_envs == 1 else SubprocVecEnv(factories)
+
+
 class AgentPolicy:
     """Policy of a trained agent, as a function observation -> action of the environment.
 
@@ -505,22 +562,29 @@ class PeriodicEvaluation(BaseCallback):
     def _on_step(self) -> bool:
         """Log each completed training episode and evaluate every ``every`` episodes.
 
+        With several training environments, episodes end at the same steps; the agent is
+        evaluated when the number of completed episodes reaches a multiple of ``every``.
+
         Returns:
             bool: Always True (training continues).
         """
-        # Completed training episodes, counted by the Monitor wrapper
-        returns = self.training_env.get_attr('episode_returns')[0]
-        if len(returns) > self.episodes:
-            self.episodes = len(returns)
+        # Completed training episodes, reported by the Monitor wrapper of each environment
+        returns = [info['episode']['r'] for info in self.locals.get('infos', [])
+                   if 'episode' in info]
+        if not returns:
+            return True
+        previous = self.episodes
+        for episode_return in returns:
+            self.episodes += 1
             elapsed = time.time() - self.start
             remaining = elapsed / self.episodes * (self.total_episodes - self.episodes)
             logger.info(
                 f'Episode {self.episodes}/{self.total_episodes}: '
-                f'return {style(f"{returns[-1]:.1f}", "bold")}'
+                f'return {style(f"{episode_return:.1f}", "bold")}'
                 + style(f' ({_duration(elapsed)} elapsed, {_duration(remaining)} left)', 'dim')
             )
-            if self.every and self.episodes % self.every == 0:
-                self.evaluate()
+        if self.every and self.episodes // self.every > previous // self.every:
+            self.evaluate()
         return True
 
     def evaluate(self) -> Dict[str, Any]:
@@ -668,20 +732,23 @@ def train(config: Dict[str, Any]) -> None:
     print_header(f'Training {config["algorithm"]} · {name}', {
         'environment': config['environment']['id'],
         'run period': describe_runperiod(config['environment']['runperiod']),
-        'training': f'{training["episodes"]} episodes, seed {training["seed"]}',
+        'training': f'{training["episodes"]} episodes, seed {training["seed"]}'
+                    + (f', {training["n_envs"]} environments in parallel'
+                       if training['n_envs'] > 1 else ''),
         'evaluation': (f'every {_count(evaluation["every"], "training episode")}'
                        if evaluation['every'] else 'at the end of the training')
                       + f', {describe_seeds(seeds)}',
         'results': run_dir,
     })
 
-    env = make_environment(config, f'{name}-train')
-    agent['action_space'] = resolve_action_interface(config, env)
+    # The evaluation environment has the spaces of the training environments
+    eval_env = make_environment(config, f'{name}-eval', evaluation=True)
+    agent['action_space'] = resolve_action_interface(config, eval_env)
     with open(os.path.join(run_dir, 'config.yaml'), 'w') as f:
         yaml.safe_dump(config, f, sort_keys=False, default_flow_style=None)
+    _, observation_map, action_map = make_agent_env(eval_env, config)
 
-    agent_env, _, _ = make_agent_env(env, config)
-    venv = DummyVecEnv([lambda: Monitor(agent_env)])
+    venv: VecEnv = make_training_env(config, f'{name}-train')
     if agent['normalize_observation'] or agent['normalize_reward']:
         venv = VecNormalize(
             venv,
@@ -696,15 +763,12 @@ def train(config: Dict[str, Any]) -> None:
         seed=training['seed'],
         device=training['device'],
         verbose=1,
-        **build_algorithm_kwargs(config['algorithm_kwargs'], agent_env.action_space),
+        **build_algorithm_kwargs(config['algorithm_kwargs'], venv.action_space),
     )
     model.set_logger(
         Logger(run_dir, [ConsoleOutputFormat(),
                          CSVOutputFormat(os.path.join(run_dir, 'progress.csv'))])
     )
-
-    eval_env = make_environment(config, f'{name}-eval', evaluation=True)
-    _, observation_map, action_map = make_agent_env(eval_env, config)
 
     def evaluate_agent() -> Evaluation:
         """Evaluate the current agent on the evaluation seeds.
@@ -718,10 +782,12 @@ def train(config: Dict[str, Any]) -> None:
 
     callback = PeriodicEvaluation(evaluation['every'], evaluate_agent, run_dir,
                                   training['episodes'])
-    total_timesteps = training['episodes'] * env.get_wrapper_attr('timestep_per_episode')
+    # Steps of all the training environments
+    total_timesteps = training['episodes'] * eval_env.get_wrapper_attr('timestep_per_episode')
     logger.info(
-        f'Agent action space: {agent["action_space"]} {agent_env.action_space}; '
-        f'{training["episodes"]} episodes = {total_timesteps} steps.'
+        f'Agent action space: {agent["action_space"]} {venv.action_space}; '
+        f'{training["episodes"]} episodes = {total_timesteps} steps'
+        + (f' ({training["n_envs"]} environments)' if training['n_envs'] > 1 else '') + '.'
     )
 
     start = time.time()

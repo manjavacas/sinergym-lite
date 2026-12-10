@@ -48,6 +48,7 @@ class EplusEnv(
     env_name: str = 'eplus-env-v1',
     building_config: Optional[Dict[str, Any]] = None,
     seed: Optional[int] = None,
+    show_progress: bool = True,
 )
 ```
 
@@ -92,6 +93,7 @@ Create the building model, the EnergyPlus simulator and the spaces.
 | `env_name` | `str` | Name of the environment and of its output folder. Defaults to `'eplus-env-v1'`. |
 | `building_config` | `Optional[Dict[str, Any]]` | Changes applied to the building model, e.g. `{'runperiod': [d, m, y, d, m, y], 'timesteps_per_hour': 4}`. Defaults to None. |
 | `seed` | `Optional[int]` | Seed of the random generator (weather selection, weather noise and wrappers that use `np_random`). `reset(seed=...)` reseeds it. Defaults to None. |
+| `show_progress` | `bool` | Show a progress bar of each episode in the terminal. Defaults to True. |
 
 **Raises**
 

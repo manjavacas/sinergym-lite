@@ -85,8 +85,10 @@ agent:
   normalize_reward: true
 
 training:
-  episodes: 30
-  seed: 0
+  episodes: 30 # total over all the environments; a multiple of n_envs
+  # Environments run in parallel, one per subprocess (1: in this process)
+  n_envs: 1
+  seed: 0 # environment i is seeded with seed + i
   device: cpu
 
 evaluation:

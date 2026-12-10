@@ -1,0 +1,16 @@
+# PPO with 4 environments simulated in parallel, one per subprocess: each one runs 8 of the
+# 32 training episodes, with its own weather sequence (seeds 0-3). Each rollout has
+# n_steps x n_envs = 4096 steps.
+#   uv run python scripts/rl.py --config docs/examples/ppo_parallel.yaml
+name: ppo-parallel
+algorithm: PPO
+algorithm_kwargs:
+  n_steps: 1024
+  batch_size: 128
+
+training:
+  episodes: 32
+  n_envs: 4
+
+evaluation:
+  every: 8

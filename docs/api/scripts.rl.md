@@ -48,6 +48,7 @@ Source: [scripts/rl.py](https://github.com/manjavacas/sinergym-lite/blob/main/sc
 - [`action_interfaces`](#action_interfaces)
 - [`make_agent_env`](#make_agent_env)
 - [`resolve_action_interface`](#resolve_action_interface)
+- [`make_training_env`](#make_training_env)
 - [`evaluation_seeds`](#evaluation_seeds)
 - [`new_run_dir`](#new_run_dir)
 - [`train`](#train)
@@ -215,7 +216,7 @@ Read a configuration file and fill in the default values.
 
 | Exception | Condition |
 |---|---|
-| `ValueError` | If `algorithm` is missing or a key is unknown. |
+| `ValueError` | If `algorithm` is missing, a key is unknown, `training.n_envs` is not a positive integer or `training.episodes` is not a multiple of it. |
 
 ### `get_algorithm`
 
@@ -271,6 +272,7 @@ def make_environment(
     config: Dict[str, Any],
     name: str,
     evaluation: bool = False,
+    show_progress: bool = True,
 ) -> gym.Env
 ```
 
@@ -283,6 +285,7 @@ Create the training or evaluation environment of a configuration.
 | `config` | `Dict[str, Any]` | Configuration. |
 | `name` | `str` | Name of the environment (output folder). |
 | `evaluation` | `bool` | Use the weather noise setting of the evaluation. Defaults to False. |
+| `show_progress` | `bool` | Show a progress bar of each episode. Defaults to True. |
 
 **Returns** `gym.Env`: Environment (registered environment and, if enabled, random setpoints).
 
@@ -361,6 +364,28 @@ supported by the algorithm is selected.
 | Exception | Condition |
 |---|---|
 | `ValueError` | If the requested interface is not available for the environment or the algorithm supports none of the candidates. |
+
+### `make_training_env`
+
+```python
+def make_training_env(config: Dict[str, Any], name: str) -> VecEnv
+```
+
+Create the vectorised training environment.
+
+`training.n_envs` environments, each wrapped with the spaces of the agent
+(`make_agent_env`) and `Monitor`. One environment runs in this process
+(`DummyVecEnv`); several run in parallel, one per subprocess (`SubprocVecEnv`), named
+`<name>-0`, `<name>-1`... and without progress bars.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `config` | `Dict[str, Any]` | Configuration, with the action interface resolved. |
+| `name` | `str` | Name of the environment (output folder). |
+
+**Returns** `VecEnv`: Training environment.
 
 ### `evaluation_seeds`
 

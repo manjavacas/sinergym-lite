@@ -343,6 +343,37 @@ datas, summary, table = evaluate_policy(env, RadiantRBC(env), seeds=[1000, 1001,
 env.close()
 ```
 
+### Parallel environments
+
+Each environment runs its EnergyPlus simulation in a background thread of its process.
+Several environments can be simulated in parallel, one per process, with the
+`SubprocVecEnv` of stable-baselines3 (or `gymnasium.vector.AsyncVectorEnv`):
+
+```python
+from stable_baselines3.common.vec_env import SubprocVecEnv
+from sinergym_lite.utils.evaluation import make_env
+
+def make(index):
+    return lambda: make_env(env_name=f'parallel-{index}', show_progress=False)
+
+if __name__ == '__main__':  # the subprocesses import the main module
+    venv = SubprocVecEnv([make(i) for i in range(4)])
+```
+
+- Each environment needs one CPU core; the throughput grows almost linearly with the
+  number of environments up to the number of cores.
+- `show_progress=False` disables the progress bar of the episodes, which the processes
+  would draw on the same terminal.
+- Each environment writes to its own folder `out/<env_name>-res<N>/`.
+- Environments in the same process (`DummyVecEnv`) work, but they are simulated one after
+  the other.
+
+Training with parallel environments in rl.py: `training.n_envs` (see
+[Reinforcement learning](../controllers/rl.md#parallel-environments)). Example:
+[parallel_envs.py](../examples/parallel_envs.py).
+
+### Modules
+
 Modules of the package (classes, functions and their arguments in the
 [API reference](../api/README.md)):
 

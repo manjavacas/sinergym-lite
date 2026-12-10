@@ -28,6 +28,7 @@ Keys left out take the values of [Reinforcement learning](../controllers/rl.md#c
 | [ppo_15min_control.yaml](ppo_15min_control.yaml) | PPO | discrete | One action every 15 minutes (4 simulation steps and 4 actions per hour) |
 | [ppo_10min_simulation.yaml](ppo_10min_simulation.yaml) | PPO | discrete | 10-minute simulation step, each action held for 3 simulation steps |
 | [recurrent_ppo.yaml](recurrent_ppo.yaml) | RecurrentPPO | discrete | LSTM policy with a reduced observation |
+| [ppo_parallel.yaml](ppo_parallel.yaml) | PPO | discrete | 4 training environments simulated in parallel |
 | [quick_test.yaml](quick_test.yaml) | PPO | discrete | 2-week episodes and short training to check a setup |
 
 ## Python scripts
@@ -43,3 +44,4 @@ uv run python docs/examples/<file>.py
 | [custom_reward.py](custom_reward.py) | Reward class derived from `LinearReward` (time-of-use electricity price) passed to `make_env` |
 | [controllers.py](controllers.py) | `RadiantRBC` with other parameters and a controller written as a function, evaluated on two seeds and saved for `plot_results.py` |
 | [train_sb3.py](train_sb3.py) | stable-baselines3 training without `rl.py`: wrappers, `VecNormalize`, PPO and a deterministic episode |
+| [parallel_envs.py](parallel_envs.py) | 4 environments simulated in parallel (`SubprocVecEnv`) and PPO trained on them |

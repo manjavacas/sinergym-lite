@@ -53,6 +53,12 @@ def test_load_config(tmp_path):
     path.write_text('algorithm: SAC\nevaluation:\n  episode: 2\n')
     with pytest.raises(ValueError, match='evaluation.episode'):
         rl.load_config(str(path))
+    path.write_text('algorithm: SAC\ntraining:\n  episodes: 3\n  n_envs: 2\n')
+    with pytest.raises(ValueError, match='multiple of training.n_envs'):
+        rl.load_config(str(path))
+    path.write_text('algorithm: SAC\ntraining:\n  n_envs: 0\n')
+    with pytest.raises(ValueError, match='positive integer'):
+        rl.load_config(str(path))
 
 
 def test_action_interfaces():
@@ -161,6 +167,32 @@ def test_train_evaluate_and_plot(tmp_path, monkeypatch):
         assert (plots / name).is_file(), name
     table = pd.read_csv(plots / 'comparison.csv', index_col='name')
     assert table.loc['rbc', 'electricity_savings_%'] == 0
+
+
+def test_train_parallel_environments(tmp_path, monkeypatch):
+    """Training with 2 environments in subprocesses: different weather in each one, episodes
+    counted over both and evaluation when the count reaches a multiple of ``every``."""
+    results = tmp_path / 'out' / 'results'
+    monkeypatch.setattr(rl, 'RESULTS_DIR', str(results))
+    config = short_config(
+        name='parallel',
+        training={'episodes': 4, 'n_envs': 2},
+        evaluation={'every': 1, 'episodes': 1},
+    )
+    resolved = {**config, 'agent': {**config['agent'], 'action_space': 'multidiscrete'}}
+    venv = rl.make_training_env(resolved, 'parallel-check')
+    assert venv.num_envs == 2
+    venv.close()
+
+    rl.train(config)
+    run_dir = results / 'parallel'
+    evaluations = pd.read_csv(run_dir / 'evaluations.csv')
+    assert evaluations['training_episodes'].tolist() == [2, 4]
+    steps_per_episode = len(pd.read_csv(run_dir / 'episode.csv')) + 1
+    assert evaluations['training_timesteps'].tolist() == [2 * steps_per_episode,
+                                                          4 * steps_per_episode]
+    returns = pd.read_csv(run_dir / 'progress.csv')['rollout/ep_rew_mean'].dropna()
+    assert len(returns) > 0
 
 
 def test_plot_commands(tmp_path):

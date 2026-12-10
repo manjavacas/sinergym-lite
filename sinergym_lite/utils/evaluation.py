@@ -63,6 +63,7 @@ def make_env(
     reward: Optional[Union[str, type]] = None,
     reward_kwargs: Optional[Dict[str, Any]] = None,
     random_setpoints: Union[bool, Dict[str, Any], None] = None,
+    show_progress: bool = True,
 ) -> gym.Env:
     """Create a registered environment, optionally with other settings.
 
@@ -84,6 +85,8 @@ def make_env(
         random_setpoints (Union[bool, Dict[str, Any], None]): Wrap the environment with
             :class:`~sinergym_lite.utils.wrappers.RandomSetpoints`: True (default arguments) or
             a dict of arguments. Defaults to None (fixed comfort range).
+        show_progress (bool): Show a progress bar of each episode in the terminal.
+            Defaults to True.
 
     Returns:
         gym.Env: The environment.
@@ -105,6 +108,8 @@ def make_env(
         kwargs['reward'] = import_from_path(reward) if isinstance(reward, str) else reward
     if reward_kwargs:
         kwargs['reward_kwargs'] = {**spec_kwargs.get('reward_kwargs', {}), **reward_kwargs}
+    if not show_progress:
+        kwargs['show_progress'] = False
     env = gym.make(env_id, **kwargs)
     if random_setpoints:
         env = RandomSetpoints(env, **({} if random_setpoints is True else random_setpoints))

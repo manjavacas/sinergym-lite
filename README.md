@@ -27,8 +27,8 @@ reinforcement learning agents.
   environment, exposed to each algorithm in the form it supports
   ([compatibility table](docs/controllers/rl.md#action-spaces)).
 - **Tools**: evaluation helpers with metrics and results files, a training script for any
-  stable-baselines3 or sb3-contrib algorithm configured in YAML, periodic multi-seed
-  evaluation and comparison figures.
+  stable-baselines3 or sb3-contrib algorithm configured in YAML, with environments simulated
+  in parallel, periodic multi-seed evaluation and comparison figures.
 
 ## Test environment
 
