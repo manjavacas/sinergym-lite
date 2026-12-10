@@ -292,6 +292,8 @@ Examples: [ppo_random_setpoints.yaml](../examples/ppo_random_setpoints.yaml) and
 
 ## Step information
 
+The following information is provided by the `info` dictionary returned at each step:
+
 | Key | Content |
 |---|---|
 | `month`, `day`, `hour`, `is_raining`, `time_elapsed(hours)` | Date and weather at the end of the step |
