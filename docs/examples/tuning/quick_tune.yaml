@@ -1,0 +1,27 @@
+# Short study to check a tuning setup: 2-week episodes in January, 4 training episodes per
+# trial and 6 random trials without pruning (about 2 minutes).
+#   uv run python scripts/rl_tuning.py --config docs/examples/tuning/quick_tune.yaml
+name: quick-tune
+algorithm: PPO
+algorithm_kwargs:
+  batch_size: 56
+
+environment:
+  runperiod: [1, 1, 2023, 14, 1, 2023]
+
+training:
+  episodes: 4
+
+evaluation:
+  every: 2
+  episodes: 1
+  weather_noise: false
+
+tuning:
+  trials: 6
+  sampler: RandomSampler
+  pruner: null
+  search_space:
+    algorithm_kwargs.learning_rate: {low: 1.0e-4, high: 1.0e-3, log: true}
+    algorithm_kwargs.n_steps: [336, 672]
+    algorithm_kwargs.policy_kwargs.net_arch: [[64, 64], [128, 128]]

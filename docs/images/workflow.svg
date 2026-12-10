@@ -1,6 +1,6 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 360' width='900' height='360' role='img' aria-label='Scripts, results folders and figures'>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 530' width='900' height='530' role='img' aria-label='Scripts, results folders and figures'>
 <defs><marker id='a5c6470' viewBox='0 0 10 10' refX='7' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'><path d='M 1 1.2 L 8.5 5 L 1 8.8' fill='none' stroke='#5c6470' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/></marker></defs>
-<rect x='0' y='0' width='900' height='360' rx='16' fill='#ffffff'/>
+<rect x='0' y='0' width='900' height='530' rx='16' fill='#ffffff'/>
 <path d='M 20.0 46.0 Q 20.0 34.0 32.0 34.0 L 208.0 34.0 Q 220.0 34.0 220.0 46.0 L 220.0 98.0 Q 220.0 110.0 208.0 110.0 L 32.0 110.0 Q 20.0 110.0 20.0 98.0 Z' fill='none' stroke='#4f9399' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='120' y='67' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#2f7076' text-anchor='middle' font-weight='bold' font-style='normal'>rbc.py</text>
 <text x='120' y='89' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>rule-based controller</text>
@@ -45,4 +45,20 @@
 <text x='666' y='260' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>timeseries.png</text>
 <text x='666' y='285' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>training.png</text>
 <text x='666' y='310' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>detail_&lt;name&gt;.png</text>
+<path d='M 20.0 396.0 Q 20.0 384.0 32.0 384.0 L 208.0 384.0 Q 220.0 384.0 220.0 396.0 L 220.0 448.0 Q 220.0 460.0 208.0 460.0 L 32.0 460.0 Q 20.0 460.0 20.0 448.0 Z' fill='none' stroke='#4f9399' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
+<text x='120' y='417' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#2f7076' text-anchor='middle' font-weight='bold' font-style='normal'>rl_tuning.py</text>
+<text x='120' y='439' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>hyperparameters</text>
+<path d='M 120.0 378.0 L 120.0 322.0' fill='none' stroke='#5c6470' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' stroke-dasharray='5 5' marker-end='url(#a5c6470)'/>
+<text x='132' y='355' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='12.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>trains each trial</text>
+<path d='M 226.0 422.0 L 264.0 422.0' fill='none' stroke='#5c6470' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a5c6470)'/>
+<path d='M 270.0 372.0 Q 270.0 360.0 282.0 360.0 L 578.0 360.0 Q 590.0 360.0 590.0 372.0 L 590.0 498.0 Q 590.0 510.0 578.0 510.0 L 282.0 510.0 Q 270.0 510.0 270.0 498.0 Z' fill='none' stroke='#5c6470' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
+<text x='430' y='390' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#1f2328' text-anchor='middle' font-weight='bold' font-style='normal'>out/tuning/&lt;name&gt;/</text>
+<text x='290' y='422' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>study.db</text>
+<text x='574' y='422' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='end' font-weight='normal' font-style='normal'>Optuna study</text>
+<text x='290' y='446' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>trials.csv</text>
+<text x='574' y='446' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='end' font-weight='normal' font-style='normal'>all trials</text>
+<text x='290' y='470' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>best_config.yaml</text>
+<text x='574' y='470' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='end' font-weight='normal' font-style='normal'>rl.py config</text>
+<text x='290' y='494' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>trial-&lt;n&gt;/</text>
+<text x='574' y='494' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='end' font-weight='normal' font-style='normal'>files of rl.py</text>
 </svg>

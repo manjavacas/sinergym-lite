@@ -122,16 +122,34 @@ def load_config(path: str) -> Dict[str, Any]:
         path (str): YAML configuration file.
 
     Returns:
-        Dict[str, Any]: Configuration.
+        Dict[str, Any]: Configuration (see :func:`complete_config`).
+
+    Raises:
+        ValueError: If the configuration is not valid (see :func:`complete_config`).
+    """
+    with open(path) as f:
+        loaded = yaml.safe_load(f) or {}
+    return complete_config(loaded, path)
+
+
+def complete_config(loaded: Dict[str, Any], source: str = 'configuration') -> Dict[str, Any]:
+    """Fill in the default values of a configuration and check it.
+
+    Args:
+        loaded (Dict[str, Any]): Configuration read from a YAML file.
+        source (str): Name of the configuration in the error messages. Defaults to
+            ``'configuration'``.
+
+    Returns:
+        Dict[str, Any]: Configuration with all the keys of ``DEFAULTS``, ``name`` and
+        ``algorithm``.
 
     Raises:
         ValueError: If ``algorithm`` is missing, a key is unknown, ``training.n_envs`` is
             not a positive integer or ``training.episodes`` is not a multiple of it.
     """
-    with open(path) as f:
-        loaded = yaml.safe_load(f) or {}
     if 'algorithm' not in loaded:
-        raise ValueError(f'{path}: "algorithm" is required.')
+        raise ValueError(f'{source}: "algorithm" is required.')
     unknown = set(loaded) - set(DEFAULTS) - {'name', 'algorithm'}
     config: Dict[str, Any] = {
         'name': loaded.get('name') or loaded['algorithm'].lower(),
@@ -146,13 +164,13 @@ def load_config(path: str) -> Dict[str, Any]:
         else:
             config[key] = copy.deepcopy(default) if value is None else value
     if unknown:
-        raise ValueError(f'{path}: unknown keys {sorted(unknown)}.')
+        raise ValueError(f'{source}: unknown keys {sorted(unknown)}.')
     n_envs, episodes = config['training']['n_envs'], config['training']['episodes']
     if not isinstance(n_envs, int) or n_envs < 1:
-        raise ValueError(f'{path}: training.n_envs must be a positive integer, got {n_envs!r}.')
+        raise ValueError(f'{source}: training.n_envs must be a positive integer, got {n_envs!r}.')
     if episodes % n_envs:
         raise ValueError(
-            f'{path}: training.episodes ({episodes}) must be a multiple of training.n_envs '
+            f'{source}: training.episodes ({episodes}) must be a multiple of training.n_envs '
             f'({n_envs}).'
         )
     return config
@@ -529,11 +547,21 @@ def evaluation_seeds(config: Dict[str, Any]) -> List[int]:
 Evaluation = Tuple[List[pd.DataFrame], Dict[str, Any], pd.DataFrame]
 
 
+# Function called after each periodic evaluation with the completed training episodes and
+# the mean metrics; the training stops if it returns False
+EvaluationHook = Callable[[int, Dict[str, Any]], bool]
+
+
 class PeriodicEvaluation(BaseCallback):
     """Evaluate the agent every ``every`` training episodes and save the best one."""
 
     def __init__(
-        self, every: int, evaluate: Callable[[], Evaluation], run_dir: str, total_episodes: int
+        self,
+        every: int,
+        evaluate: Callable[[], Evaluation],
+        run_dir: str,
+        total_episodes: int,
+        on_evaluation: Optional[EvaluationHook] = None,
     ):
         """Create the callback.
 
@@ -544,12 +572,17 @@ class PeriodicEvaluation(BaseCallback):
                 (see :func:`sinergym_lite.utils.evaluation.evaluate_policy`).
             run_dir (str): Folder of the run.
             total_episodes (int): Training episodes, used to estimate the remaining time.
+            on_evaluation (Optional[EvaluationHook]): Called after each periodic evaluation
+                with the completed training episodes and the mean metrics; the training
+                stops if it returns False. Defaults to None.
         """
         super().__init__()
         self.every = every
         self.evaluate_agent = evaluate
         self.run_dir = run_dir
         self.total_episodes = total_episodes
+        self.on_evaluation = on_evaluation
+        self.stopped = False
         self.episodes = 0
         self.start = time.time()
         self.rows: List[Dict[str, Any]] = []
@@ -566,7 +599,7 @@ class PeriodicEvaluation(BaseCallback):
         evaluated when the number of completed episodes reaches a multiple of ``every``.
 
         Returns:
-            bool: Always True (training continues).
+            bool: False if ``on_evaluation`` stops the training, True otherwise.
         """
         # Completed training episodes, reported by the Monitor wrapper of each environment
         returns = [info['episode']['r'] for info in self.locals.get('infos', [])
@@ -584,7 +617,11 @@ class PeriodicEvaluation(BaseCallback):
                 + style(f' ({_duration(elapsed)} elapsed, {_duration(remaining)} left)', 'dim')
             )
         if self.every and self.episodes // self.every > previous // self.every:
-            self.evaluate()
+            summary = self.evaluate()
+            if self.on_evaluation is not None and not self.on_evaluation(self.episodes, summary):
+                self.stopped = True
+                logger.info(f'Training stopped after {_count(self.episodes, "episode")}.')
+                return False
         return True
 
     def evaluate(self) -> Dict[str, Any]:
@@ -718,14 +755,35 @@ def new_run_dir(name: str) -> str:
     return run_dir
 
 
-def train(config: Dict[str, Any]) -> None:
+def train(
+    config: Dict[str, Any],
+    run_dir: Optional[str] = None,
+    on_evaluation: Optional[EvaluationHook] = None,
+    show_results: bool = True,
+) -> Dict[str, Any]:
     """Train an agent, evaluate it periodically and save the results.
 
     Args:
         config (Dict[str, Any]): Configuration (see :func:`load_config`).
+        run_dir (Optional[str]): Folder of the run. Defaults to a new folder
+            ``RESULTS_DIR/<name>`` (see :func:`new_run_dir`), whose name is also used for
+            the environments; with a given folder, ``name`` is used.
+        on_evaluation (Optional[EvaluationHook]): Called after each periodic evaluation
+            with the completed training episodes and the mean metrics; the training stops
+            if it returns False. Defaults to None.
+        show_results (bool): Print the metrics of the best agent and the plot commands at
+            the end. Defaults to True.
+
+    Returns:
+        Dict[str, Any]: Mean metrics of the evaluation of the best agent, with
+        ``training_episodes`` and ``training_timesteps``.
     """
-    run_dir = new_run_dir(config['name'])
-    name = os.path.basename(run_dir)
+    if run_dir is None:
+        run_dir = new_run_dir(config['name'])
+        name = os.path.basename(run_dir)
+    else:
+        os.makedirs(run_dir, exist_ok=True)
+        name = config['name']
     agent, training, evaluation = config['agent'], config['training'], config['evaluation']
     algorithm = get_algorithm(config['algorithm'])
     seeds = evaluation_seeds(config)
@@ -743,70 +801,80 @@ def train(config: Dict[str, Any]) -> None:
 
     # The evaluation environment has the spaces of the training environments
     eval_env = make_environment(config, f'{name}-eval', evaluation=True)
-    agent['action_space'] = resolve_action_interface(config, eval_env)
-    with open(os.path.join(run_dir, 'config.yaml'), 'w') as f:
-        yaml.safe_dump(config, f, sort_keys=False, default_flow_style=None)
-    _, observation_map, action_map = make_agent_env(eval_env, config)
+    venv: Optional[VecEnv] = None
+    try:
+        agent['action_space'] = resolve_action_interface(config, eval_env)
+        with open(os.path.join(run_dir, 'config.yaml'), 'w') as f:
+            yaml.safe_dump(config, f, sort_keys=False, default_flow_style=None)
+        _, observation_map, action_map = make_agent_env(eval_env, config)
 
-    venv: VecEnv = make_training_env(config, f'{name}-train')
-    if agent['normalize_observation'] or agent['normalize_reward']:
-        venv = VecNormalize(
+        venv = make_training_env(config, f'{name}-train')
+        if agent['normalize_observation'] or agent['normalize_reward']:
+            venv = VecNormalize(
+                venv,
+                norm_obs=agent['normalize_observation'],
+                norm_reward=agent['normalize_reward'],
+                gamma=config['algorithm_kwargs'].get('gamma', 0.99),
+            )
+
+        model = algorithm(
+            config['policy'],
             venv,
-            norm_obs=agent['normalize_observation'],
-            norm_reward=agent['normalize_reward'],
-            gamma=config['algorithm_kwargs'].get('gamma', 0.99),
+            seed=training['seed'],
+            device=training['device'],
+            verbose=1,
+            **build_algorithm_kwargs(config['algorithm_kwargs'], venv.action_space),
+        )
+        model.set_logger(
+            Logger(run_dir, [ConsoleOutputFormat(),
+                             CSVOutputFormat(os.path.join(run_dir, 'progress.csv'))])
         )
 
-    model = algorithm(
-        config['policy'],
-        venv,
-        seed=training['seed'],
-        device=training['device'],
-        verbose=1,
-        **build_algorithm_kwargs(config['algorithm_kwargs'], venv.action_space),
-    )
-    model.set_logger(
-        Logger(run_dir, [ConsoleOutputFormat(),
-                         CSVOutputFormat(os.path.join(run_dir, 'progress.csv'))])
-    )
+        def evaluate_agent() -> Evaluation:
+            """Evaluate the current agent on the evaluation seeds.
 
-    def evaluate_agent() -> Evaluation:
-        """Evaluate the current agent on the evaluation seeds.
+            Returns:
+                Evaluation: Data of each episode, mean metrics and per-episode metrics.
+            """
+            policy = AgentPolicy(model, observation_map, action_map,
+                                 model.get_vec_normalize_env(), evaluation['deterministic'])
+            return evaluate_policy(eval_env, policy, seeds)
 
-        Returns:
-            Evaluation: Data of each episode, mean metrics and per-episode metrics.
-        """
-        policy = AgentPolicy(model, observation_map, action_map, model.get_vec_normalize_env(),
-                             evaluation['deterministic'])
-        return evaluate_policy(eval_env, policy, seeds)
+        callback = PeriodicEvaluation(evaluation['every'], evaluate_agent, run_dir,
+                                      training['episodes'], on_evaluation)
+        # Steps of all the training environments
+        total_timesteps = (training['episodes']
+                           * eval_env.get_wrapper_attr('timestep_per_episode'))
+        logger.info(
+            f'Agent action space: {agent["action_space"]} {venv.action_space}; '
+            f'{training["episodes"]} episodes = {total_timesteps} steps'
+            + (f' ({training["n_envs"]} environments)' if training['n_envs'] > 1 else '')
+            + '.'
+        )
 
-    callback = PeriodicEvaluation(evaluation['every'], evaluate_agent, run_dir,
-                                  training['episodes'])
-    # Steps of all the training environments
-    total_timesteps = training['episodes'] * eval_env.get_wrapper_attr('timestep_per_episode')
-    logger.info(
-        f'Agent action space: {agent["action_space"]} {venv.action_space}; '
-        f'{training["episodes"]} episodes = {total_timesteps} steps'
-        + (f' ({training["n_envs"]} environments)' if training['n_envs'] > 1 else '') + '.'
-    )
+        start = time.time()
+        model.learn(total_timesteps=total_timesteps, callback=callback)
+        logger.info(f'Training finished in {_duration(time.time() - start)}.')
 
-    start = time.time()
-    model.learn(total_timesteps=total_timesteps, callback=callback)
-    logger.info(f'Training finished in {_duration(time.time() - start)}.')
-
-    model.save(os.path.join(run_dir, 'model.zip'))
-    if isinstance(venv, VecNormalize):
-        venv.save(os.path.join(run_dir, 'vecnormalize.pkl'))
-    if not callback.rows or callback.rows[-1]['training_timesteps'] != model.num_timesteps:
-        callback.evaluate()  # evaluation of the final agent
-    model.logger.dump(model.num_timesteps)
-    eval_env.close()
-    venv.close()
+        model.save(os.path.join(run_dir, 'model.zip'))
+        if isinstance(venv, VecNormalize):
+            venv.save(os.path.join(run_dir, 'vecnormalize.pkl'))
+        if not callback.stopped and (
+            not callback.rows or callback.rows[-1]['training_timesteps'] != model.num_timesteps
+        ):
+            callback.evaluate()  # evaluation of the final agent
+        model.logger.dump(model.num_timesteps)
+    finally:
+        eval_env.close()
+        if venv is not None:
+            venv.close()
 
     assert callback.best is not None
     data, summary, table = callback.best
     save_run(run_dir, data, {'algorithm': config['algorithm'], 'model': 'best', **summary}, table)
-    print_results([{'name': name, **summary}], run_dir)
+    if show_results:
+        print_results([{'name': name, **summary}], run_dir)
+    return summary
 
 
 # -------------------------------- Evaluation -------------------------------- #

@@ -49,8 +49,9 @@ Documentation = "https://github.com/manjavacas/sinergym-lite/tree/main/docs"
 # All groups are installed by `uv sync`; skip one with `uv sync --no-group <name>`.
 [dependency-groups]
 dev = ["pytest>=8.0"]
-# scripts/rl.py. torch is installed from the CPU-only index.
+# scripts/rl.py and scripts/rl_tuning.py. torch is installed from the CPU-only index.
 rl = [
+    "optuna>=4.5",
     "sb3-contrib>=2.9.2",
     "stable-baselines3>=2.7",
     "torch>=2.8",

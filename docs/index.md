@@ -26,6 +26,8 @@ uv run python scripts/rl.py              # train and evaluate an agent
     temperature, parameters, evaluation, custom controllers.
   - [Reinforcement learning](controllers/rl.md): configuration of `rl.py`, action spaces,
     compatible algorithms, observations, training and evaluation.
+  - [Hyperparameter tuning](controllers/tuning.md): search of the hyperparameters of an
+    agent with Optuna, pruning and parallel trials.
 - **[Scripts and results](scripts.md)**: scripts and their options, output files, figures,
   reference results and tests.
 - **[Examples](examples/README.md)**: configurations of `rl.py` and Python scripts

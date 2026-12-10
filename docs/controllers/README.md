@@ -10,3 +10,4 @@ seed, with weather noise) and write the same results files, compared with
 |---|---|
 | [Rule-based controller](rbc.md) | Control rules of the valves and the supply temperature, parameters, evaluation, custom controllers. |
 | [Reinforcement learning](rl.md) | Configuration of `rl.py`, action spaces, compatible algorithms, observations, training and evaluation. |
+| [Hyperparameter tuning](tuning.md) | Search of the hyperparameters of an `rl.py` agent with Optuna: search space, pruning, parallel trials. |

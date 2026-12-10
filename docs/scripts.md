@@ -1,9 +1,9 @@
 # Scripts and results
 
 This page describes the scripts of the repository (rule-based controller, random actions,
-reinforcement learning agents and figures) and their options, the folders and files they
-write, the figures, the reference results of the baseline controllers over the heating
-season, and the test suite.
+reinforcement learning agents, hyperparameter tuning and figures) and their options, the
+folders and files they write, the figures, the reference results of the baseline controllers
+over the heating season, and the test suite.
 
 **Contents**
 
@@ -22,6 +22,7 @@ season, and the test suite.
 | [rbc.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rbc.py) | Evaluates the [rule-based controller](controllers/rbc.md). |
 | [rand.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rand.py) | Evaluates a policy with random actions. |
 | [rl.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rl.py) | Trains and evaluates a stable-baselines3 or sb3-contrib agent defined in a YAML file ([Reinforcement learning](controllers/rl.md)). |
+| [rl_tuning.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rl_tuning.py) | Tunes the hyperparameters of an `rl.py` agent with Optuna ([Hyperparameter tuning](controllers/tuning.md)). |
 | [plot_results.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/plot_results.py) | Figures that compare runs or show one run in detail. |
 
 `rbc.py` and `rand.py` follow the evaluation protocol of `rl.py`: one episode per seed
@@ -51,6 +52,10 @@ out/
 │   ├── summary.json            metrics, mean over the episodes
 │   ├── episodes.csv            metrics of each episode
 │   └── ...                     agent files and training logs (rl.py)
+├── tuning/<name>/              one folder per study of rl_tuning.py
+│   ├── study.db, trials.csv    Optuna study and its trials
+│   ├── best_config.yaml        rl.py configuration of the best trial
+│   └── trial-<n>/              training run of each trial (files of rl.py)
 ├── plots/                      figures of plot_results.py
 └── <environment>-res<N>/       EnergyPlus files of each environment instance
     └── episode-<i>/output/     eplusout.err, eplusout.eso, ... of the last episodes
@@ -141,7 +146,10 @@ spaces, the simulation and control steps, the valves and the supply temperature,
 noise and seeds, random setpoints, the rule-based controller, the evaluation helpers and two
 environments in the same process. Unit tests cover the wrappers, the reward functions and the
 controller, end-to-end tests run `rl.py` (training and evaluation with the
-`multidiscrete` and `box` interfaces) and `plot_results.py`, and the
-[example configurations](examples/README.md) are checked against `rl.py`. The documentation
-tests check that the [API reference](api/README.md) matches the code (regenerate it with
-`uv run python docs/api/generate.py`) and that the links between pages are valid.
+`multidiscrete` and `box` interfaces, parallel training environments), `rl_tuning.py`
+(search space, trials, results files and continuation of a study) and `plot_results.py`, and
+the [example configurations](examples/README.md) are checked against `rl.py` and
+`rl_tuning.py`.
+The documentation tests check that the [API reference](api/README.md) matches the code
+(regenerate it with `uv run python docs/api/generate.py`) and that the links between pages
+are valid.

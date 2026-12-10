@@ -42,6 +42,7 @@ Source: [scripts/rl.py](https://github.com/manjavacas/sinergym-lite/blob/main/sc
   - [`write`](#consoleoutputformatwrite)
   - [`close`](#consoleoutputformatclose)
 - [`load_config`](#load_config)
+- [`complete_config`](#complete_config)
 - [`get_algorithm`](#get_algorithm)
 - [`build_algorithm_kwargs`](#build_algorithm_kwargs)
 - [`make_environment`](#make_environment)
@@ -126,6 +127,7 @@ class PeriodicEvaluation(
     evaluate: Callable[[], Evaluation],
     run_dir: str,
     total_episodes: int,
+    on_evaluation: Optional[EvaluationHook] = None,
 )
 ```
 
@@ -143,6 +145,7 @@ Create the callback.
 | `evaluate` | `Callable[[], Evaluation]` | Evaluates the current agent and returns the data of each episode, the mean metrics and the per-episode metrics (see `sinergym_lite.utils.evaluation.evaluate_policy`). |
 | `run_dir` | `str` | Folder of the run. |
 | `total_episodes` | `int` | Training episodes, used to estimate the remaining time. |
+| `on_evaluation` | `Optional[EvaluationHook]` | Called after each periodic evaluation with the completed training episodes and the mean metrics; the training stops if it returns False. Defaults to None. |
 
 #### `PeriodicEvaluation.evaluate`
 
@@ -210,7 +213,33 @@ Read a configuration file and fill in the default values.
 |---|---|---|
 | `path` | `str` | YAML configuration file. |
 
-**Returns** `Dict[str, Any]`: Configuration.
+**Returns** `Dict[str, Any]`: Configuration (see `complete_config`).
+
+**Raises**
+
+| Exception | Condition |
+|---|---|
+| `ValueError` | If the configuration is not valid (see `complete_config`). |
+
+### `complete_config`
+
+```python
+def complete_config(
+    loaded: Dict[str, Any],
+    source: str = 'configuration',
+) -> Dict[str, Any]
+```
+
+Fill in the default values of a configuration and check it.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `loaded` | `Dict[str, Any]` | Configuration read from a YAML file. |
+| `source` | `str` | Name of the configuration in the error messages. Defaults to `'configuration'`. |
+
+**Returns** `Dict[str, Any]`: Configuration with all the keys of `DEFAULTS`, `name` and `algorithm`.
 
 **Raises**
 
@@ -422,7 +451,12 @@ Create the folder of a new run, adding a numeric suffix if `name` is in use.
 ### `train`
 
 ```python
-def train(config: Dict[str, Any]) -> None
+def train(
+    config: Dict[str, Any],
+    run_dir: Optional[str] = None,
+    on_evaluation: Optional[EvaluationHook] = None,
+    show_results: bool = True,
+) -> Dict[str, Any]
 ```
 
 Train an agent, evaluate it periodically and save the results.
@@ -432,6 +466,11 @@ Train an agent, evaluate it periodically and save the results.
 | Name | Type | Description |
 |---|---|---|
 | `config` | `Dict[str, Any]` | Configuration (see `load_config`). |
+| `run_dir` | `Optional[str]` | Folder of the run. Defaults to a new folder `RESULTS_DIR/<name>` (see `new_run_dir`), whose name is also used for the environments; with a given folder, `name` is used. |
+| `on_evaluation` | `Optional[EvaluationHook]` | Called after each periodic evaluation with the completed training episodes and the mean metrics; the training stops if it returns False. Defaults to None. |
+| `show_results` | `bool` | Print the metrics of the best agent and the plot commands at the end. Defaults to True. |
+
+**Returns** `Dict[str, Any]`: Mean metrics of the evaluation of the best agent, with `training_episodes` and `training_timesteps`.
 
 ### `evaluate`
 

@@ -28,7 +28,8 @@ reinforcement learning agents.
   ([compatibility table](docs/controllers/rl.md#action-spaces)).
 - **Tools**: evaluation helpers with metrics and results files, a training script for any
   stable-baselines3 or sb3-contrib algorithm configured in YAML, with environments simulated
-  in parallel, periodic multi-seed evaluation and comparison figures.
+  in parallel, periodic multi-seed evaluation, hyperparameter tuning with Optuna and
+  comparison figures.
 
 ## Test environment
 
@@ -65,6 +66,7 @@ caches, and installs everything again. Source files are not modified.
 uv run python scripts/rbc.py             # rule-based controller, one heating season, 3 seeds
 uv run python scripts/rand.py            # random actions
 uv run python scripts/rl.py              # train and evaluate the agent of scripts/config_rl.yaml
+uv run python scripts/rl_tuning.py       # tune its hyperparameters (config_rl_tuning.yaml)
 uv run python scripts/plot_results.py    # compare the results (out/plots)
 uv run pytest                            # tests
 ```
@@ -95,6 +97,8 @@ Also published at <https://manjavacas.github.io/sinergym-lite/>.
     temperature, parameters, evaluation, custom controllers.
   - [Reinforcement learning](docs/controllers/rl.md): configuration of `rl.py`, action spaces,
     compatible algorithms, observations, training and evaluation.
+  - [Hyperparameter tuning](docs/controllers/tuning.md): search of the hyperparameters of an
+    agent with Optuna, pruning and parallel trials.
 - **[Scripts and results](docs/scripts.md)**: scripts and their options, output files, figures,
   reference results and tests.
 - **[Examples](docs/examples/README.md)**: configurations of `rl.py` and Python scripts

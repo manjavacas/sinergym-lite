@@ -12,6 +12,7 @@ import yaml
 
 pytest.importorskip('stable_baselines3')
 pytest.importorskip('sb3_contrib')
+optuna = pytest.importorskip('optuna')
 matplotlib.use('Agg')
 
 SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
@@ -20,6 +21,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import plot_results  # noqa: E402
 import rl  # noqa: E402
+import rl_tuning  # noqa: E402
 
 from sinergym_lite.utils import evaluation  # noqa: E402
 from sinergym_lite.utils.controllers import RadiantRBC  # noqa: E402
@@ -193,6 +195,127 @@ def test_train_parallel_environments(tmp_path, monkeypatch):
                                                           4 * steps_per_episode]
     returns = pd.read_csv(run_dir / 'progress.csv')['rollout/ep_rew_mean'].dropna()
     assert len(returns) > 0
+
+
+# ---------------------------------- Tuning ---------------------------------- #
+
+
+def write_tuning_config(path, **tuning):
+    """Write a tuning configuration with one-day episodes and the given tuning keys."""
+    path.write_text(yaml.safe_dump({
+        'name': 'study',
+        'algorithm': 'PPO',
+        'algorithm_kwargs': {'batch_size': 48, 'n_epochs': 1},
+        'environment': {'runperiod': RUNPERIOD},
+        'training': {'episodes': 2},
+        'evaluation': {'every': 1, 'episodes': 1, 'weather_noise': False},
+        'tuning': tuning,
+    }))
+    return str(path)
+
+
+def test_tuning_config(tmp_path):
+    """Default tuning configuration, sampled trial configurations and invalid search spaces."""
+    config, tuning = rl_tuning.load_tuning_config(str(SCRIPTS / 'config_rl_tuning.yaml'))
+    assert config['name'] == 'ppo-tuning' and tuning['trials'] == 30
+
+    # A sampled configuration is accepted by the algorithm
+    trial = optuna.create_study(sampler=optuna.samplers.RandomSampler(seed=0)).ask()
+    trial_conf = rl_tuning.trial_config(config, trial, tuning['search_space'])
+    assert trial_conf['name'] == 'ppo-tuning-trial-0'
+    assert trial_conf['algorithm_kwargs']['policy_kwargs']['net_arch'] in (
+        [64, 64], [128, 128], [256, 256])
+    assert 1e-5 <= trial_conf['algorithm_kwargs']['learning_rate'] <= 1e-3
+    env = rl.make_environment(trial_conf, 'tuning-check')
+    try:
+        agent_env, _, _ = rl.make_agent_env(env, trial_conf, 'multidiscrete')
+        kwargs = rl.build_algorithm_kwargs(trial_conf['algorithm_kwargs'], agent_env.action_space)
+        rl.get_algorithm('PPO')('MlpPolicy', agent_env, device='cpu', _init_setup_model=False,
+                                **kwargs)
+    finally:
+        env.close()
+
+    # Fixed values: integers, floats in YAML text (1e-3), lists as choices
+    space = {'algorithm_kwargs.n_epochs': {'low': 1, 'high': 5},
+             'algorithm_kwargs.learning_rate': {'low': '1e-5', 'high': '1e-3', 'log': True},
+             'algorithm_kwargs.policy_kwargs.net_arch': [[32], [64, 64]],
+             'environment.reward_kwargs.W_energy': [0.3, 0.5]}
+    rl_tuning.check_search_space(space)
+    fixed = optuna.trial.FixedTrial({
+        'algorithm_kwargs.n_epochs': 3, 'algorithm_kwargs.learning_rate': 1e-4,
+        'algorithm_kwargs.policy_kwargs.net_arch': '[64, 64]',
+        'environment.reward_kwargs.W_energy': 0.3,
+    })
+    trial_conf = rl_tuning.trial_config(config, fixed, space)
+    assert trial_conf['algorithm_kwargs']['policy_kwargs']['net_arch'] == [64, 64]
+    assert trial_conf['environment']['reward_kwargs'] == {'W_energy': 0.3}
+
+    for invalid in ({}, {'name': [1, 2]}, {'evaluation.episodes': [1, 2]},
+                    {'agent.unknown': [1, 2]}, {'algorithm_kwargs.gamma': {'low': 1, 'high': 0}},
+                    {'algorithm_kwargs.gamma': 0.99}, {'algorithm_kwargs.gamma': []}):
+        with pytest.raises(ValueError):
+            rl_tuning.check_search_space(invalid)
+    path = write_tuning_config(tmp_path / 'tune.yaml', unknown=1,
+                               search_space={'algorithm_kwargs.gamma': [0.9]})
+    with pytest.raises(ValueError, match='tuning.unknown'):
+        rl_tuning.load_tuning_config(path)
+
+
+@pytest.mark.parametrize('path', sorted((EXAMPLES / 'tuning').glob('*.yaml')),
+                         ids=lambda p: p.stem)
+def test_example_tuning_configs(path, tmp_path, monkeypatch):
+    """The example tuning configurations have a valid search space, sampler and pruner, and
+    their sampled configurations are accepted by the algorithm."""
+    monkeypatch.setattr(rl_tuning, 'TUNING_DIR', str(tmp_path))
+    config, tuning = rl_tuning.load_tuning_config(str(path))
+    sampler = rl_tuning.load_study(config, tuning).sampler  # sampler and pruner of the file
+    study = optuna.create_study(sampler=sampler)  # in memory, to ask for trials
+    env = rl.make_environment(config, config['name'])
+    try:
+        for _ in range(3):
+            trial_conf = rl_tuning.trial_config(config, study.ask(), tuning['search_space'])
+            interface = rl.resolve_action_interface(trial_conf, env)
+            agent_env, _, _ = rl.make_agent_env(env, trial_conf, interface)
+            kwargs = rl.build_algorithm_kwargs(trial_conf['algorithm_kwargs'],
+                                               agent_env.action_space)
+            rl.get_algorithm(trial_conf['algorithm'])(
+                trial_conf['policy'], agent_env, device='cpu', _init_setup_model=False, **kwargs)
+    finally:
+        env.close()
+
+
+def test_rl_tuning(tmp_path, monkeypatch):
+    """Trials with their runs, results files, best configuration and continuation."""
+    monkeypatch.setattr(rl_tuning, 'TUNING_DIR', str(tmp_path / 'tuning'))
+    space = {'algorithm_kwargs.learning_rate': {'low': 1e-5, 'high': 1e-3, 'log': True},
+             'algorithm_kwargs.n_steps': [48, 96]}
+    path = write_tuning_config(tmp_path / 'tune.yaml', trials=2, sampler='RandomSampler',
+                               pruner=None, search_space=space)
+    rl_tuning.run_worker(path)
+
+    folder = tmp_path / 'tuning' / 'study'
+    trials = pd.read_csv(folder / 'trials.csv')
+    assert trials['number'].tolist() == [0, 1]
+    assert (trials['state'] == 'COMPLETE').all()
+    for number in (0, 1):
+        assert (folder / f'trial-{number}' / 'summary.json').is_file()
+    best = trials.loc[trials['value'].idxmax()]
+    best_config = rl.load_config(str(folder / 'best_config.yaml'))
+    assert best_config['name'] == 'study-best'
+    assert best_config['algorithm_kwargs']['n_steps'] == best['params_algorithm_kwargs.n_steps']
+    summary = json.loads((folder / f'trial-{best["number"]}' / 'summary.json').read_text())
+    assert summary['reward'] == pytest.approx(best['value'])
+
+    # The study continues up to the new number of trials
+    write_tuning_config(tmp_path / 'tune.yaml', trials=3, sampler='RandomSampler', pruner=None,
+                        search_space=space)
+    rl_tuning.run_worker(path)
+    trials = pd.read_csv(folder / 'trials.csv')
+    assert trials['number'].tolist() == [0, 1, 2]
+    rates = trials['params_algorithm_kwargs.learning_rate']
+    assert rates.nunique() == 3  # the continued study does not repeat the sampled values
+    rl_tuning.run_worker(path)  # nothing left to run
+    assert len(pd.read_csv(folder / 'trials.csv')) == 3
 
 
 def test_plot_commands(tmp_path):

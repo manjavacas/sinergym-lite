@@ -1,0 +1,38 @@
+# SAC on the continuous environment, tuned on January (1 488 control steps per episode):
+# 10 training episodes per trial, evaluated every 2 episodes on 2 seeds. TPE starts after 5
+# random trials; trials below the median are pruned from the 4th episode on.
+#   uv run python scripts/rl_tuning.py --config docs/examples/tuning/sac_continuous.yaml
+name: sac-tuning
+algorithm: SAC
+algorithm_kwargs:
+  buffer_size: 100000
+
+environment:
+  id: Eplus-hp_hf_heating_residential-stockholm-continuous-v1
+  runperiod: [1, 1, 2023, 31, 1, 2023]
+
+training:
+  episodes: 10
+
+evaluation:
+  every: 2
+  episodes: 2
+
+tuning:
+  trials: 25
+  sampler: TPESampler
+  sampler_kwargs:
+    n_startup_trials: 5
+  pruner: MedianPruner
+  pruner_kwargs:
+    n_startup_trials: 5
+    n_warmup_steps: 4
+  search_space:
+    algorithm_kwargs.learning_rate: {low: 1.0e-4, high: 1.0e-3, log: true}
+    algorithm_kwargs.batch_size: [128, 256, 512]
+    algorithm_kwargs.tau: [0.005, 0.01, 0.02]
+    algorithm_kwargs.gamma: [0.95, 0.99, 0.995]
+    algorithm_kwargs.train_freq: [1, 4, 8]
+    algorithm_kwargs.learning_starts: [500, 2000]
+    algorithm_kwargs.ent_coef: [auto, 0.01, 0.05]
+    algorithm_kwargs.policy_kwargs.net_arch: [[256, 256], [400, 300]]

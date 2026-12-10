@@ -1,0 +1,33 @@
+# PPO over the heating season with 4 training environments in parallel per trial and the
+# Hyperband pruner, whose resource is the training episodes (evaluations every 4 of the 16
+# episodes). The search space includes settings of the agent: reward normalisation and date
+# encoding. With --workers 2, two trials run at once (8 environments).
+#   uv run python scripts/rl_tuning.py --workers 2 \
+#     --config docs/examples/tuning/ppo_hyperband.yaml
+name: ppo-hyperband
+algorithm: PPO
+
+training:
+  episodes: 16
+  n_envs: 4
+
+evaluation:
+  every: 4
+  episodes: 2
+
+tuning:
+  trials: 40
+  pruner: HyperbandPruner
+  pruner_kwargs:
+    min_resource: 4
+    max_resource: 16
+    reduction_factor: 2
+  search_space:
+    algorithm_kwargs.learning_rate: {low: 1.0e-5, high: 1.0e-3, log: true}
+    algorithm_kwargs.n_steps: [256, 512, 1024] # per environment: x4 per rollout
+    algorithm_kwargs.batch_size: [128, 256, 512]
+    algorithm_kwargs.gae_lambda: [0.9, 0.95, 0.98]
+    algorithm_kwargs.ent_coef: {low: 0.0, high: 0.01, step: 0.001}
+    algorithm_kwargs.policy_kwargs.net_arch: [[64, 64], [128, 128], [256, 256]]
+    agent.normalize_reward: [true, false]
+    agent.datetime_encoding: [true, false]

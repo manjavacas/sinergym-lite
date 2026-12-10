@@ -38,3 +38,4 @@ uv run python docs/api/generate.py
 | [scripts/rand.py](scripts.rand.md) | Evaluate a policy with random actions and save the results. |
 | [scripts/rbc.py](scripts.rbc.md) | Evaluate the rule-based controller and save the results. |
 | [scripts/rl.py](scripts.rl.md) | Train and evaluate a stable-baselines3 or sb3-contrib agent. |
+| [scripts/rl_tuning.py](scripts.rl_tuning.md) | Tune the hyperparameters of an rl.py agent with Optuna. |

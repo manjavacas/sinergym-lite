@@ -1,13 +1,15 @@
 # Examples
 
 This page lists ready-to-run examples: YAML configurations of `scripts/rl.py` with other
-algorithms, environments, rewards, observations and time steps, and Python scripts that use
-the environments, wrappers, reward functions and controllers directly. Run them from the
-repository root; results and EnergyPlus files are written to `out/`.
+algorithms, environments, rewards, observations and time steps, configurations of
+`scripts/rl_tuning.py`, and Python scripts that use the environments, wrappers, reward
+functions and controllers directly. Run them from the repository root; results and
+EnergyPlus files are written to `out/`.
 
 **Contents**
 
 - [Configurations of rl.py](#configurations-of-rlpy)
+- [Configurations of rl_tuning.py](#configurations-of-rl_tuningpy)
 - [Python scripts](#python-scripts)
 
 ## Configurations of rl.py
@@ -30,6 +32,21 @@ Keys left out take the values of [Reinforcement learning](../controllers/rl.md#c
 | [recurrent_ppo.yaml](recurrent_ppo.yaml) | RecurrentPPO | discrete | LSTM policy with a reduced observation |
 | [ppo_parallel.yaml](ppo_parallel.yaml) | PPO | discrete | 4 training environments simulated in parallel |
 | [quick_test.yaml](quick_test.yaml) | PPO | discrete | 2-week episodes and short training to check a setup |
+
+## Configurations of rl_tuning.py
+
+```bash
+uv run python scripts/rl_tuning.py --config docs/examples/tuning/<file>.yaml
+```
+
+Each file is a configuration of `rl.py` with a `tuning` section
+([Hyperparameter tuning](../controllers/tuning.md)).
+
+| File | Algorithm | Environment | What it shows |
+|---|---|---|---|
+| [quick_tune.yaml](tuning/quick_tune.yaml) | PPO | discrete | Short study to check a setup: 2-week episodes, 6 random trials without pruning (about 2 minutes) |
+| [sac_continuous.yaml](tuning/sac_continuous.yaml) | SAC | continuous | Off-policy search space (batch size, `tau`, `train_freq`, `ent_coef`...), tuned on January with `MedianPruner` |
+| [ppo_hyperband.yaml](tuning/ppo_hyperband.yaml) | PPO | discrete | 4 training environments per trial, `HyperbandPruner`, settings of the agent in the search space, `--workers 2` |
 
 ## Python scripts
 

@@ -74,6 +74,9 @@ Keys left out take their default value; unknown keys raise an error.
 Example: [quick_test.yaml](../examples/quick_test.yaml) (short episodes and training to check a
 setup).
 
+The values of the configuration can be tuned automatically with `scripts/rl_tuning.py`
+([Hyperparameter tuning](tuning.md)).
+
 ## Action spaces
 
 ![Agent environment and training with periodic evaluation](../images/rl.svg)
