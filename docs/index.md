@@ -5,8 +5,7 @@
 
 # sinergym-lite
 
-EnergyPlus building simulations as [Gymnasium](https://gymnasium.farama.org/) environments
-for HVAC control with reinforcement learning. The test environment is a two-storey house in
+sinergym-lite is a lightweight version of [Sinergym](https://github.com/ugr-sail/sinergym). This framework allows the definition and execution of EnergyPlus building simulations as [Gymnasium](https://gymnasium.farama.org/) environments. The HVAC control test environment provided in sinergym-lite is a two-storey house in
 Stockholm with floor heating fed by an air-to-water heat pump; the agent controls the valves
 of 5 floor heating circuits and the supply water temperature.
 
