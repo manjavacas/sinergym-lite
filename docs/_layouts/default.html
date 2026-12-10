@@ -1,32 +1,118 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    // Theme: the one chosen with the button (stored), otherwise the one of the system
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('theme'); } catch (e) {}
+      var dark = stored ? stored === 'dark'
+                        : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+    function toggleTheme() {
+      var theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', theme);
+      try { localStorage.setItem('theme', theme); } catch (e) {}
+    }
+  </script>
   {% seo %}
   <link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}">
   <style>
+    :root { --text: #1f2328; --muted: #656d76; --bg: #ffffff; --bg-subtle: #f6f8fa;
+            --border: #d0d7de; --link: #0969da; --accent: #2f7076; --brand: #4f9399;
+            --code-bg: rgba(175, 184, 193, 0.2); --shadow: rgba(140, 149, 159, 0.2); }
+    [data-theme="dark"] { --text: #e6edf3; --muted: #9198a1; --bg: #0d1117; --bg-subtle: #151b23;
+            --border: #3d444d; --link: #4493f8; --accent: #8dbcc0; --brand: #8dbcc0;
+            --code-bg: rgba(101, 108, 118, 0.2); --shadow: rgba(1, 4, 9, 0.85);
+            color-scheme: dark; }
+
+    /* Navigation bar */
     .site-nav { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px;
-                padding-bottom: 14px; margin-bottom: 28px; border-bottom: 1px solid #d0d7de; }
-    .site-nav a { color: #1f2328; font-weight: 600; }
-    .site-nav a.active { color: #2f7076; }
+                padding-bottom: 14px; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+    .markdown-body nav.site-nav a { color: var(--text); font-weight: 600; }
+    .markdown-body nav.site-nav a.active { color: var(--accent); }
     .site-nav .brand { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
                        font-size: 1.25em; margin-right: auto; }
-    .site-nav .brand span { color: #4f9399; }
+    .markdown-body nav.site-nav .brand span { color: var(--brand); }
     .site-nav .nav-group { position: relative; }
-    .site-nav .caret { margin-left: 4px; font-size: 0.75em; color: #656d76; }
+    .site-nav .caret { margin-left: 4px; font-size: 0.75em; color: var(--muted); }
     .site-nav .nav-menu { display: none; position: absolute; top: 100%; left: -14px; z-index: 10;
                           padding-top: 8px; }
     .site-nav .nav-group:hover .nav-menu,
     .site-nav .nav-group:focus-within .nav-menu { display: block; }
-    .site-nav .nav-box { min-width: 220px; padding: 6px 0; background: #ffffff;
-                         border: 1px solid #d0d7de; border-radius: 8px;
-                         box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2); }
-    .site-nav .nav-box a { display: block; padding: 6px 14px; font-weight: 400;
-                           white-space: nowrap; }
-    .site-nav .nav-box a:hover { background: #f6f8fa; text-decoration: none; }
-    .site-nav .nav-box a.active { font-weight: 600; }
+    .site-nav .nav-box { min-width: 220px; padding: 6px 0; background: var(--bg);
+                         border: 1px solid var(--border); border-radius: 8px;
+                         box-shadow: 0 8px 24px var(--shadow); }
+    .markdown-body nav.site-nav .nav-box a { display: block; padding: 6px 14px; font-weight: 400;
+                                          white-space: nowrap; }
+    .site-nav .nav-box a:hover { background: var(--bg-subtle); text-decoration: none; }
+    .markdown-body nav.site-nav .nav-box a.active { font-weight: 600; }
+    .theme-toggle { align-self: center; width: 32px; height: 32px; padding: 0; cursor: pointer;
+                    font-size: 16px; line-height: 30px; color: var(--text); background: none;
+                    border: 1px solid var(--border); border-radius: 6px; }
+    .theme-toggle:hover { background: var(--bg-subtle); }
+    .theme-toggle::before { content: "\263E"; }
+    [data-theme="dark"] .theme-toggle::before { content: "\2600"; }
+
+    /* Page */
+    body { background: var(--bg); }
     .markdown-body img { max-width: 100%; }
+    /* Images with a light and a dark version (GitHub fragments, also used by GitHub) */
+    [data-theme="dark"] img[src$="#gh-light-mode-only"],
+    [data-theme="light"] img[src$="#gh-dark-mode-only"] { display: none; }
+
+    /* Dark mode: colours of the Primer theme */
+    [data-theme="dark"] .markdown-body { color: var(--text); }
+    [data-theme="dark"] .markdown-body a { color: var(--link); }
+    [data-theme="dark"] .markdown-body h1, [data-theme="dark"] .markdown-body h2 {
+      border-bottom-color: var(--border); }
+    [data-theme="dark"] .markdown-body h6, [data-theme="dark"] .markdown-body blockquote {
+      color: var(--muted); border-left-color: var(--border); }
+    [data-theme="dark"] .markdown-body hr { background-color: var(--border); }
+    [data-theme="dark"] .markdown-body img { background-color: transparent; }
+    [data-theme="dark"] .markdown-body table th,
+    [data-theme="dark"] .markdown-body table td { border-color: var(--border); }
+    [data-theme="dark"] .markdown-body table tr { background-color: var(--bg);
+                                                  border-top-color: var(--border); }
+    [data-theme="dark"] .markdown-body table tr:nth-child(2n) { background-color: var(--bg-subtle); }
+    [data-theme="dark"] .markdown-body code { background-color: var(--code-bg); }
+    [data-theme="dark"] .markdown-body pre, [data-theme="dark"] .markdown-body .highlight pre {
+      background-color: var(--bg-subtle); }
+    [data-theme="dark"] .markdown-body pre code { background-color: transparent; }
+    [data-theme="dark"] .markdown-body kbd { color: var(--text); background-color: var(--bg-subtle);
+                                             border-color: var(--border); box-shadow: none; }
+    /* Syntax highlighting (rouge classes) */
+    [data-theme="dark"] .highlight span { color: var(--text); background-color: transparent;
+                                          font-weight: normal; }
+    [data-theme="dark"] .highlight .c, [data-theme="dark"] .highlight .c1,
+    [data-theme="dark"] .highlight .cm, [data-theme="dark"] .highlight .cd,
+    [data-theme="dark"] .highlight .cs, [data-theme="dark"] .highlight .cp { color: #9198a1; }
+    [data-theme="dark"] .highlight .k, [data-theme="dark"] .highlight .kc,
+    [data-theme="dark"] .highlight .kd, [data-theme="dark"] .highlight .kn,
+    [data-theme="dark"] .highlight .kp, [data-theme="dark"] .highlight .kr,
+    [data-theme="dark"] .highlight .kt, [data-theme="dark"] .highlight .kv,
+    [data-theme="dark"] .highlight .ow, [data-theme="dark"] .highlight .o { color: #ff7b72; }
+    [data-theme="dark"] .highlight .s, [data-theme="dark"] .highlight .s1,
+    [data-theme="dark"] .highlight .s2, [data-theme="dark"] .highlight .sb,
+    [data-theme="dark"] .highlight .sc, [data-theme="dark"] .highlight .sd,
+    [data-theme="dark"] .highlight .se, [data-theme="dark"] .highlight .sh,
+    [data-theme="dark"] .highlight .si, [data-theme="dark"] .highlight .sx,
+    [data-theme="dark"] .highlight .sr, [data-theme="dark"] .highlight .ss { color: #a5d6ff; }
+    [data-theme="dark"] .highlight .m, [data-theme="dark"] .highlight .mb,
+    [data-theme="dark"] .highlight .mf, [data-theme="dark"] .highlight .mh,
+    [data-theme="dark"] .highlight .mi, [data-theme="dark"] .highlight .mo,
+    [data-theme="dark"] .highlight .mx, [data-theme="dark"] .highlight .il,
+    [data-theme="dark"] .highlight .no, [data-theme="dark"] .highlight .kc { color: #79c0ff; }
+    [data-theme="dark"] .highlight .nf, [data-theme="dark"] .highlight .nc,
+    [data-theme="dark"] .highlight .nd, [data-theme="dark"] .highlight .ne { color: #d2a8ff; }
+    [data-theme="dark"] .highlight .nb, [data-theme="dark"] .highlight .bp,
+    [data-theme="dark"] .highlight .nt { color: #7ee787; }
+    [data-theme="dark"] .highlight .na, [data-theme="dark"] .highlight .nv,
+    [data-theme="dark"] .highlight .vc, [data-theme="dark"] .highlight .vg,
+    [data-theme="dark"] .highlight .vi { color: #ffa657; }
   </style>
 </head>
 <body>
@@ -53,6 +139,8 @@
       {% endif %}
       {% endfor %}
       <a href="{{ site.repository_url }}">GitHub</a>
+      <button class="theme-toggle" type="button" onclick="toggleTheme()"
+              aria-label="Switch between light and dark mode" title="Light / dark mode"></button>
     </nav>
     {{ content }}
   </div>

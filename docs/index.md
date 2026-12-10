@@ -1,5 +1,6 @@
 <p align="center">
-  <img src="images/logo.png" alt="sinergym-lite" width="300">
+  <img src="images/logo.png#gh-light-mode-only" alt="sinergym-lite" width="300">
+  <img src="images/logo-dark.png#gh-dark-mode-only" alt="sinergym-lite" width="300">
 </p>
 
 # sinergym-lite
