@@ -24,7 +24,6 @@ environment.
 
 ![Test building: zones, floor heating circuits, heat pump and controller](../images/building.svg)
 
-| | |
 |---|---|
 | Building | Two-storey house (kitchen, living room, 3 bedrooms, 3 bathrooms and an unheated attic), [hp_hf_heating_residential.epJSON](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/buildings/hp_hf_heating_residential.epJSON) |
 | System | Hydronic floor heating: 8 circuits on one water loop fed by an air-to-water heat pump (`HeatPump:PlantLoop:EIR:Heating`) |
