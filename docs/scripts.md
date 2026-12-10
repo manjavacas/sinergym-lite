@@ -63,8 +63,8 @@ minutes by default). Columns:
   [Gymnasium envs](environment/environments.md#observations));
 - the actuator values applied during the step: valves 0/1 and supply setpoint in °C,
   constant within a control step;
-- `reward` of the simulation step (the reward of a control step is the mean of its
-  simulation steps) and its terms `energy_term`, `comfort_term`, `total_power_demand` and
+- `reward` of the simulation step (the reward of a control step is the one of its last
+  simulation step) and its terms `energy_term`, `comfort_term`, `total_power_demand` and
   `total_temperature_violation`;
 - `<zone>_air_temperature_comfort_low` and `<zone>_air_temperature_comfort_high`: comfort
   range of the reward.

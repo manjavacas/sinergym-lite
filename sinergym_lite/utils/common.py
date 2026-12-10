@@ -5,7 +5,7 @@ import importlib.util
 import os
 from copy import deepcopy
 from datetime import datetime, timedelta
-from typing import Any, Callable, Dict, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Tuple, Union
 
 import gymnasium as gym
 import numpy as np
@@ -253,19 +253,20 @@ def parse_space(expression: str) -> gym.Space:
     return eval(expression, {'__builtins__': {}, 'gym': gym, 'np': np})
 
 
-def parse_action_spaces(conf: Dict[str, Any]) -> Dict[str, Tuple[gym.Space, Callable[[Any], Any]]]:
+def parse_action_spaces(conf: Dict[str, Any]) -> Dict[str, Tuple[str, Dict[str, Any]]]:
     """Read the ``action_spaces`` section of the YAML configuration.
 
     Args:
         conf (Dict[str, Any]): Content of the YAML configuration file. Each entry of
-            ``action_spaces`` is ``{name: {space: <expression>, mapping: <module:function>}}``.
+            ``action_spaces`` is ``{name: {wrapper: <module:class>, kwargs: {...}}}``;
+            ``kwargs`` is optional.
 
     Returns:
-        Dict[str, Tuple[gym.Space, Callable[[Any], Any]]]: ``{name: (space exposed to the
-        agent, function that maps its actions to the actuator values)}``.
+        Dict[str, Tuple[str, Dict[str, Any]]]: ``{name: (entry point of the action wrapper,
+        its keyword arguments)}``.
     """
     return {
-        name: (parse_space(spec['space']), import_from_path(spec['mapping']))
+        name: (spec['wrapper'], dict(spec.get('kwargs') or {}))
         for name, spec in conf['action_spaces'].items()
     }
 

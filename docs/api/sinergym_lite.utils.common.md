@@ -197,9 +197,7 @@ Build a Gymnasium space from its Python expression in the YAML configuration.
 ### `parse_action_spaces`
 
 ```python
-def parse_action_spaces(
-    conf: Dict[str, Any],
-) -> Dict[str, Tuple[gym.Space, Callable[[Any], Any]]]
+def parse_action_spaces(conf: Dict[str, Any]) -> Dict[str, Tuple[str, Dict[str, Any]]]
 ```
 
 Read the `action_spaces` section of the YAML configuration.
@@ -208,9 +206,9 @@ Read the `action_spaces` section of the YAML configuration.
 
 | Name | Type | Description |
 |---|---|---|
-| `conf` | `Dict[str, Any]` | Content of the YAML configuration file. Each entry of `action_spaces` is `{name: {space: <expression>, mapping: <module:function>}}`. |
+| `conf` | `Dict[str, Any]` | Content of the YAML configuration file. Each entry of `action_spaces` is `{name: {wrapper: <module:class>, kwargs: {...}}}`; `kwargs` is optional. |
 
-**Returns** `Dict[str, Tuple[gym.Space, Callable[[Any], Any]]]`: `{name: (space exposed to the agent, function that maps its actions to the actuator values)}`.
+**Returns** `Dict[str, Tuple[str, Dict[str, Any]]]`: `{name: (entry point of the action wrapper, its keyword arguments)}`.
 
 ### `convert_conf_to_env_parameters`
 

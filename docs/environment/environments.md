@@ -49,7 +49,16 @@ One environment is registered per action space:
 
 `sinergym_lite.ids()` returns the registered ids. The YAML file registers
 `Eplus-<id_base>-<weather key>-<action space>-v1` for each weather file and each entry of
-`action_spaces`.
+`action_spaces`, which names the action wrapper of the environment (`module:class`) and,
+optionally, its keyword arguments:
+
+```yaml
+action_spaces:
+  discrete:
+    wrapper: sinergym_lite.utils.wrappers:DiscreteHeatingActions
+    kwargs:
+      supply_step: 1.0
+```
 
 ## Simulation and control steps
 
@@ -61,8 +70,8 @@ One environment is registered per action space:
 | `actions_per_hour` | 2 | Agent actions per hour. It must divide `timesteps_per_hour`. |
 
 Each action is held during `timesteps_per_hour / actions_per_hour` simulation steps
-(`simulation_steps_per_action`). `step` returns the observation of the last simulation step
-and the mean of the rewards of the simulation steps; the observation and reward of every
+(`simulation_steps_per_action`). `step` returns the observation and the reward of the last
+simulation step, the state reached by the action; the observation and reward of every
 simulation step are in `info['substeps']`.
 
 `reset` simulates the first control step with the actuator values of the building model
@@ -113,14 +122,15 @@ The building has 6 actuators, applied during the whole control step:
 
 ![Action spaces and their mapping to the actuators](../images/actions.svg)
 
-Each environment exposes one action space and maps its actions to the actuator values with
-[`ActionMapping`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) and the functions of
-[actions.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/actions.py):
+Each environment is wrapped by a Gymnasium action wrapper of
+[wrappers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py) that exposes one action space and maps its actions to the actuator
+values. The wrappers read the number of valves and the supply temperature limits from the
+action space of `EplusEnv`:
 
-| Variant | Action space | Mapping to the actuators |
-|---|---|---|
-| `discrete` | `MultiDiscrete([2, 2, 2, 2, 2, 21])` | Valves as they are; supply temperature `25 + i` °C (1 °C steps). |
-| `continuous` | `Box(low=[0, 0, 0, 0, 0, 25], high=[1, 1, 1, 1, 1, 45])` | Valve values rounded: open when ≥ 0.5, closed otherwise; supply temperature clipped to [25, 45] °C. |
+| Variant | Wrapper (arguments) | Action space | Mapping to the actuators |
+|---|---|---|---|
+| `discrete` | `DiscreteHeatingActions` (`supply_step=1.0`) | `MultiDiscrete([2, 2, 2, 2, 2, 21])` | Valves as they are; supply temperature `25 + i * supply_step` °C. |
+| `continuous` | `ContinuousHeatingActions` (`valve_threshold=0.5`) | `Box(low=[0, 0, 0, 0, 0, 25], high=[1, 1, 1, 1, 1, 45])` | Valve values rounded: open when ≥ `valve_threshold`, closed otherwise; supply temperature clipped to [25, 45] °C. |
 
 `info['action']` holds the actuator values applied to the building. The spaces exposed to an
 RL algorithm (e.g. `Box` in [-1, 1]) are described in
@@ -207,7 +217,7 @@ every zone in its range and, within the range, the lowest consumption; switching
 off only pays when the violation it causes stays below `λE P` (e.g. 1.3 °C summed over the
 zones at 1.3 kW).
 
-The reward of a control step is the mean over its simulation steps. The terms are added to
+The reward of a control step is the one of its last simulation step. The terms are added to
 `info`: `energy_term`, `comfort_term`, `energy_penalty`, `comfort_penalty`,
 `total_power_demand` (P), `total_temperature_violation` (C), `reward_weight` (W) and
 `comfort_ranges` (`{temperature variable: (low, up)}`).
@@ -226,7 +236,7 @@ and of the agents:
 
 | Wrapper | Type | Purpose | Applied by |
 |---|---|---|---|
-| `ActionMapping` | action | Exposes the action space of a variant (`discrete`, `continuous`) and maps its actions to the actuator values | `gym.make` (registered ids) |
+| `DiscreteHeatingActions`, `ContinuousHeatingActions` | action | Expose the action space of a variant (`discrete`, `continuous`) and map its actions to the actuator values ([Action spaces](#action-spaces)) | `gym.make` (registered ids) |
 | `RandomSetpoints` | environment | Random comfort setpoints per zone ([below](#random-setpoints)) | `make_env(random_setpoints=...)`, `--random-setpoints` of the scripts, `environment.random_setpoints` of rl.py; disabled by default |
 | `ObservationFilter` | observation | Keeps some observation variables, in a given order | `agent.observation_variables` of rl.py |
 | `DatetimeWrapper` | observation | Replaces `month`, `day_of_month` and `hour` with their cosine and sine (`month_cos`, `month_sin`, `day_cos`, ...) | `agent.datetime_encoding` of rl.py |
@@ -288,7 +298,7 @@ Examples: [ppo_random_setpoints.yaml](../examples/ppo_random_setpoints.yaml) and
 | `action` | Actuator values applied during the step |
 | `timestep` | Control steps since reset |
 | `simulation_timestep` | Simulation steps since the start of the episode |
-| reward terms | See [Reward functions](#reward-functions); numeric terms averaged over the simulation steps |
+| reward terms | See [Reward functions](#reward-functions); terms of the last simulation step |
 | `substeps` | One dict per simulation step: `simulation_timestep`, `observation`, `reward` and the reward terms |
 | `setpoints` | Setpoints of the step (with `RandomSetpoints`) |
 
@@ -339,9 +349,8 @@ Modules of the package (classes, functions and their arguments in the
 | [envs/eplus_env.py](../api/sinergym_lite.envs.eplus_env.md) | `EplusEnv`, the Gymnasium environment. |
 | [simulators/eplus.py](../api/sinergym_lite.simulators.eplus.md) | EnergyPlus run in a background thread through the pyenergyplus API. |
 | [config/modeling.py](../api/sinergym_lite.config.modeling.md) | Building model, weather files and episode folders. |
-| [utils/actions.py](../api/sinergym_lite.utils.actions.md) | Mappings of the action spaces to the actuator values. |
 | [utils/rewards.py](../api/sinergym_lite.utils.rewards.md) | `LinearReward`, `ComfortPriorityReward`. |
-| [utils/wrappers.py](../api/sinergym_lite.utils.wrappers.md) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `ActionMapping`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
+| [utils/wrappers.py](../api/sinergym_lite.utils.wrappers.md) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `DiscreteHeatingActions`, `ContinuousHeatingActions`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
 | [utils/controllers.py](../api/sinergym_lite.utils.controllers.md) | Rule-based controller `RadiantRBC`. |
 | [utils/evaluation.py](../api/sinergym_lite.utils.evaluation.md) | Environment creation, episodes, metrics and results files. |
 | [utils/constants.py](../api/sinergym_lite.utils.constants.md) | Paths and log levels. |

@@ -202,6 +202,35 @@ def comfort_bounds(
     return np.full(shape, default[0]), np.full(shape, default[1])
 
 
+def control_step_rewards(
+    data: pd.DataFrame,
+    step_size: Optional[float] = None,
+    control_step_size: Optional[float] = None,
+) -> pd.Series:
+    """Reward of each control step: the one of its last simulation step.
+
+    Args:
+        data (pd.DataFrame): Episode data (one row per simulation step) returned by
+            :func:`run_episode` or read with :func:`load_run`.
+        step_size (Optional[float]): Simulation step [s]. Defaults to
+            ``data.attrs['step_size']``.
+        control_step_size (Optional[float]): Control step [s]. Defaults to
+            ``data.attrs['control_step_size']``, or the simulation step if missing.
+
+    Returns:
+        pd.Series: Reward of each control step, indexed by the date of its end.
+    """
+    step_size = step_size or data.attrs['step_size']
+    control_step_size = control_step_size or data.attrs.get('control_step_size', step_size)
+    per_action = max(round(control_step_size / step_size), 1)
+    # Rows are groups of simulation steps, one per control step (the first control step,
+    # simulated by reset, is not recorded); the last group may be incomplete
+    last_rows = list(range(per_action - 1, len(data), per_action))
+    if len(data) % per_action:
+        last_rows.append(len(data) - 1)
+    return data['reward'].iloc[last_rows]
+
+
 def summarize(
     data: pd.DataFrame,
     step_size: Optional[float] = None,
@@ -223,7 +252,8 @@ def summarize(
         Dict[str, Any]: Metrics. Energies in kWh, temperatures in C, percentages of the
         simulation steps, ``violation_Kh`` = sum over zones and steps of the distance to the
         comfort range (see :func:`comfort_bounds`) multiplied by the step length in hours,
-        and ``reward`` = sum of the rewards of the control steps.
+        and ``reward`` = sum of the rewards of the control steps
+        (:func:`control_step_rewards`).
     """
     step_size = step_size or data.attrs['step_size']
     control_step_size = control_step_size or data.attrs.get('control_step_size', step_size)
@@ -274,8 +304,7 @@ def summarize(
             if heat_pump_on.any()
             else None
         ),
-        # Rows are simulation steps; the reward of a control step is their mean
-        'reward': round(float(data['reward'].sum() * step_size / control_step_size), 2),
+        'reward': round(float(control_step_rewards(data, step_size, control_step_size).sum()), 2),
     }
 
 

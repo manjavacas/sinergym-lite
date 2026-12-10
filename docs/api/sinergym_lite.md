@@ -23,9 +23,9 @@ def register_envs_from_yaml(yaml_path: str) -> None
 Register the environments defined in a YAML configuration file.
 
 One environment `Eplus-<id_base>-<weather key>-<action space>-v1` is registered for
-each weather file and each entry of `action_spaces`. Its action space is the one of
-the entry, mapped to the actuator values by
-`ActionMapping`. Weather noise
+each weather file and each entry of `action_spaces`, wrapped by the action wrapper of
+the entry (e.g. `DiscreteHeatingActions`), which
+sets the action space exposed to the agent. Weather noise
 (`weather_variability`) is applied by default; ``gym.make(env_id,
 weather_variability=None)`` disables it.
 

@@ -13,12 +13,12 @@ from pyenergyplus import runtime as eplus_runtime
 
 import sinergym_lite
 from sinergym_lite.utils import evaluation
-from sinergym_lite.utils.actions import (
-    continuous_to_actuators,
-    discrete_to_actuators,
-)
 from sinergym_lite.utils.controllers import RadiantRBC
-from sinergym_lite.utils.wrappers import RandomSetpoints
+from sinergym_lite.utils.wrappers import (
+    ContinuousHeatingActions,
+    DiscreteHeatingActions,
+    RandomSetpoints,
+)
 
 ENV_ID = 'Eplus-hp_hf_heating_residential-stockholm-discrete-v1'
 VARIANT_ID = 'Eplus-hp_hf_heating_residential-stockholm-{}-v1'
@@ -70,18 +70,17 @@ def test_registered_environments():
     assert SPEC['weather_variability']
 
 
-def test_action_mappings():
-    """The discrete and continuous actions are mapped to the expected actuator values."""
-    mapped = discrete_to_actuators(np.array([1, 0, 1, 0, 1, 10]))
-    np.testing.assert_array_equal(mapped, [1, 0, 1, 0, 1, 35])
-    assert mapped.dtype == np.float32
-    np.testing.assert_array_equal(discrete_to_actuators([0] * 6), [0] * 5 + [25])
-
-    np.testing.assert_allclose(
-        continuous_to_actuators([0.7, 0.3, 0.5, 0.49, 1.0, 33.3]), [1, 0, 1, 0, 1, 33.3],
-        rtol=1e-6,
-    )
-    np.testing.assert_array_equal(continuous_to_actuators([0, 0, 0, 0, 0, 50.0])[5], 45.0)
+def test_action_wrappers():
+    """The registered environments are wrapped by the action wrapper of their variant."""
+    for variant, wrapper in (('discrete', DiscreteHeatingActions),
+                             ('continuous', ContinuousHeatingActions)):
+        env = make_env(VARIANT_ID.format(variant))
+        wrappers = []
+        while isinstance(env, gym.Wrapper):
+            wrappers.append(type(env))
+            env = env.env
+        assert wrapper in wrappers, variant
+        env.close()
 
 
 def test_spaces_and_steps():
@@ -134,7 +133,7 @@ def test_spaces_and_steps():
 
 def test_control_and_simulation_steps():
     """With 4 simulation steps per hour, each action is held during 2 simulation steps; the
-    reward is their mean and the observation the one of the last simulation step."""
+    observation, reward and reward terms are those of the last simulation step."""
     env = make_env(runperiod=ONE_DAY, steps_per_hour=SUBSTEPS_PER_HOUR)
     observations, _, infos = run(env, lambda obs: np.array([1, 1, 1, 1, 1, 8]))
     assert len(infos) == STEPS_PER_DAY - 1  # the first control step is simulated by reset
@@ -145,9 +144,9 @@ def test_control_and_simulation_steps():
         assert [s['simulation_timestep'] for s in substeps] == [expected_sim_step[i],
                                                                  expected_sim_step[i] + 1]
         assert info['simulation_timestep'] == expected_sim_step[i] + 1
-        assert info['reward'] == pytest.approx(np.mean([s['reward'] for s in substeps]))
-        assert info['total_power_demand'] == pytest.approx(
-            np.mean([s['total_power_demand'] for s in substeps]))
+        assert info['reward'] == substeps[-1]['reward']
+        assert info['total_power_demand'] == substeps[-1]['total_power_demand']
+        assert info['comfort_term'] == substeps[-1]['comfort_term']
         np.testing.assert_array_equal(np.fromiter(obs.values(), np.float32),
                                       substeps[-1]['observation'])
         assert info['comfort_ranges'] == {f'{z}_air_temperature': (19.0, 21.0) for z in ZONES}
@@ -295,7 +294,7 @@ def test_evaluation_run_summary_and_files(tmp_path):
     assert single['hvac_electricity_kWh'] == pytest.approx(
         data['hvac_electricity_demand_rate'].sum() * 0.25 / 1000, abs=0.1
     )
-    assert single['reward'] == pytest.approx(data['reward'].sum() / 2, abs=0.01)
+    assert single['reward'] == pytest.approx(data['reward'].iloc[1::2].sum(), abs=0.01)
     assert 0 <= single['comfort_%_all_zones'] <= single['comfort_%_per_zone'] <= 100
 
     # Two seeds: two different noisy episodes, averaged

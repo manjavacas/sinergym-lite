@@ -22,7 +22,6 @@ uv run python docs/api/generate.py
 | [sinergym_lite.config.modeling](sinergym_lite.config.modeling.md) | Building model, weather and output folder management for the sinergym-lite environments. |
 | [sinergym_lite.envs.eplus_env](sinergym_lite.envs.eplus_env.md) | Gymnasium environment backed by an EnergyPlus simulation. |
 | [sinergym_lite.simulators.eplus](sinergym_lite.simulators.eplus.md) | EnergyPlus simulator that runs an episode through the pyenergyplus API in a background thread. |
-| [sinergym_lite.utils.actions](sinergym_lite.utils.actions.md) | Action mappings of the hp_hf_heating_residential environments. |
 | [sinergym_lite.utils.common](sinergym_lite.utils.common.md) | Helper functions: dynamic imports, dates, weather noise and YAML configuration parsing. |
 | [sinergym_lite.utils.constants](sinergym_lite.utils.constants.md) | Package constants: paths, dates and logging. |
 | [sinergym_lite.utils.controllers](sinergym_lite.utils.controllers.md) | Rule-based controllers for the hp_hf_heating_residential environments. |

@@ -3,12 +3,12 @@
 - Environment: :class:`RandomSetpoints` (random comfort setpoints per zone).
 - Observations: :class:`ObservationFilter` (selection of variables) and
   :class:`DatetimeWrapper` (sine/cosine encoding of the date).
-- Actions: :class:`ActionMapping` (action space exposed by a registered environment) and
-  :class:`MultiDiscreteToDiscrete` and :class:`MultiDiscreteToBox` (action spaces supported
-  by an algorithm).
+- Actions: :class:`DiscreteHeatingActions` and :class:`ContinuousHeatingActions` (action
+  spaces of the registered environments) and :class:`MultiDiscreteToDiscrete` and
+  :class:`MultiDiscreteToBox` (action spaces supported by an algorithm).
 """
 
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import gymnasium as gym
 import numpy as np
@@ -292,37 +292,101 @@ class DatetimeWrapper(gym.ObservationWrapper):
 # ---------------------------------- Actions ---------------------------------- #
 
 
-class ActionMapping(gym.ActionWrapper):
-    """Expose an action space and map its actions to the action space of the environment."""
+class DiscreteHeatingActions(gym.ActionWrapper):
+    """Discrete valve states and supply water temperature.
 
-    def __init__(
-        self,
-        env: gym.Env,
-        action_space: gym.spaces.Space,
-        mapping: Callable[[Any], np.ndarray],
-    ):
-        """Wrap an environment with another action space.
+    For environments whose actuators are ``n`` valves (0 closed, 1 open) followed by the
+    supply water temperature setpoint, with a ``Box`` action space whose bounds give the
+    temperature limits. The exposed space is ``MultiDiscrete([2] * n + [k])``: the valve
+    states and a temperature index ``i`` that sets the supply temperature to
+    ``low + i * supply_step``, with ``k`` levels between the limits.
+    """
+
+    def __init__(self, env: gym.Env, supply_step: float = 1.0):
+        """Wrap an environment with a ``MultiDiscrete`` action space.
 
         Args:
-            env (gym.Env): Environment.
-            action_space (gym.spaces.Space): Action space exposed to the agent.
-            mapping (Callable[[Any], np.ndarray]): Function that maps an action of
-                ``action_space`` to an action of the wrapped environment.
+            env (gym.Env): Environment with a ``Box`` action space: valves, then supply
+                water temperature.
+            supply_step (float): Difference between consecutive supply temperatures [C].
+                Defaults to 1.
+
+        Raises:
+            TypeError: If the action space of the environment is not a ``Box``.
+            ValueError: If ``supply_step`` is not positive.
         """
         super().__init__(env)
-        self.action_space = action_space
-        self.mapping = mapping
+        space = env.action_space
+        if not isinstance(space, gym.spaces.Box):
+            raise TypeError(f'DiscreteHeatingActions requires a Box space, got {space}.')
+        if supply_step <= 0:
+            raise ValueError(f'supply_step must be positive, got {supply_step}.')
+        self.n_valves = space.shape[0] - 1
+        self.supply_limits = (float(space.low[-1]), float(space.high[-1]))
+        self.supply_step = supply_step
+        levels = int(round((self.supply_limits[1] - self.supply_limits[0]) / supply_step)) + 1
+        self.action_space = gym.spaces.MultiDiscrete([2] * self.n_valves + [levels])
 
     def action(self, action: Any) -> np.ndarray:
-        """Map an action to the action space of the wrapped environment.
+        """Map a discrete action to the actuator values.
 
         Args:
-            action (Any): Action of the exposed ``action_space``.
+            action (Any): Valve states (0 or 1) and the supply temperature index.
 
         Returns:
-            np.ndarray: Action of the wrapped environment (``mapping(action)``).
+            np.ndarray: ``float32`` valve states and supply temperature ``low + i *
+            supply_step`` [C], clipped to the limits of the action space.
         """
-        return self.mapping(action)
+        action = np.asarray(action)
+        supply = self.supply_limits[0] + float(action[self.n_valves]) * self.supply_step
+        supply = float(np.clip(supply, *self.supply_limits))
+        return np.array([*action[:self.n_valves], supply], dtype=np.float32)
+
+
+class ContinuousHeatingActions(gym.ActionWrapper):
+    """Continuous valve values, rounded to open or closed, and supply water temperature.
+
+    For environments whose actuators are valves (0 closed, 1 open) followed by the supply
+    water temperature setpoint, with a ``Box`` action space. The exposed space is the same
+    ``Box``; a valve opens when its value is at least ``valve_threshold``.
+    """
+
+    def __init__(self, env: gym.Env, valve_threshold: float = 0.5):
+        """Wrap an environment with a ``Box`` action space with continuous valve values.
+
+        Args:
+            env (gym.Env): Environment with a ``Box`` action space: valves, then supply
+                water temperature.
+            valve_threshold (float): Valve values greater than or equal to this threshold
+                open the valve. Defaults to 0.5.
+
+        Raises:
+            TypeError: If the action space of the environment is not a ``Box``.
+        """
+        super().__init__(env)
+        space = env.action_space
+        if not isinstance(space, gym.spaces.Box):
+            raise TypeError(f'ContinuousHeatingActions requires a Box space, got {space}.')
+        self.n_valves = space.shape[0] - 1
+        self.supply_limits = (float(space.low[-1]), float(space.high[-1]))
+        self.valve_threshold = valve_threshold
+        self.action_space = space
+
+    def action(self, action: Any) -> np.ndarray:
+        """Map a continuous action to the actuator values.
+
+        Args:
+            action (Any): Valve values in [0, 1] and the supply temperature [C].
+
+        Returns:
+            np.ndarray: ``float32`` valve states (1 when the value is at least
+            ``valve_threshold``, 0 otherwise) and supply temperature, clipped to the
+            limits of the action space.
+        """
+        action = np.asarray(action, dtype=np.float64)
+        valves = (action[:self.n_valves] >= self.valve_threshold).astype(np.float32)
+        supply = float(np.clip(action[self.n_valves], *self.supply_limits))
+        return np.array([*valves, supply], dtype=np.float32)
 
 
 class MultiDiscreteToDiscrete(gym.ActionWrapper):

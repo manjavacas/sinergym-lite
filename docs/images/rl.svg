@@ -7,7 +7,7 @@
 <text x='182' y='38' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#2f7076' text-anchor='start' font-weight='normal' font-style='normal'>actions</text>
 <path d='M 20.0 74.0 Q 20.0 62.0 32.0 62.0 L 288.0 62.0 Q 300.0 62.0 300.0 74.0 L 300.0 102.0 Q 300.0 114.0 288.0 114.0 L 32.0 114.0 Q 20.0 114.0 20.0 102.0 Z' fill='none' stroke='#5c6470' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='36' y='84' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#1f2328' text-anchor='start' font-weight='bold' font-style='normal'>EplusEnv</text>
-<text x='36' y='104' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>gym.make(id), ActionMapping</text>
+<text x='36' y='104' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>gym.make(id), action wrapper</text>
 <path d='M 110.0 117.0 L 110.0 133.0' fill='none' stroke='#5c6470' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a5c6470)'/>
 <path d='M 210.0 133.0 L 210.0 117.0' fill='none' stroke='#4f9399' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a4f9399)'/>
 <path d='M 20.0 148.0 Q 20.0 136.0 32.0 136.0 L 288.0 136.0 Q 300.0 136.0 300.0 148.0 L 300.0 176.0 Q 300.0 188.0 288.0 188.0 L 32.0 188.0 Q 20.0 188.0 20.0 176.0 Z' fill='none' stroke='#a7adb5' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>

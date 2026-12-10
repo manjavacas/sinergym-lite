@@ -5,9 +5,9 @@ Gymnasium wrappers for the sinergym-lite environments.
 - Environment: `RandomSetpoints` (random comfort setpoints per zone).
 - Observations: `ObservationFilter` (selection of variables) and
   `DatetimeWrapper` (sine/cosine encoding of the date).
-- Actions: `ActionMapping` (action space exposed by a registered environment) and
-  `MultiDiscreteToDiscrete` and `MultiDiscreteToBox` (action spaces supported
-  by an algorithm).
+- Actions: `DiscreteHeatingActions` and `ContinuousHeatingActions` (action
+  spaces of the registered environments) and `MultiDiscreteToDiscrete` and
+  `MultiDiscreteToBox` (action spaces supported by an algorithm).
 
 Source: [sinergym_lite/utils/wrappers.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/wrappers.py)
 
@@ -21,8 +21,10 @@ Source: [sinergym_lite/utils/wrappers.py](https://github.com/manjavacas/sinergym
   - [`observation`](#observationfilterobservation)
 - [`DatetimeWrapper`](#datetimewrapper)
   - [`observation`](#datetimewrapperobservation)
-- [`ActionMapping`](#actionmapping)
-  - [`action`](#actionmappingaction)
+- [`DiscreteHeatingActions`](#discreteheatingactions)
+  - [`action`](#discreteheatingactionsaction)
+- [`ContinuousHeatingActions`](#continuousheatingactions)
+  - [`action`](#continuousheatingactionsaction)
 - [`MultiDiscreteToDiscrete`](#multidiscretetodiscrete)
   - [`action`](#multidiscretetodiscreteaction)
   - [`reverse_action`](#multidiscretetodiscretereverse_action)
@@ -221,45 +223,98 @@ Encode the date variables of an observation.
 
 **Returns** `np.ndarray`: Observation ordered as `observation_variables`.
 
-### `ActionMapping`
+### `DiscreteHeatingActions`
 
 ```python
-class ActionMapping(
-    env: gym.Env,
-    action_space: gym.spaces.Space,
-    mapping: Callable[[Any], np.ndarray],
-)
+class DiscreteHeatingActions(env: gym.Env, supply_step: float = 1.0)
 ```
 
 Bases: `gym.ActionWrapper`
 
-Expose an action space and map its actions to the action space of the environment.
+Discrete valve states and supply water temperature.
 
-Wrap an environment with another action space.
+For environments whose actuators are `n` valves (0 closed, 1 open) followed by the
+supply water temperature setpoint, with a `Box` action space whose bounds give the
+temperature limits. The exposed space is `MultiDiscrete([2] * n + [k])`: the valve
+states and a temperature index `i` that sets the supply temperature to
+`low + i * supply_step`, with `k` levels between the limits.
+
+Wrap an environment with a `MultiDiscrete` action space.
 
 **Arguments**
 
 | Name | Type | Description |
 |---|---|---|
-| `env` | `gym.Env` | Environment. |
-| `action_space` | `gym.spaces.Space` | Action space exposed to the agent. |
-| `mapping` | `Callable[[Any], np.ndarray]` | Function that maps an action of `action_space` to an action of the wrapped environment. |
+| `env` | `gym.Env` | Environment with a `Box` action space: valves, then supply water temperature. |
+| `supply_step` | `float` | Difference between consecutive supply temperatures [C]. Defaults to 1. |
 
-#### `ActionMapping.action`
+**Raises**
+
+| Exception | Condition |
+|---|---|
+| `TypeError` | If the action space of the environment is not a `Box`. |
+| `ValueError` | If `supply_step` is not positive. |
+
+#### `DiscreteHeatingActions.action`
 
 ```python
 def action(action: Any) -> np.ndarray
 ```
 
-Map an action to the action space of the wrapped environment.
+Map a discrete action to the actuator values.
 
 **Arguments**
 
 | Name | Type | Description |
 |---|---|---|
-| `action` | `Any` | Action of the exposed `action_space`. |
+| `action` | `Any` | Valve states (0 or 1) and the supply temperature index. |
 
-**Returns** `np.ndarray`: Action of the wrapped environment (`mapping(action)`).
+**Returns** `np.ndarray`: `float32` valve states and supply temperature `low + i * supply_step` [C], clipped to the limits of the action space.
+
+### `ContinuousHeatingActions`
+
+```python
+class ContinuousHeatingActions(env: gym.Env, valve_threshold: float = 0.5)
+```
+
+Bases: `gym.ActionWrapper`
+
+Continuous valve values, rounded to open or closed, and supply water temperature.
+
+For environments whose actuators are valves (0 closed, 1 open) followed by the supply
+water temperature setpoint, with a `Box` action space. The exposed space is the same
+`Box`; a valve opens when its value is at least `valve_threshold`.
+
+Wrap an environment with a `Box` action space with continuous valve values.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `env` | `gym.Env` | Environment with a `Box` action space: valves, then supply water temperature. |
+| `valve_threshold` | `float` | Valve values greater than or equal to this threshold open the valve. Defaults to 0.5. |
+
+**Raises**
+
+| Exception | Condition |
+|---|---|
+| `TypeError` | If the action space of the environment is not a `Box`. |
+
+#### `ContinuousHeatingActions.action`
+
+```python
+def action(action: Any) -> np.ndarray
+```
+
+Map a continuous action to the actuator values.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `action` | `Any` | Valve values in [0, 1] and the supply temperature [C]. |
+
+**Returns** `np.ndarray`: `float32` valve states (1 when the value is at least `valve_threshold`, 0 otherwise) and supply temperature, clipped to the limits of the action space.
 
 ### `MultiDiscreteToDiscrete`
 

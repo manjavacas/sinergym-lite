@@ -17,6 +17,7 @@ Source: [sinergym_lite/utils/evaluation.py](https://github.com/manjavacas/sinerg
 - [`make_env`](#make_env)
 - [`run_episode`](#run_episode)
 - [`comfort_bounds`](#comfort_bounds)
+- [`control_step_rewards`](#control_step_rewards)
 - [`summarize`](#summarize)
 - [`aggregate`](#aggregate)
 - [`evaluate_policy`](#evaluate_policy)
@@ -122,6 +123,28 @@ Lower and upper comfort bounds of the air temperature of each zone and step.
 
 **Returns** `Tuple[np.ndarray, np.ndarray]`: Arrays of shape (steps, zones) with the bounds.
 
+### `control_step_rewards`
+
+```python
+def control_step_rewards(
+    data: pd.DataFrame,
+    step_size: Optional[float] = None,
+    control_step_size: Optional[float] = None,
+) -> pd.Series
+```
+
+Reward of each control step: the one of its last simulation step.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `data` | `pd.DataFrame` | Episode data (one row per simulation step) returned by `run_episode` or read with `load_run`. |
+| `step_size` | `Optional[float]` | Simulation step [s]. Defaults to `data.attrs['step_size']`. |
+| `control_step_size` | `Optional[float]` | Control step [s]. Defaults to `data.attrs['control_step_size']`, or the simulation step if missing. |
+
+**Returns** `pd.Series`: Reward of each control step, indexed by the date of its end.
+
 ### `summarize`
 
 ```python
@@ -144,7 +167,7 @@ Compute the metrics of an episode.
 | `control_step_size` | `Optional[float]` | Control step [s]. Defaults to `data.attrs['control_step_size']`. |
 | `zones` | `Sequence[str]` | Zones evaluated for comfort. Defaults to `ZONES`. |
 
-**Returns** `Dict[str, Any]`: Metrics. Energies in kWh, temperatures in C, percentages of the simulation steps, `violation_Kh` = sum over zones and steps of the distance to the comfort range (see `comfort_bounds`) multiplied by the step length in hours, and `reward` = sum of the rewards of the control steps.
+**Returns** `Dict[str, Any]`: Metrics. Energies in kWh, temperatures in C, percentages of the simulation steps, `violation_Kh` = sum over zones and steps of the distance to the comfort range (see `comfort_bounds`) multiplied by the step length in hours, and `reward` = sum of the rewards of the control steps (`control_step_rewards`).
 
 ### `aggregate`
 

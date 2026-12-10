@@ -306,17 +306,20 @@ context: {}
 # supply_water_setpoint]
 action_space: gym.spaces.Box(low=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 25.0], dtype=np.float32), high=np.array([1.0, 1.0, 1.0, 1.0, 1.0, 45.0], dtype=np.float32), shape=(6,), dtype=np.float32)
 
-# Action spaces exposed to the agent: one environment per entry. 'mapping' converts an
-# action of 'space' to the actuator values (module:function).
+# Action spaces exposed to the agent: one environment per entry. 'wrapper' is the
+# Gymnasium action wrapper (module:class) that sets the exposed space and maps its actions
+# to the actuator values; 'kwargs' (optional) are its keyword arguments.
 action_spaces:
-  # Valves 0/1 and supply temperature index i -> 25 + i C (1 C steps)
+  # MultiDiscrete([2, 2, 2, 2, 2, 21]): valves 0/1 and supply temperature index i -> 25 + i C
   discrete:
-    space: gym.spaces.MultiDiscrete(nvec=np.array([2, 2, 2, 2, 2, 21]))
-    mapping: sinergym_lite.utils.actions:discrete_to_actuators
-  # Valves in [0, 1], rounded (open at >= 0.5), and supply temperature in [25, 45] C
+    wrapper: sinergym_lite.utils.wrappers:DiscreteHeatingActions
+    kwargs:
+      supply_step: 1.0
+  # Box: valves in [0, 1], rounded (open at >= 0.5), and supply temperature in [25, 45] C
   continuous:
-    space: gym.spaces.Box(low=np.array([0.0, 0.0, 0.0, 0.0, 0.0, 25.0], dtype=np.float32), high=np.array([1.0, 1.0, 1.0, 1.0, 1.0, 45.0], dtype=np.float32), dtype=np.float32)
-    mapping: sinergym_lite.utils.actions:continuous_to_actuators
+    wrapper: sinergym_lite.utils.wrappers:ContinuousHeatingActions
+    kwargs:
+      valve_threshold: 0.5
 
 # ---------------------------------------------------------------------------- #
 #                                REWARD FUNCTION                               #

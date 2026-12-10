@@ -17,21 +17,6 @@ from sinergym_lite.utils.rewards import BaseReward, LinearReward
 WeatherVariability = Dict[str, Tuple[Any, ...]]
 
 
-def _mean_term(values: List[Any]) -> Any:
-    """Combine the values of a reward term over the simulation steps of a control step.
-
-    Args:
-        values (List[Any]): Values of the term, one per simulation step.
-
-    Returns:
-        Any: Mean of the values (float) if they are all numbers (booleans excluded),
-        otherwise the last value.
-    """
-    if all(isinstance(v, (int, float, np.number)) and not isinstance(v, bool) for v in values):
-        return float(np.mean(values))
-    return values[-1]
-
-
 class EplusEnv(gym.Env):
     """Gymnasium environment where each episode is one EnergyPlus run.
 
@@ -41,9 +26,9 @@ class EplusEnv(gym.Env):
 
     The simulation step is set by the building model (``timesteps_per_hour``) and the
     control step by ``actions_per_hour``: each action is held during
-    ``simulation_steps_per_action`` simulation steps. The reward of a control step is the
-    mean of the rewards of its simulation steps; the observations and rewards of every
-    simulation step are returned in ``info['substeps']``.
+    ``simulation_steps_per_action`` simulation steps. The observation and the reward of a
+    control step are those of its last simulation step; the observations and rewards of
+    every simulation step are returned in ``info['substeps']``.
 
     Observations are ``float32`` arrays ordered as ``observation_variables`` (time
     variables, then output variables, then meters). Actions are ordered as
@@ -308,14 +293,13 @@ class EplusEnv(gym.Env):
         Returns:
             Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]: Observation at the end of
             the control step, reward, terminated (always False), truncated (True when the
-            run period is over) and info. The reward is the mean of the rewards of the
-            simulation steps. ``info`` contains the date, ``action``, ``timestep`` (control
-            steps since reset), ``simulation_timestep`` (simulation steps since the start
-            of the episode), the reward terms (numeric terms averaged over the simulation
-            steps, other terms of the last one) and ``substeps``: one dict per simulation
-            step with ``simulation_timestep``, ``observation``, ``reward`` and the reward
-            terms. When the run period is over, no simulation step is run: the last
-            observation is returned again and ``substeps`` is empty.
+            run period is over) and info. The reward is the one of the last simulation step.
+            ``info`` contains the date, ``action``, ``timestep`` (control steps since
+            reset), ``simulation_timestep`` (simulation steps since the start of the
+            episode), the reward terms of the last simulation step and ``substeps``: one
+            dict per simulation step with ``simulation_timestep``, ``observation``,
+            ``reward`` and the reward terms. When the run period is over, no simulation
+            step is run: the last observation is returned again and ``substeps`` is empty.
 
         Raises:
             ValueError: If the action is not in the action space.
@@ -359,8 +343,9 @@ class EplusEnv(gym.Env):
             self.timestep -= 1
             reward, terms = self.reward_fn(self.last_obs)
         else:
-            reward = float(np.mean([sub['reward'] for sub in substeps]))
-            terms = {key: _mean_term([sub[key] for sub in substeps]) for key in terms}
+            # The last simulation step defines the state reached by the action
+            reward = substeps[-1]['reward']
+            terms = {key: substeps[-1][key] for key in terms}
 
         info = dict(self.last_info)
         info.update({

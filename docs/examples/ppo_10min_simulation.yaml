@@ -1,6 +1,6 @@
 # PPO with a 10-minute simulation step and one action every 30 minutes: each action is held
-# during 3 simulation steps; the reward of a step is the mean of their rewards and the
-# observation is the last one.
+# during 3 simulation steps; the observation and the reward of a step are those of the last
+# one.
 #   uv run python scripts/rl.py --config docs/examples/ppo_10min_simulation.yaml
 name: ppo-10min-simulation
 algorithm: PPO

@@ -42,7 +42,7 @@
 <path d='M 532.0 182.0 Q 532.0 172.0 542.0 172.0 L 600.0 172.0 Q 610.0 172.0 610.0 182.0 L 610.0 222.0 Q 610.0 232.0 600.0 232.0 L 542.0 232.0 Q 532.0 232.0 532.0 222.0 Z' fill='none' stroke='#7d818b' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='571.0' y='197' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>obs 5</text>
 <text x='571.0' y='218' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>reward 5</text>
-<path d='M 616.0 182.0 Q 616.0 172.0 626.0 172.0 L 684.0 172.0 Q 694.0 172.0 694.0 182.0 L 694.0 222.0 Q 694.0 232.0 684.0 232.0 L 626.0 232.0 Q 616.0 232.0 616.0 222.0 Z' fill='none' stroke='#7d818b' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
+<path d='M 616.0 182.0 Q 616.0 172.0 626.0 172.0 L 684.0 172.0 Q 694.0 172.0 694.0 182.0 L 694.0 222.0 Q 694.0 232.0 684.0 232.0 L 626.0 232.0 Q 616.0 232.0 616.0 222.0 Z' fill='#eaf3f4' stroke='#4f9399' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='655.0' y='197' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='middle' font-weight='normal' font-style='normal'>obs 6</text>
 <text x='655.0' y='218' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>reward 6</text>
 <path d='M 700.0 182.0 Q 700.0 172.0 710.0 172.0 L 768.0 172.0 Q 778.0 172.0 778.0 182.0 L 778.0 222.0 Q 778.0 232.0 768.0 232.0 L 710.0 232.0 Q 700.0 232.0 700.0 222.0 Z' fill='none' stroke='#7d818b' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
@@ -55,6 +55,6 @@
 <path d='M 613.0 252.0 L 613.0 270.0' fill='none' stroke='#4f9399' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round' marker-end='url(#a4f9399)'/>
 <path d='M 286.0 288.0 Q 286.0 276.0 298.0 276.0 L 868.0 276.0 Q 880.0 276.0 880.0 288.0 L 880.0 336.0 Q 880.0 348.0 868.0 348.0 L 298.0 348.0 Q 286.0 348.0 286.0 336.0 Z' fill='none' stroke='#4f9399' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='304' y='298' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#2f7076' text-anchor='start' font-weight='bold' font-style='normal'>step(a2) returns</text>
-<text x='304' y='319' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>observation obs 6, reward mean(reward 5, reward 6)</text>
+<text x='304' y='319' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>obs 6 and reward 6, from the last simulation step</text>
 <text x='304' y='339' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='14' fill='#1f2328' text-anchor='start' font-weight='normal' font-style='normal'>info['substeps']: simulation steps 5 and 6</text>
 </svg>

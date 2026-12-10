@@ -6,8 +6,9 @@ import pytest
 
 from sinergym_lite.utils.rewards import LinearReward
 from sinergym_lite.utils.wrappers import (
-    ActionMapping,
+    ContinuousHeatingActions,
     DatetimeWrapper,
+    DiscreteHeatingActions,
     MultiDiscreteToBox,
     MultiDiscreteToDiscrete,
     ObservationFilter,
@@ -140,13 +141,47 @@ def test_random_setpoints_requires_comfort_ranges():
 # ---------------------------------- Actions ---------------------------------- #
 
 
-def test_action_mapping():
-    """The exposed action space is mapped to the actions of the wrapped environment."""
-    env = ActionMapping(DummyEnv(), gym.spaces.MultiBinary(2),
-                        lambda a: np.array([a[0], a[1], 20]))
-    assert env.action_space == gym.spaces.MultiBinary(2)
-    env.step(np.array([1, 0]))
-    np.testing.assert_array_equal(env.unwrapped.last_action, [1, 0, 20])
+HEATING_SPACE = gym.spaces.Box(np.array([0, 0, 25], dtype=np.float32),
+                               np.array([1, 1, 45], dtype=np.float32))
+
+
+def test_discrete_heating_actions():
+    """Valve states and supply temperature index i -> low + i * supply_step."""
+    env = DiscreteHeatingActions(DummyEnv(HEATING_SPACE))
+    assert env.action_space == gym.spaces.MultiDiscrete([2, 2, 21])
+    env.step(np.array([1, 0, 10]))
+    action = env.unwrapped.last_action
+    np.testing.assert_array_equal(action, [1, 0, 35])
+    assert action.dtype == np.float32
+    env.step(np.array([0, 0, 0]))
+    np.testing.assert_array_equal(env.unwrapped.last_action, [0, 0, 25])
+
+    env = DiscreteHeatingActions(DummyEnv(HEATING_SPACE), supply_step=2.5)
+    assert env.action_space == gym.spaces.MultiDiscrete([2, 2, 9])
+    env.step(np.array([0, 1, 8]))
+    np.testing.assert_array_equal(env.unwrapped.last_action, [0, 1, 45])
+
+    with pytest.raises(TypeError):
+        DiscreteHeatingActions(DummyEnv())
+    with pytest.raises(ValueError):
+        DiscreteHeatingActions(DummyEnv(HEATING_SPACE), supply_step=0)
+
+
+def test_continuous_heating_actions():
+    """Valve values are rounded at the threshold and the supply temperature is clipped."""
+    env = ContinuousHeatingActions(DummyEnv(HEATING_SPACE))
+    assert env.action_space == HEATING_SPACE
+    env.step(np.array([0.7, 0.49, 33.3]))
+    np.testing.assert_allclose(env.unwrapped.last_action, [1, 0, 33.3], rtol=1e-6)
+    env.step(np.array([0.5, 0.0, 50.0]))
+    np.testing.assert_array_equal(env.unwrapped.last_action, [1, 0, 45])
+
+    env = ContinuousHeatingActions(DummyEnv(HEATING_SPACE), valve_threshold=0.8)
+    env.step(np.array([0.7, 0.9, 30.0]))
+    np.testing.assert_array_equal(env.unwrapped.last_action, [0, 1, 30])
+
+    with pytest.raises(TypeError):
+        ContinuousHeatingActions(DummyEnv())
 
 
 def test_multidiscrete_to_discrete():

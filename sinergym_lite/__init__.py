@@ -40,9 +40,9 @@ def register_envs_from_yaml(yaml_path: str) -> None:
     """Register the environments defined in a YAML configuration file.
 
     One environment ``Eplus-<id_base>-<weather key>-<action space>-v1`` is registered for
-    each weather file and each entry of ``action_spaces``. Its action space is the one of
-    the entry, mapped to the actuator values by
-    :class:`~sinergym_lite.utils.wrappers.ActionMapping`. Weather noise
+    each weather file and each entry of ``action_spaces``, wrapped by the action wrapper of
+    the entry (e.g. :class:`~sinergym_lite.utils.wrappers.DiscreteHeatingActions`), which
+    sets the action space exposed to the agent. Weather noise
     (``weather_variability``) is applied by default; ``gym.make(env_id,
     weather_variability=None)`` disables it.
 
@@ -54,17 +54,17 @@ def register_envs_from_yaml(yaml_path: str) -> None:
 
     action_spaces = parse_action_spaces(conf)
     for base_id, env_kwargs in convert_conf_to_env_parameters(conf).items():
-        for name, (space, mapping) in action_spaces.items():
+        for name, (entry_point, wrapper_kwargs) in action_spaces.items():
             env_id = f'{base_id}-{name}-v1'
-            action_mapping = WrapperSpec(
-                name='ActionMapping',
-                entry_point='sinergym_lite.utils.wrappers:ActionMapping',
-                kwargs={'action_space': space, 'mapping': mapping},
+            action_wrapper = WrapperSpec(
+                name=entry_point.split(':')[-1],
+                entry_point=entry_point,
+                kwargs=wrapper_kwargs,
             )
             register(
                 id=env_id,
                 entry_point='sinergym_lite.envs:EplusEnv',
-                additional_wrappers=(action_mapping,),
+                additional_wrappers=(action_wrapper,),
                 kwargs={**env_kwargs, 'env_name': env_id},
             )
 

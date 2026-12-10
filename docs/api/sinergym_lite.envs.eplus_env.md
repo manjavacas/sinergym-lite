@@ -61,9 +61,9 @@ and returns the observation at its end.
 
 The simulation step is set by the building model (`timesteps_per_hour`) and the
 control step by `actions_per_hour`: each action is held during
-`simulation_steps_per_action` simulation steps. The reward of a control step is the
-mean of the rewards of its simulation steps; the observations and rewards of every
-simulation step are returned in `info['substeps']`.
+`simulation_steps_per_action` simulation steps. The observation and the reward of a
+control step are those of its last simulation step; the observations and rewards of
+every simulation step are returned in `info['substeps']`.
 
 Observations are `float32` arrays ordered as `observation_variables` (time
 variables, then output variables, then meters). Actions are ordered as
@@ -142,7 +142,7 @@ Apply an action during one control step.
 |---|---|---|
 | `action` | `np.ndarray` | Action contained in `action_space`. |
 
-**Returns** `Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]`: Observation at the end of the control step, reward, terminated (always False), truncated (True when the run period is over) and info. The reward is the mean of the rewards of the simulation steps. `info` contains the date, `action`, `timestep` (control steps since reset), `simulation_timestep` (simulation steps since the start of the episode), the reward terms (numeric terms averaged over the simulation steps, other terms of the last one) and `substeps`: one dict per simulation step with `simulation_timestep`, `observation`, `reward` and the reward terms. When the run period is over, no simulation step is run: the last observation is returned again and `substeps` is empty.
+**Returns** `Tuple[np.ndarray, float, bool, bool, Dict[str, Any]]`: Observation at the end of the control step, reward, terminated (always False), truncated (True when the run period is over) and info. The reward is the one of the last simulation step. `info` contains the date, `action`, `timestep` (control steps since reset), `simulation_timestep` (simulation steps since the start of the episode), the reward terms of the last simulation step and `substeps`: one dict per simulation step with `simulation_timestep`, `observation`, `reward` and the reward terms. When the run period is over, no simulation step is run: the last observation is returned again and `substeps` is empty.
 
 **Raises**
 
