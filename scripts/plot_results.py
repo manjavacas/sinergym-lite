@@ -416,8 +416,10 @@ def plot_detail(run: Run, output: str, start=None, end=None) -> None:
     ax.plot(data['supply_water_setpoint'], color=SERIES[0], drawstyle=drawstyle,
             label='supply setpoint (action)')
     ax.plot(data['heat_pump_supply_temperature'], color=SERIES[1], label='heat pump outlet')
+    if 'buffer_tank_temperature' in data:
+        ax.plot(data['buffer_tank_temperature'], color=SERIES[2], label='buffer tank (mean)')
     ax.set_title(f'Water temperature [C]{suffix}')
-    ax.legend(loc='lower right', bbox_to_anchor=(1, 1), ncol=2)
+    ax.legend(loc='lower right', bbox_to_anchor=(1, 1), ncol=3)
 
     axes[3].plot(data['hvac_electricity_demand_rate'] / 1000, color=SERIES[0], drawstyle=drawstyle)
     axes[3].set_title(f'HVAC electric power [kW]{suffix}')

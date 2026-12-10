@@ -22,18 +22,19 @@ environment.
 
 ## Overview
 
-![Test building: zones, floor heating circuits, heat pump and controller](../images/building.svg)
+![Test building: zones, floor heating circuits, buffer tank, heat pump and controller](../images/building.svg)
 
 |---|---|
 | Building | Two-storey house (kitchen, living room, 3 bedrooms, 3 bathrooms and an unheated attic), [hp_hf_heating_residential.epJSON](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/buildings/hp_hf_heating_residential.epJSON) |
-| System | Hydronic floor heating: 8 circuits on one water loop fed by an air-to-water heat pump (`HeatPump:PlantLoop:EIR:Heating`) |
+| System | Hydronic floor heating: 8 circuits fed by an air-to-water heat pump (`HeatPump:PlantLoop:EIR:Heating`) through a 200 L buffer tank (`WaterHeater:Stratified`) |
 | Weather | Stockholm Arlanda (IWEC), with Ornstein-Uhlenbeck noise on the outdoor temperature and humidity |
 | Episode | Heating season, 1 October 2022 - 30 April 2023 (both included) |
 | Steps | Simulation and control step of 30 minutes (10 176 control steps per episode) |
 | Configuration | [hp_hf_heating_residential.yaml](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/default_configuration/hp_hf_heating_residential.yaml) |
 
 The agent controls the valves of the 5 main circuits (living room, kitchen and bedrooms
-1-3) and the supply water temperature of the heat pump. The 3 bathroom circuits have a local
+1-3) and the supply water temperature of the heat pump, which reaches the circuits through
+the buffer tank. The 3 bathroom circuits have a local
 room thermostat (20 °C); their valves (`Bath Valve`, `BathBed2 Valve`, `BathBed3 Valve`) can
 be added as actuators in the YAML file. The building model is described in
 [EnergyPlus model](energyplus-model.md).
@@ -78,7 +79,7 @@ simulation step are in `info['substeps']`.
 (valves open, supply water at 35 °C) and returns its last observation, so an episode has
 `timestep_per_episode - 1` transitions. The next `step` returns `truncated=True` without
 simulating. Episodes start with the zones close to 20 °C, whatever the start date (see
-[EnergyPlus model](energyplus-model.md#water-loop-and-circuits)).
+[EnergyPlus model](energyplus-model.md#water-loops-and-circuits)).
 
 | Property | Default value | Meaning |
 |---|---|---|
@@ -142,7 +143,7 @@ Examples: [sac_continuous.yaml](../examples/sac_continuous.yaml) (continuous env
 
 ## Observations
 
-The observation is a `float32` array with 66 values, ordered as
+The observation is a `float32` array with 70 values, ordered as
 `env.get_wrapper_attr('observation_variables')`. Each variable is the value at the end of the
 simulation step (HVAC variables: last HVAC sub-step, see
 [EnergyPlus model](energyplus-model.md#time-step)).
@@ -171,14 +172,18 @@ Zones: `living`, `kitchen`, `bed1`, `bed2`, `bed3` (agent-controlled circuits) a
 | `<zone>_circuit_flow_rate` | 5 | kg/s | Water flow through the circuit | Zone Radiant HVAC Mass Flow Rate |
 | `<zone>_circuit_return_temperature` | 5 | °C | Water temperature at the circuit outlet | Zone Radiant HVAC Outlet Temperature |
 | `<zone>_circuit_heating_rate` | 5 | W | Heat delivered by the circuit | Zone Radiant HVAC Heating Rate |
-| `heat_pump_supply_temperature` | 1 | °C | Water temperature at the heat pump outlet | Heat Pump Load Side Outlet Temperature |
-| `heat_pump_return_temperature` | 1 | °C | Water temperature at the heat pump inlet | Heat Pump Load Side Inlet Temperature |
+| `heat_pump_supply_temperature` | 1 | °C | Water temperature at the heat pump outlet (controlled by the supply setpoint) | Heat Pump Load Side Outlet Temperature |
+| `heat_pump_return_temperature` | 1 | °C | Water temperature at the heat pump inlet (bottom of the buffer tank) | Heat Pump Load Side Inlet Temperature |
 | `heat_pump_flow_rate` | 1 | kg/s | Water flow through the heat pump | Heat Pump Load Side Mass Flow Rate |
 | `heat_pump_heating_rate` | 1 | W | Heat delivered by the heat pump | Heat Pump Load Side Heat Transfer Rate |
 | `heat_pump_electricity_rate` | 1 | W | Heat pump electric power | Heat Pump Electricity Rate |
 | `heat_pump_part_load_ratio` | 1 | 0-1 | Heat pump part-load ratio | Heat Pump Part Load Ratio |
-| `circulation_pump_electricity_rate` | 1 | W | Circulation pump electric power | Pump Electricity Rate |
-| `hvac_electricity_demand_rate` | 1 | W | HVAC electric power (heat pump + circulation pump) | Facility Total HVAC Electricity Demand Rate |
+| `heat_pump_cycling_ratio` | 1 | 0-1 | Fraction of the step with the compressor on (below 1: on/off cycles under the minimum part-load ratio) | Heat Pump Cycling Ratio |
+| `circulation_pump_electricity_rate` | 1 | W | Circulation pump (heating water loop) electric power | Pump Electricity Rate |
+| `charging_pump_electricity_rate` | 1 | W | Charging pump (heat pump loop) electric power | Pump Electricity Rate |
+| `buffer_tank_temperature` | 1 | °C | Mean water temperature of the buffer tank (state of charge) | Water Heater Tank Temperature |
+| `buffer_tank_supply_temperature` | 1 | °C | Water temperature at the top outlet of the buffer tank (supply water of the circuits) | Water Heater Use Side Outlet Temperature |
+| `hvac_electricity_demand_rate` | 1 | W | HVAC electric power (heat pump + pumps) | Facility Total HVAC Electricity Demand Rate |
 
 With [random setpoints](#random-setpoints), 5 variables `<zone>_air_temperature_setpoint`
 [°C] are appended. Variables are added or removed in the `variables` and `meters` sections
@@ -208,8 +213,8 @@ as 1 °C of violation in one zone. Over the heating season (30-minute steps, wea
 
 | Policy | P mean (max) | C mean | Energy term | Comfort term |
 |---|---|---|---|---|
-| Rule-based controller | 0.86 kW (3.7 kW) | 0.06 °C | 0.43 | 0.03 |
-| Random actions | 1.27 kW (4.2 kW) | 15.8 °C | 0.63 | 7.9 |
+| Rule-based controller | 0.88 kW (3.7 kW) | 0.07 °C | 0.44 | 0.04 |
+| Random actions | 1.30 kW (4.2 kW) | 17.9 °C | 0.65 | 8.9 |
 
 Keeping the 5 zones 1 °C warmer costs about 0.05 kW of electricity (0.02 per step), whereas
 1 °C below the range in the 5 zones costs 2.5 per step. The reward therefore favours keeping

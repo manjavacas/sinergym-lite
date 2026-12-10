@@ -59,8 +59,8 @@ uv run python scripts/rbc.py --random-setpoints    # random comfort setpoints pe
 uv run python scripts/rbc.py --runperiod 10,1,2023,16,1,2023 --episodes 1 --no-weather-noise
 ```
 
-Over the heating season, the controller uses 4 367 kWh of HVAC electricity and keeps the
-zones in the comfort range 97.4 % of the time (reward -4 710); the comparison with random
+Over the heating season, the controller uses 4 462 kWh of HVAC electricity and keeps the
+zones in the comfort range 97.2 % of the time (reward -4 837); the comparison with random
 actions and with random setpoints is in
 [Reference results](../scripts.md#reference-results).
 

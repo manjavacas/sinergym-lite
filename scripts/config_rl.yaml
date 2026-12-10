@@ -73,10 +73,10 @@ agent:
     # - bed1_air_temperature_setpoint
     # - bed2_air_temperature_setpoint
     # - bed3_air_temperature_setpoint
-    # Heat pump: supply (load side outlet) and return (load side inlet) water temperature
-    # and electric power
+    # Heat pump supply (load side outlet) water temperature, mean buffer tank temperature
+    # (state of charge) and heat pump electric power
     - heat_pump_supply_temperature
-    - heat_pump_return_temperature
+    - buffer_tank_temperature
     - heat_pump_electricity_rate
   # Encode month, day_of_month and hour as sine/cosine
   datetime_encoding: true

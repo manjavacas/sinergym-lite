@@ -1,21 +1,35 @@
-<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 500' width='900' height='500' role='img' aria-label='Water loop: heat pump, pump, floor heating circuits and bypass'>
-<defs></defs>
-<rect x='0' y='0' width='900' height='500' rx='16' fill='#ffffff'/>
+<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1140 500' width='1140' height='500' role='img' aria-label='Water loops: heat pump, buffer tank, pumps, floor heating circuits and bypass'>
+<defs><linearGradient id='tank' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#cf7f5c' stop-opacity='0.22'/><stop offset='0.7' stop-color='#cf7f5c' stop-opacity='0.08'/><stop offset='1' stop-color='#6b8cae' stop-opacity='0.25'/></linearGradient></defs>
+<rect x='0' y='0' width='1140' height='500' rx='16' fill='#ffffff'/>
 <path d='M 20.0 184.0 Q 20.0 170.0 34.0 170.0 L 196.0 170.0 Q 210.0 170.0 210.0 184.0 L 210.0 288.0 Q 210.0 302.0 196.0 302.0 L 34.0 302.0 Q 20.0 302.0 20.0 288.0 Z' fill='none' stroke='#5c6470' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='115' y='198' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#1f2328' text-anchor='middle' font-weight='bold' font-style='normal'>Heat pump</text>
 <text x='115' y='222' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>air-to-water, 12 kW</text>
 <text x='115' y='242' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>COP 4.5 at A7/W35</text>
 <text x='115' y='262' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>modulation 25-100 %</text>
 <text x='115' y='282' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>no backup heater</text>
-<path d='M 115.0 164.0 L 115.0 78.0 Q 115.0 64.0 129.0 64.0 L 262.0 64.0' fill='none' stroke='#cf7f5c' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
-<path d='M 290.0 460.0 L 129.0 460.0 Q 115.0 460.0 115.0 446.0 L 115.0 380.0' fill='none' stroke='#6b8cae' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
 <circle cx='115' cy='352' r='15' fill='#ffffff' fill-opacity='1.0' stroke='#5c6470' stroke-width='2.2'/>
 <path d='M 109.0 359.0 L 115.0 344.0 L 121.0 359.0' fill='none' stroke='#5c6470' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
 <path d='M 115.0 336.0 L 115.0 306.0' fill='none' stroke='#6b8cae' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
-<text x='138' y='357' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>variable-speed</text>
-<text x='138' y='376' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>pump</text>
+<text x='138' y='357' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>charging pump</text>
+<text x='138' y='376' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>variable speed</text>
 <path d='M 124.0 29.0 Q 124.0 20.0 133.0 20.0 L 265.0 20.0 Q 274.0 20.0 274.0 29.0 L 274.0 43.0 Q 274.0 52.0 265.0 52.0 L 133.0 52.0 Q 124.0 52.0 124.0 43.0 Z' fill='none' stroke='#4f9399' stroke-width='2' stroke-opacity='1.0' stroke-linejoin='round'/>
 <text x='199' y='41' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#2f7076' text-anchor='middle' font-weight='bold' font-style='normal'>supply setpoint</text>
+<path d='M 115.0 164.0 L 115.0 78.0 Q 115.0 64.0 129.0 64.0 L 266.0 64.0 Q 280.0 64.0 280.0 78.0 L 280.0 134.0' fill='none' stroke='#cf7f5c' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 280.0 346.0 L 280.0 406.0 Q 280.0 420.0 266.0 420.0 L 129.0 420.0 Q 115.0 420.0 115.0 406.0 L 115.0 380.0' fill='none' stroke='#6b8cae' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 380.0 134.0 L 380.0 78.0 Q 380.0 64.0 394.0 64.0 L 502.0 64.0' fill='none' stroke='#cf7f5c' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 530.0 460.0 L 394.0 460.0 Q 380.0 460.0 380.0 446.0 L 380.0 412.0' fill='none' stroke='#6b8cae' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<path d='M 380.0 380.0 L 380.0 346.0' fill='none' stroke='#6b8cae' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<circle cx='380' cy='396' r='15' fill='#ffffff' fill-opacity='1.0' stroke='#5c6470' stroke-width='2.2'/>
+<path d='M 374.0 403.0 L 380.0 388.0 L 386.0 403.0' fill='none' stroke='#5c6470' stroke-width='2' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
+<text x='403' y='392' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>circulation</text>
+<text x='403' y='411' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>pump</text>
+<path d='M 260.0 170.0 Q 260.0 140.0 290.0 140.0 L 370.0 140.0 Q 400.0 140.0 400.0 170.0 L 400.0 310.0 Q 400.0 340.0 370.0 340.0 L 290.0 340.0 Q 260.0 340.0 260.0 310.0 Z' fill='url(#tank)' stroke='#5c6470' stroke-width='2.2' stroke-opacity='1.0' stroke-linejoin='round'/>
+<text x='330' y='196' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='15.5' fill='#1f2328' text-anchor='middle' font-weight='bold' font-style='normal'>Buffer tank</text>
+<text x='330' y='220' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>200 L</text>
+<text x='330' y='240' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>stratified</text>
+<text x='330' y='260' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>UA 1.5 W/K</text>
+<text x='330' y='280' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='middle' font-weight='normal' font-style='normal'>ambient 15 °C</text>
+<g transform='translate(240 0)'>
 <path d='M 262.0 64.0 L 262.0 416.0' fill='none' stroke='#cf7f5c' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
 <path d='M 290.0 104.0 L 290.0 460.0' fill='none' stroke='#6b8cae' stroke-width='3.5' stroke-opacity='1.0' stroke-linecap='round' stroke-linejoin='round'/>
 <path d='M 262.0 92.0 L 330.0 92.0' fill='none' stroke='#ffffff' stroke-width='7.5' stroke-linecap='round' stroke-linejoin='round'/>
@@ -99,4 +113,5 @@
 <text x='686' y='426' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#656d76' text-anchor='start' font-weight='normal' font-style='normal'>0.05 kg/s, zero load</text>
 <text x='252' y='330' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#a4512f' text-anchor='end' font-weight='normal' font-style='normal'>supply</text>
 <text x='300' y='482' font-family="'Noto Sans Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace" font-size='13.5' fill='#6b8cae' text-anchor='start' font-weight='normal' font-style='normal'>return</text>
+</g>
 </svg>

@@ -7,4 +7,4 @@ of the building and its heating system that they simulate.
 | Page | Content |
 |---|---|
 | [Gymnasium envs](environments.md) | Environment ids, steps, weather noise and seeds, action spaces, observation variables, reward functions, wrappers, Python API. |
-| [EnergyPlus model](energyplus-model.md) | Time step, heat pump, water loop and circuits, envelope and internal loads, EnergyPlus warnings. |
+| [EnergyPlus model](energyplus-model.md) | Time step, heat pump, water loops, buffer tank and circuits, envelope and internal loads, EnergyPlus warnings. |

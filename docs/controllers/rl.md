@@ -124,7 +124,7 @@ Examples: [sac_continuous.yaml](../examples/sac_continuous.yaml) (`box`),
 
 ## Observations
 
-The agent observes the environment variables listed in `agent.observation_variables` (all 66
+The agent observes the environment variables listed in `agent.observation_variables` (all 70
 by default, see [Gymnasium envs](../environment/environments.md#observations)), in that order.
 With random setpoints, `<zone>_air_temperature_setpoint` can be listed too. If `month`,
 `day_of_month` or `hour` are observed and `agent.datetime_encoding` is true, they are
@@ -140,7 +140,7 @@ selects 22 variables, 25 values after the date encoding:
 | `month_cos`, `month_sin`, `day_cos`, `day_sin`, `hour_cos`, `hour_sin` (from `month`, `day_of_month`, `hour`) | 6 |
 | `outdoor_temperature`, `outdoor_humidity`, `wind_speed`, `wind_direction`, `diffuse_solar_radiation`, `direct_solar_radiation` | 6 |
 | `<zone>_air_temperature`, `<zone>_air_humidity` of the 5 controlled zones | 10 |
-| `heat_pump_supply_temperature`, `heat_pump_return_temperature`, `heat_pump_electricity_rate` | 3 |
+| `heat_pump_supply_temperature`, `buffer_tank_temperature`, `heat_pump_electricity_rate` | 3 |
 
 With `environment.random_setpoints`, the heating setpoints
 `<zone>_air_temperature_setpoint` can be added (commented out in the file).

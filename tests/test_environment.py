@@ -153,8 +153,9 @@ def test_control_and_simulation_steps():
 
 
 def test_valves_and_supply_temperature():
-    """Closed valves give zero flow, open valves get flow and the heat pump keeps
-    the supply temperature setpoint; the energy term is the HVAC electric power."""
+    """Closed valves give zero flow, open valves get flow, the heat pump keeps the supply
+    temperature setpoint and charges the buffer tank; the energy term is the HVAC electric
+    power."""
     env = make_env()
     # living, bed1 and bed3 open; kitchen and bed2 closed; supply 32 C
     observations, actions, infos = run(env, lambda obs: np.array([1, 0, 1, 0, 1, 7]))
@@ -169,10 +170,18 @@ def test_valves_and_supply_temperature():
     hp_on = obs['heat_pump_part_load_ratio'][steps] > 0
     assert hp_on.mean() > 0.5
     np.testing.assert_allclose(obs['heat_pump_supply_temperature'][steps][hp_on], 32.0, atol=0.5)
-    # Electric power = heat pump + circulation pump
+    # The stratified buffer tank delivers the heat pump water from its top; its mean
+    # temperature is lower
+    supply = obs['heat_pump_supply_temperature'][steps][hp_on]
+    np.testing.assert_allclose(obs['buffer_tank_supply_temperature'][steps][hp_on], supply,
+                               atol=0.5)
+    assert np.all(obs['buffer_tank_temperature'][steps][hp_on] < supply + 0.1)
+    assert np.all((obs['heat_pump_cycling_ratio'] >= 0) & (obs['heat_pump_cycling_ratio'] <= 1))
+    # Electric power = heat pump + circulation pump + charging pump
     np.testing.assert_allclose(
         obs['hvac_electricity_demand_rate'],
-        obs['heat_pump_electricity_rate'] + obs['circulation_pump_electricity_rate'],
+        obs['heat_pump_electricity_rate'] + obs['circulation_pump_electricity_rate']
+        + obs['charging_pump_electricity_rate'],
         rtol=1e-3, atol=1e-3,
     )
     variables = env.get_wrapper_attr('observation_variables')
@@ -296,6 +305,8 @@ def test_evaluation_run_summary_and_files(tmp_path):
     )
     assert single['reward'] == pytest.approx(data['reward'].iloc[1::2].sum(), abs=0.01)
     assert 0 <= single['comfort_%_all_zones'] <= single['comfort_%_per_zone'] <= 100
+    assert 0 <= single['heat_pump_cycling_%'] <= 100
+    assert single['heat_pump_starts'] == round(evaluation.compressor_starts(data).sum())
 
     # Two seeds: two different noisy episodes, averaged
     assert table['seed'].tolist() == [3, 4]
@@ -310,6 +321,23 @@ def test_evaluation_run_summary_and_files(tmp_path):
     assert loaded_summary == {'name': 'rbc', **summary}
     pd.testing.assert_frame_equal(loaded, data, check_freq=False, rtol=1e-6)
     assert pd.read_csv(f'{run_dir}/episodes.csv')['seed'].tolist() == [3, 4]
+
+
+def test_compressor_starts():
+    """Starts of the on/off cycles below the minimum part-load ratio and restarts after a
+    step off."""
+    data = pd.DataFrame({
+        'heat_pump_part_load_ratio': [0.0, 0.6, 0.25, 0.0, 0.4],
+        'heat_pump_cycling_ratio': [0.0, 1.0, 0.5, 0.0, 1.0],
+        'heat_pump_heating_rate': [0.0, 7000.0, 1500.0, 0.0, 4500.0],
+    })
+    data.attrs['step_size'] = 1800
+    # Cycling at half the time: output 3000 W, heat 1500 W, 200 L heated by 5 K per cycle
+    cycles = 0.5 * 0.5 * 3000 * 1800 / (4186 * 200 * 5)
+    starts = evaluation.compressor_starts(data)
+    np.testing.assert_allclose(starts, [0, 1, cycles, 0, 1])
+    # Half the volume, twice the cycles
+    np.testing.assert_allclose(evaluation.compressor_starts(data, volume=100)[2], 2 * cycles)
 
 
 def test_invalid_variable_raises():

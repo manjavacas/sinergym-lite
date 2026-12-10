@@ -81,17 +81,18 @@ minutes by default). Columns:
 | `name` | Name of the run (folder name); `rl.py` adds `algorithm` and `model` (`best` or `final`) |
 | `start`, `end`, `steps` | First and last date and number of simulation steps of the data |
 | `simulation_step_s`, `control_step_s` | Simulation and control steps [s] |
-| `hvac_electricity_kWh` | HVAC electricity (heat pump + circulation pump) |
-| `heat_pump_electricity_kWh`, `pump_electricity_kWh` | Electricity of the heat pump and of the circulation pump |
+| `hvac_electricity_kWh` | HVAC electricity (heat pump + pumps) |
+| `heat_pump_electricity_kWh`, `pump_electricity_kWh` | Electricity of the heat pump and of the pumps (circulation and charging) |
 | `heat_delivered_kWh` | Heat delivered by the heat pump |
 | `seasonal_COP` | Heat delivered / heat pump electricity |
+| `heat_pump_cycling_%`, `heat_pump_starts` | Time with the heat pump cycling below its minimum part-load ratio [%] and estimated compressor starts ([`compressor_starts`](api/sinergym_lite.utils.evaluation.md#compressor_starts)) |
 | `zone_T_mean`, `zone_T_min`, `zone_T_max` | Air temperature of the 5 controlled zones [°C] |
 | `comfort_%_per_zone` | Time in the comfort range, mean over the zones [%] |
 | `comfort_%_all_zones` | Time with all zones in their comfort range [%] |
 | `below_comfort_%` | Time below the comfort range, mean over the zones [%] |
 | `violation_Kh` | Sum over zones and steps of the distance to the comfort range × step length [Kh] |
 | `bathroom_T_min` | Lowest bathroom air temperature [°C] |
-| `supply_T_mean_heat_pump_on` | Mean supply water temperature while the heat pump runs [°C] |
+| `supply_T_mean_heat_pump_on` | Mean water temperature at the heat pump outlet while it runs [°C] |
 | `reward` | Cumulative reward (sum over the control steps) |
 | `episodes`, `seeds`, `reward_std` | Number of episodes, their seeds and the standard deviation of the reward |
 
@@ -115,7 +116,7 @@ alone, the run with the `rbc` run (when it exists) and all the runs.
 | `comparison.png`, `comparison.csv` | HVAC electricity, comfort violation, time in the comfort range, cumulative reward, seasonal COP and electricity savings with respect to the reference run (metrics of `summary.json`). |
 | `timeseries.png` | Outdoor temperature, HVAC electricity, mean zone temperature and comfort violation per day (per hour for periods of up to 7 days), from `episode.csv`. |
 | `training.png` | Mean metrics of the evaluations made during training (runs of `rl.py`). |
-| `detail_<run>.png` | Zone, outdoor and water temperatures, electric power and valve states per simulation step (daily means for periods over 14 days). With random setpoints, the centre of the comfort range of each zone is drawn as a dashed line. Created for every run; `--detail <run> ...` limits them to some runs and `--detail` alone skips them. |
+| `detail_<run>.png` | Zone and outdoor temperatures, water temperatures (supply setpoint, heat pump outlet and mean buffer tank temperature), electric power and valve states per simulation step (daily means for periods over 14 days). With random setpoints, the centre of the comfort range of each zone is drawn as a dashed line. Created for every run; `--detail <run> ...` limits them to some runs and `--detail` alone skips them. |
 
 The reference run (`--reference`, default `rbc`) is used for the savings. Totals are comparable
 only between runs over the same period; the script warns when periods differ. `--show` opens
@@ -126,14 +127,14 @@ the figures.
 Heating season, mean over 3 episodes with weather noise (seeds 1000-1002), comfort range of
 the reward ([19, 21] °C or setpoint ± 1 °C):
 
-| Controller | HVAC electricity | Heat delivered | Seasonal COP | Mean zone temp. | Time in comfort range (per zone) | Comfort violation | Reward |
-|---|---|---|---|---|---|---|---|
-| Rule-based (`rbc.py`) | 4 367 kWh | 17 421 kWh | 4.02 | 20.1 °C | 97.4 % | 344 Kh | -4 710 ± 43 |
-| Rule-based, random setpoints (`rbc.py --random-setpoints`) | 4 466 kWh | 17 906 kWh | 4.04 | 20.6 °C | 91.5 % | 1 426 Kh | -5 892 ± 104 |
-| Random actions (`rand.py`) | 6 384 kWh | 22 161 kWh | 3.49 | 24.1 °C | 6.5 % | 80 404 Kh | -86 788 ± 483 |
+| Controller | HVAC electricity | Heat delivered | Seasonal COP | Compressor starts (estimated) | Mean zone temp. | Time in comfort range (per zone) | Comfort violation | Reward |
+|---|---|---|---|---|---|---|---|---|
+| Rule-based (`rbc.py`) | 4 462 kWh | 17 458 kWh | 4.02 | 761 | 20.1 °C | 97.2 % | 374 Kh | -4 837 ± 54 |
+| Rule-based, random setpoints (`rbc.py --random-setpoints`) | 4 567 kWh | 17 954 kWh | 4.03 | 860 | 20.6 °C | 91.6 % | 1 418 Kh | -5 985 ± 102 |
+| Random actions (`rand.py`) | 6 611 kWh | 22 386 kWh | 3.45 | 2 311 | 24.5 °C | 4.5 % | 90 913 Kh | -97 524 ± 723 |
 
-Without weather noise (one episode), the rule-based controller uses 4 336 kWh with 97.5 %
-of the time in the comfort range and a reward of -4 667.
+Without weather noise (one episode), the rule-based controller uses 4 427 kWh with 97.6 % of
+the time in the comfort range, about 790 estimated compressor starts and a reward of -4 768.
 
 ## Tests
 
@@ -142,14 +143,14 @@ uv run pytest
 ```
 
 Short simulations (one to three days) check the registered environments and their action
-spaces, the simulation and control steps, the valves and the supply temperature, weather
-noise and seeds, random setpoints, the rule-based controller, the evaluation helpers and two
-environments in the same process. Unit tests cover the wrappers, the reward functions and the
-controller, end-to-end tests run `rl.py` (training and evaluation with the
-`multidiscrete` and `box` interfaces, parallel training environments), `rl_tuning.py`
-(search space, trials, results files and continuation of a study) and `plot_results.py`, and
-the [example configurations](examples/README.md) are checked against `rl.py` and
-`rl_tuning.py`.
+spaces, the simulation and control steps, the valves, the supply temperature and the buffer
+tank, weather noise and seeds, random setpoints, the rule-based controller, the evaluation
+helpers (including the estimate of the compressor starts) and two environments in the same
+process. Unit tests cover the wrappers, the reward functions and the controller, end-to-end
+tests run `rl.py` (training and evaluation with the `multidiscrete` and `box` interfaces,
+parallel training environments), `rl_tuning.py` (search space, trials, results files and
+continuation of a study) and `plot_results.py`, and the [example
+configurations](examples/README.md) are checked against `rl.py` and `rl_tuning.py`.
 The documentation tests check that the [API reference](api/README.md) matches the code
 (regenerate it with `uv run python docs/api/generate.py`) and that the links between pages
 are valid.

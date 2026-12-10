@@ -18,6 +18,7 @@ Source: [sinergym_lite/utils/evaluation.py](https://github.com/manjavacas/sinerg
 - [`run_episode`](#run_episode)
 - [`comfort_bounds`](#comfort_bounds)
 - [`control_step_rewards`](#control_step_rewards)
+- [`compressor_starts`](#compressor_starts)
 - [`summarize`](#summarize)
 - [`aggregate`](#aggregate)
 - [`evaluate_policy`](#evaluate_policy)
@@ -39,6 +40,10 @@ Source: [sinergym_lite/utils/evaluation.py](https://github.com/manjavacas/sinerg
 | `ENV_ID` | `'Eplus-hp_hf_heating_residential-stockholm-discrete-v1'` | Environment evaluated by default |
 | `ZONES` | `('living', 'kitchen', 'bed1', 'bed2', 'bed3')` | Zones with an agent-controlled circuit, in the order of the valves of the action |
 | `BATHROOMS` | `('bath', 'bath2', 'bath3')` | Zones with a thermostat-controlled circuit |
+| `PUMPS` |  | Electric power of the pumps: heating water loop and heat pump loop |
+| `BUFFER_VOLUME` | `200.0` | Water volume [L] that the heat pump heats in its on/off cycles: the buffer tank |
+| `CYCLE_TEMPERATURE_SWING` | `5.0` | Temperature swing [K] of the buffer tank in each on/off cycle of the heat pump |
+| `WATER_HEAT_CAPACITY` | `4186.0` | Volumetric heat capacity of water [J/(L K)] |
 | `COMFORT` | `(19.0, 21.0)` | Comfort range of the air temperature [C], used when the data has no comfort columns |
 | `INFO_KEYS` |  | Reward terms added to each row of the episode data |
 | `EVAL_SEED`, `EVAL_EPISODES` | `1000`, `3` | Evaluation protocol of the scripts: episode i uses the seed EVAL_SEED + i |
@@ -147,6 +152,39 @@ Reward of each control step: the one of its last simulation step.
 
 **Returns** `pd.Series`: Reward of each control step, indexed by the date of its end.
 
+### `compressor_starts`
+
+```python
+def compressor_starts(
+    data: pd.DataFrame,
+    step_size: Optional[float] = None,
+    volume: float = BUFFER_VOLUME,
+    swing: float = CYCLE_TEMPERATURE_SWING,
+) -> pd.Series
+```
+
+Estimate the compressor starts of the heat pump in each simulation step.
+
+Below its minimum part-load ratio, EnergyPlus runs the heat pump in on/off cycles within
+the step and reports the fraction of the step with the compressor on
+(`heat_pump_cycling_ratio`, `r`). Each cycle heats `volume` litres of water by
+`swing` kelvin at the net rate `P - Q` and lets them cool at the rate `Q`, where
+`Q` is the heat delivered (`heat_pump_heating_rate`) and `P = Q / r` the output
+while running, so a step of `dt` seconds has `r (1 - r) P dt / (c volume swing)`
+cycles (`c` = `WATER_HEAT_CAPACITY`). A step in which the heat pump runs without
+cycling after a step off adds one start.
+
+**Arguments**
+
+| Name | Type | Description |
+|---|---|---|
+| `data` | `pd.DataFrame` | Episode data (one row per simulation step) returned by `run_episode` or read with `load_run`, with the columns `heat_pump_cycling_ratio`, `heat_pump_heating_rate` and `heat_pump_part_load_ratio`. |
+| `step_size` | `Optional[float]` | Simulation step [s]. Defaults to `data.attrs['step_size']`. |
+| `volume` | `float` | Water volume heated in each cycle [L]. Defaults to `BUFFER_VOLUME`. |
+| `swing` | `float` | Temperature swing of the water in each cycle [K]. Defaults to `CYCLE_TEMPERATURE_SWING`. |
+
+**Returns** `pd.Series`: Estimated starts of each step (not an integer).
+
 ### `summarize`
 
 ```python
@@ -169,7 +207,7 @@ Compute the metrics of an episode.
 | `control_step_size` | `Optional[float]` | Control step [s]. Defaults to `data.attrs['control_step_size']`. |
 | `zones` | `Sequence[str]` | Zones evaluated for comfort. Defaults to `ZONES`. |
 
-**Returns** `Dict[str, Any]`: Metrics. Energies in kWh, temperatures in C, percentages of the simulation steps, `violation_Kh` = sum over zones and steps of the distance to the comfort range (see `comfort_bounds`) multiplied by the step length in hours, and `reward` = sum of the rewards of the control steps (`control_step_rewards`).
+**Returns** `Dict[str, Any]`: Metrics. Energies in kWh, temperatures in C, percentages of the simulation steps, `pump_electricity_kWh` = electricity of the pumps in `PUMPS` found in the data, `heat_pump_cycling_%` = steps with the heat pump cycling below its minimum part-load ratio and `heat_pump_starts` = estimated compressor starts (`compressor_starts`), both None without `heat_pump_cycling_ratio`, `violation_Kh` = sum over zones and steps of the distance to the comfort range (see `comfort_bounds`) multiplied by the step length in hours, and `reward` = sum of the rewards of the control steps (`control_step_rewards`).
 
 ### `aggregate`
 

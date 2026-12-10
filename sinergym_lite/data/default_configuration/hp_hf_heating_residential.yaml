@@ -1,5 +1,6 @@
 # Environment configuration: two-storey residential building in Stockholm heated by
-# floor heating (8 hydronic circuits) fed by an air-to-water heat pump.
+# floor heating (8 hydronic circuits) fed by an air-to-water heat pump through a buffer
+# tank (200 L).
 #   - Controlled by the agent: the on/off valve of the 5 main circuits (living room,
 #     kitchen, bedrooms 1-3) and the supply water temperature setpoint of the heat
 #     pump (25-45 C).
@@ -248,12 +249,31 @@ variables:
   Heat Pump Part Load Ratio:
     variable_names: heat_pump_part_load_ratio
     keys: Heat Pump
+  # Fraction of the step with the compressor on: below 1 when the load is under the minimum
+  # part-load ratio (25 %) and the heat pump cycles on and off
+  Heat Pump Cycling Ratio:
+    variable_names: heat_pump_cycling_ratio
+    keys: Heat Pump
   Pump Electricity Rate:
-    variable_names: circulation_pump_electricity_rate
-    keys: HW Loop Supply Pump
+    variable_names:
+      - circulation_pump_electricity_rate
+      - charging_pump_electricity_rate
+    keys:
+      - HW Loop Supply Pump
+      - HP Loop Supply Pump
+
+  # ------------------------------- BUFFER TANK ------------------------------- #
+  # Stratified tank: mean water temperature (state of charge) and temperature at the top
+  # outlet (supply water of the circuits)
+  Water Heater Tank Temperature:
+    variable_names: buffer_tank_temperature
+    keys: Buffer Tank
+  Water Heater Use Side Outlet Temperature:
+    variable_names: buffer_tank_supply_temperature
+    keys: Buffer Tank
 
   # ---------------------------------- ENERGY ---------------------------------- #
-  # Heat pump + circulation pump electric power [W]
+  # Heat pump + charging pump + circulation pump electric power [W]
   Facility Total HVAC Electricity Demand Rate:
     variable_names: hvac_electricity_demand_rate
     keys: Whole Building

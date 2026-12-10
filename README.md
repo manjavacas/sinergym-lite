@@ -34,9 +34,9 @@ reinforcement learning agents.
 ## Test environment
 
 The repository includes one building: a two-storey house in Stockholm heated by hydronic
-floor heating and an air-to-water heat pump. A controller sets the supply water temperature of
-the heat pump and opens or closes the valves of the 5 main floor heating circuits. See
-[Gymnasium envs](docs/environment/environments.md).
+floor heating, an air-to-water heat pump and a buffer tank. A controller sets the supply water
+temperature of the heat pump and opens or closes the valves of the 5 main floor heating
+circuits. See [Gymnasium envs](docs/environment/environments.md).
 
 ## Setup
 
@@ -90,8 +90,8 @@ Also published at <https://manjavacas.github.io/sinergym-lite/>.
 - **[Environments](docs/environment/README.md)**
   - [Gymnasium envs](docs/environment/environments.md): environment ids, steps, weather noise and
     seeds, action spaces, observation variables, reward functions, wrappers, Python API.
-  - [EnergyPlus model](docs/environment/energyplus-model.md): time step, heat pump, water loop
-    and circuits, envelope and internal loads, EnergyPlus warnings.
+  - [EnergyPlus model](docs/environment/energyplus-model.md): time step, heat pump, water loops,
+    buffer tank and circuits, envelope and internal loads, EnergyPlus warnings.
 - **[Controllers](docs/controllers/README.md)**
   - [Rule-based controller](docs/controllers/rbc.md): control rules of the valves and the supply
     temperature, parameters, evaluation, custom controllers.

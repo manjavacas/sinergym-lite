@@ -44,6 +44,14 @@ ENV_ID = 'Eplus-hp_hf_heating_residential-stockholm-discrete-v1'
 ZONES = ('living', 'kitchen', 'bed1', 'bed2', 'bed3')
 # Zones with a thermostat-controlled circuit
 BATHROOMS = ('bath', 'bath2', 'bath3')
+# Electric power of the pumps: heating water loop and heat pump loop
+PUMPS = ('circulation_pump_electricity_rate', 'charging_pump_electricity_rate')
+# Water volume [L] that the heat pump heats in its on/off cycles: the buffer tank
+BUFFER_VOLUME = 200.0
+# Temperature swing [K] of the buffer tank in each on/off cycle of the heat pump
+CYCLE_TEMPERATURE_SWING = 5.0
+# Volumetric heat capacity of water [J/(L K)]
+WATER_HEAT_CAPACITY = 4186.0
 # Comfort range of the air temperature [C], used when the data has no comfort columns
 COMFORT = (19.0, 21.0)
 # Reward terms added to each row of the episode data
@@ -236,6 +244,47 @@ def control_step_rewards(
     return data['reward'].iloc[last_rows]
 
 
+def compressor_starts(
+    data: pd.DataFrame,
+    step_size: Optional[float] = None,
+    volume: float = BUFFER_VOLUME,
+    swing: float = CYCLE_TEMPERATURE_SWING,
+) -> pd.Series:
+    """Estimate the compressor starts of the heat pump in each simulation step.
+
+    Below its minimum part-load ratio, EnergyPlus runs the heat pump in on/off cycles within
+    the step and reports the fraction of the step with the compressor on
+    (``heat_pump_cycling_ratio``, ``r``). Each cycle heats ``volume`` litres of water by
+    ``swing`` kelvin at the net rate ``P - Q`` and lets them cool at the rate ``Q``, where
+    ``Q`` is the heat delivered (``heat_pump_heating_rate``) and ``P = Q / r`` the output
+    while running, so a step of ``dt`` seconds has ``r (1 - r) P dt / (c volume swing)``
+    cycles (``c`` = ``WATER_HEAT_CAPACITY``). A step in which the heat pump runs without
+    cycling after a step off adds one start.
+
+    Args:
+        data (pd.DataFrame): Episode data (one row per simulation step) returned by
+            :func:`run_episode` or read with :func:`load_run`, with the columns
+            ``heat_pump_cycling_ratio``, ``heat_pump_heating_rate`` and
+            ``heat_pump_part_load_ratio``.
+        step_size (Optional[float]): Simulation step [s]. Defaults to
+            ``data.attrs['step_size']``.
+        volume (float): Water volume heated in each cycle [L]. Defaults to ``BUFFER_VOLUME``.
+        swing (float): Temperature swing of the water in each cycle [K]. Defaults to
+            ``CYCLE_TEMPERATURE_SWING``.
+
+    Returns:
+        pd.Series: Estimated starts of each step (not an integer).
+    """
+    step_size = step_size or data.attrs['step_size']
+    on = data['heat_pump_part_load_ratio'] > 0
+    ratio = data['heat_pump_cycling_ratio']
+    cycling = on & (ratio < 1)
+    output = data['heat_pump_heating_rate'] / ratio.where(cycling)
+    cycles = ratio * (1 - ratio) * output * step_size / (WATER_HEAT_CAPACITY * volume * swing)
+    restarts = on & ~cycling & ~on.shift(fill_value=True)
+    return cycles.where(cycling, 0.0) + restarts.astype(float)
+
+
 def summarize(
     data: pd.DataFrame,
     step_size: Optional[float] = None,
@@ -255,10 +304,13 @@ def summarize(
 
     Returns:
         Dict[str, Any]: Metrics. Energies in kWh, temperatures in C, percentages of the
-        simulation steps, ``violation_Kh`` = sum over zones and steps of the distance to the
-        comfort range (see :func:`comfort_bounds`) multiplied by the step length in hours,
-        and ``reward`` = sum of the rewards of the control steps
-        (:func:`control_step_rewards`).
+        simulation steps, ``pump_electricity_kWh`` = electricity of the pumps in ``PUMPS``
+        found in the data, ``heat_pump_cycling_%`` = steps with the heat pump cycling below
+        its minimum part-load ratio and ``heat_pump_starts`` = estimated compressor starts
+        (:func:`compressor_starts`), both None without ``heat_pump_cycling_ratio``,
+        ``violation_Kh`` = sum over zones and steps of the distance to the comfort range (see
+        :func:`comfort_bounds`) multiplied by the step length in hours, and ``reward`` = sum of
+        the rewards of the control steps (:func:`control_step_rewards`).
     """
     step_size = step_size or data.attrs['step_size']
     control_step_size = control_step_size or data.attrs.get('control_step_size', step_size)
@@ -282,6 +334,8 @@ def summarize(
     heat_pump_on = data['heat_pump_part_load_ratio'] > 0
     electricity_hp = kwh('heat_pump_electricity_rate')
     heat = kwh('heat_pump_heating_rate')
+    cycles = 'heat_pump_cycling_ratio' in data
+    cycling = heat_pump_on & (data['heat_pump_cycling_ratio'] < 1) if cycles else None
 
     return {
         'start': str(data.index[0] - timedelta(hours=hours)),  # start of the first step
@@ -291,9 +345,13 @@ def summarize(
         'control_step_s': control_step_size,
         'hvac_electricity_kWh': round(kwh('hvac_electricity_demand_rate'), 1),
         'heat_pump_electricity_kWh': round(electricity_hp, 1),
-        'pump_electricity_kWh': round(kwh('circulation_pump_electricity_rate'), 1),
+        'pump_electricity_kWh': round(sum(kwh(pump) for pump in PUMPS if pump in data), 1),
         'heat_delivered_kWh': round(heat, 1),
         'seasonal_COP': round(heat / electricity_hp, 2) if electricity_hp else None,
+        'heat_pump_cycling_%': round(float(cycling.mean()) * 100, 1) if cycles else None,
+        'heat_pump_starts': (
+            round(float(compressor_starts(data, step_size).sum())) if cycles else None
+        ),
         'zone_T_mean': round(float(temps.mean()), 2),
         'zone_T_min': round(float(temps.min()), 2),
         'zone_T_max': round(float(temps.max()), 2),

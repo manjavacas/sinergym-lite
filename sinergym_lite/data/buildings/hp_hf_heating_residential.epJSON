@@ -12,6 +12,14 @@
                     "availability_manager_object_type": "AvailabilityManager:Scheduled"
                 }
             ]
+        },
+        "HP Loop AvailabilityManager List": {
+            "managers": [
+                {
+                    "availability_manager_name": "HW Loop Availability",
+                    "availability_manager_object_type": "AvailabilityManager:Scheduled"
+                }
+            ]
         }
     },
     "Branch": {
@@ -164,6 +172,76 @@
                     "component_outlet_node_name": "Heat Pump Water Outlet Node"
                 }
             ]
+        },
+        "Buffer Tank Use Side Branch": {
+            "components": [
+                {
+                    "component_object_type": "WaterHeater:Stratified",
+                    "component_name": "Buffer Tank",
+                    "component_inlet_node_name": "Buffer Tank Use Side Inlet Node",
+                    "component_outlet_node_name": "Buffer Tank Use Side Outlet Node"
+                }
+            ]
+        },
+        "HP Loop Supply Side Inlet Branch": {
+            "components": [
+                {
+                    "component_object_type": "Pump:VariableSpeed",
+                    "component_name": "HP Loop Supply Pump",
+                    "component_inlet_node_name": "HP Loop Supply Side Inlet",
+                    "component_outlet_node_name": "HP Loop Supply Pump Water Outlet Node"
+                }
+            ]
+        },
+        "HP Loop Supply Side Outlet Branch": {
+            "components": [
+                {
+                    "component_object_type": "Pipe:Adiabatic",
+                    "component_name": "HP Loop Supply Side Outlet Branch Pipe",
+                    "component_inlet_node_name": "HP Loop Supply Side Outlet Branch Pipe Inlet",
+                    "component_outlet_node_name": "HP Loop Supply Side Outlet"
+                }
+            ]
+        },
+        "HP Loop Demand Side Inlet Branch": {
+            "components": [
+                {
+                    "component_object_type": "Pipe:Adiabatic",
+                    "component_name": "HP Loop Demand Side Inlet Branch Pipe",
+                    "component_inlet_node_name": "HP Loop Demand Side Inlet",
+                    "component_outlet_node_name": "HP Loop Demand Side Inlet Branch Pipe Outlet"
+                }
+            ]
+        },
+        "Buffer Tank Source Side Branch": {
+            "components": [
+                {
+                    "component_object_type": "WaterHeater:Stratified",
+                    "component_name": "Buffer Tank",
+                    "component_inlet_node_name": "Buffer Tank Source Side Inlet Node",
+                    "component_outlet_node_name": "Buffer Tank Source Side Outlet Node"
+                }
+            ]
+        },
+        "HP Loop Demand Bypass Branch": {
+            "components": [
+                {
+                    "component_object_type": "Pipe:Adiabatic",
+                    "component_name": "HP Loop Demand Bypass Pipe",
+                    "component_inlet_node_name": "HP Loop Demand Bypass Inlet Node",
+                    "component_outlet_node_name": "HP Loop Demand Bypass Outlet Node"
+                }
+            ]
+        },
+        "HP Loop Demand Side Outlet Branch": {
+            "components": [
+                {
+                    "component_object_type": "Pipe:Adiabatic",
+                    "component_name": "HP Loop Demand Side Outlet Branch Pipe",
+                    "component_inlet_node_name": "HP Loop Demand Side Outlet Branch Pipe Inlet",
+                    "component_outlet_node_name": "HP Loop Demand Side Outlet"
+                }
+            ]
         }
     },
     "BranchList": {
@@ -213,10 +291,39 @@
                     "branch_name": "HW Loop Supply Side Inlet Branch"
                 },
                 {
-                    "branch_name": "Heat Pump Branch"
+                    "branch_name": "Buffer Tank Use Side Branch"
                 },
                 {
                     "branch_name": "HW Loop Supply Side Outlet Branch"
+                }
+            ]
+        },
+        "HP Loop Supply Side Branches": {
+            "branches": [
+                {
+                    "branch_name": "HP Loop Supply Side Inlet Branch"
+                },
+                {
+                    "branch_name": "Heat Pump Branch"
+                },
+                {
+                    "branch_name": "HP Loop Supply Side Outlet Branch"
+                }
+            ]
+        },
+        "HP Loop Demand Side Branches": {
+            "branches": [
+                {
+                    "branch_name": "HP Loop Demand Side Inlet Branch"
+                },
+                {
+                    "branch_name": "Buffer Tank Source Side Branch"
+                },
+                {
+                    "branch_name": "HP Loop Demand Bypass Branch"
+                },
+                {
+                    "branch_name": "HP Loop Demand Side Outlet Branch"
                 }
             ]
         }
@@ -2685,10 +2792,29 @@
         "HW Loop Supply Mixer": {
             "branches": [
                 {
-                    "inlet_branch_name": "Heat Pump Branch"
+                    "inlet_branch_name": "Buffer Tank Use Side Branch"
                 }
             ],
             "outlet_branch_name": "HW Loop Supply Side Outlet Branch"
+        },
+        "HP Loop Supply Mixer": {
+            "branches": [
+                {
+                    "inlet_branch_name": "Heat Pump Branch"
+                }
+            ],
+            "outlet_branch_name": "HP Loop Supply Side Outlet Branch"
+        },
+        "HP Loop Demand Mixer": {
+            "branches": [
+                {
+                    "inlet_branch_name": "Buffer Tank Source Side Branch"
+                },
+                {
+                    "inlet_branch_name": "HP Loop Demand Bypass Branch"
+                }
+            ],
+            "outlet_branch_name": "HP Loop Demand Side Outlet Branch"
         }
     },
     "Connector:Splitter": {
@@ -2730,10 +2856,29 @@
         "HW Loop Supply Splitter": {
             "branches": [
                 {
-                    "outlet_branch_name": "Heat Pump Branch"
+                    "outlet_branch_name": "Buffer Tank Use Side Branch"
                 }
             ],
             "inlet_branch_name": "HW Loop Supply Side Inlet Branch"
+        },
+        "HP Loop Supply Splitter": {
+            "branches": [
+                {
+                    "outlet_branch_name": "Heat Pump Branch"
+                }
+            ],
+            "inlet_branch_name": "HP Loop Supply Side Inlet Branch"
+        },
+        "HP Loop Demand Splitter": {
+            "branches": [
+                {
+                    "outlet_branch_name": "Buffer Tank Source Side Branch"
+                },
+                {
+                    "outlet_branch_name": "HP Loop Demand Bypass Branch"
+                }
+            ],
+            "inlet_branch_name": "HP Loop Demand Side Inlet Branch"
         }
     },
     "ConnectorList": {
@@ -2747,6 +2892,18 @@
             "connector_1_name": "HW Loop Supply Splitter",
             "connector_1_object_type": "Connector:Splitter",
             "connector_2_name": "HW Loop Supply Mixer",
+            "connector_2_object_type": "Connector:Mixer"
+        },
+        "HP Loop Demand Side Connectors": {
+            "connector_1_name": "HP Loop Demand Splitter",
+            "connector_1_object_type": "Connector:Splitter",
+            "connector_2_name": "HP Loop Demand Mixer",
+            "connector_2_object_type": "Connector:Mixer"
+        },
+        "HP Loop Supply Side Connectors": {
+            "connector_1_name": "HP Loop Supply Splitter",
+            "connector_1_object_type": "Connector:Splitter",
+            "connector_2_name": "HP Loop Supply Mixer",
             "connector_2_object_type": "Connector:Mixer"
         }
     },
@@ -3945,6 +4102,13 @@
                     "node_name": "HW Loop Supply Side Outlet"
                 }
             ]
+        },
+        "HP Loop Setpoint Manager Node List": {
+            "nodes": [
+                {
+                    "node_name": "HP Loop Supply Side Outlet"
+                }
+            ]
         }
     },
     "OtherEquipment": {
@@ -4293,10 +4457,34 @@
         "HW Loop Demand Bypass Pipe": {
             "inlet_node_name": "HW Loop Demand Bypass Inlet Node",
             "outlet_node_name": "HW Loop Demand Bypass Outlet Node"
+        },
+        "HP Loop Supply Side Outlet Branch Pipe": {
+            "inlet_node_name": "HP Loop Supply Side Outlet Branch Pipe Inlet",
+            "outlet_node_name": "HP Loop Supply Side Outlet"
+        },
+        "HP Loop Demand Side Inlet Branch Pipe": {
+            "inlet_node_name": "HP Loop Demand Side Inlet",
+            "outlet_node_name": "HP Loop Demand Side Inlet Branch Pipe Outlet"
+        },
+        "HP Loop Demand Bypass Pipe": {
+            "inlet_node_name": "HP Loop Demand Bypass Inlet Node",
+            "outlet_node_name": "HP Loop Demand Bypass Outlet Node"
+        },
+        "HP Loop Demand Side Outlet Branch Pipe": {
+            "inlet_node_name": "HP Loop Demand Side Outlet Branch Pipe Inlet",
+            "outlet_node_name": "HP Loop Demand Side Outlet"
         }
     },
     "PlantEquipmentList": {
         "HW Loop Scheme 1 Range 1 Equipment List": {
+            "equipment": [
+                {
+                    "equipment_object_type": "WaterHeater:Stratified",
+                    "equipment_name": "Buffer Tank"
+                }
+            ]
+        },
+        "HP Loop Scheme 1 Range 1 Equipment List": {
             "equipment": [
                 {
                     "equipment_object_type": "HeatPump:PlantLoop:EIR:Heating",
@@ -4310,11 +4498,21 @@
             "load_range_1_lower_limit": 0.0,
             "load_range_1_upper_limit": 1000000000000000.0,
             "range_1_equipment_list_name": "HW Loop Scheme 1 Range 1 Equipment List"
+        },
+        "HP Loop Scheme 1": {
+            "load_range_1_lower_limit": 0.0,
+            "load_range_1_upper_limit": 1000000000000000.0,
+            "range_1_equipment_list_name": "HP Loop Scheme 1 Range 1 Equipment List"
         }
     },
     "PlantEquipmentOperationSchemes": {
         "HW Loop Operation": {
             "control_scheme_1_name": "HW Loop Scheme 1",
+            "control_scheme_1_object_type": "PlantEquipmentOperation:HeatingLoad",
+            "control_scheme_1_schedule_name": "Heat Source Availability"
+        },
+        "HP Loop Operation": {
+            "control_scheme_1_name": "HP Loop Scheme 1",
             "control_scheme_1_object_type": "PlantEquipmentOperation:HeatingLoad",
             "control_scheme_1_schedule_name": "Heat Source Availability"
         }
@@ -4342,6 +4540,29 @@
             "plant_side_inlet_node_name": "HW Loop Supply Side Inlet",
             "plant_side_outlet_node_name": "HW Loop Supply Side Outlet",
             "pressure_simulation_type": "None"
+        },
+        "HP Loop": {
+            "availability_manager_list_name": "HP Loop AvailabilityManager List",
+            "common_pipe_simulation": "None",
+            "demand_side_branch_list_name": "HP Loop Demand Side Branches",
+            "demand_side_connector_list_name": "HP Loop Demand Side Connectors",
+            "demand_side_inlet_node_name": "HP Loop Demand Side Inlet",
+            "demand_side_outlet_node_name": "HP Loop Demand Side Outlet",
+            "fluid_type": "Water",
+            "load_distribution_scheme": "SequentialLoad",
+            "loop_temperature_setpoint_node_name": "HP Loop Supply Side Outlet",
+            "maximum_loop_flow_rate": "Autosize",
+            "maximum_loop_temperature": 60.0,
+            "minimum_loop_flow_rate": 0.0,
+            "minimum_loop_temperature": 5.0,
+            "plant_equipment_operation_scheme_name": "HP Loop Operation",
+            "plant_loop_demand_calculation_scheme": "SingleSetpoint",
+            "plant_loop_volume": "Autocalculate",
+            "plant_side_branch_list_name": "HP Loop Supply Side Branches",
+            "plant_side_connector_list_name": "HP Loop Supply Side Connectors",
+            "plant_side_inlet_node_name": "HP Loop Supply Side Inlet",
+            "plant_side_outlet_node_name": "HP Loop Supply Side Outlet",
+            "pressure_simulation_type": "None"
         }
     },
     "Pump:VariableSpeed": {
@@ -4358,6 +4579,21 @@
             "inlet_node_name": "HW Loop Supply Side Inlet",
             "motor_efficiency": 0.9,
             "outlet_node_name": "HW Loop Supply Pump Water Outlet Node",
+            "pump_control_type": "Intermittent"
+        },
+        "HP Loop Supply Pump": {
+            "coefficient_1_of_the_part_load_performance_curve": 0.0,
+            "coefficient_2_of_the_part_load_performance_curve": 1.0,
+            "coefficient_3_of_the_part_load_performance_curve": 0.0,
+            "coefficient_4_of_the_part_load_performance_curve": 0.0,
+            "design_maximum_flow_rate": "Autosize",
+            "design_minimum_flow_rate": 0.0,
+            "design_power_consumption": "Autosize",
+            "design_pump_head": 20000.0,
+            "fraction_of_motor_inefficiencies_to_fluid_stream": 0.0,
+            "inlet_node_name": "HP Loop Supply Side Inlet",
+            "motor_efficiency": 0.9,
+            "outlet_node_name": "HP Loop Supply Pump Water Outlet Node",
             "pump_control_type": "Intermittent"
         }
     },
@@ -6936,6 +7172,23 @@
                     "field": 1.0
                 }
             ]
+        },
+        "Buffer Tank Ambient Temperature": {
+            "schedule_type_limits_name": "Temperature",
+            "data": [
+                {
+                    "field": "Through: 12/31"
+                },
+                {
+                    "field": "For: AllDays"
+                },
+                {
+                    "field": "Until: 24:00"
+                },
+                {
+                    "field": 15.0
+                }
+            ]
         }
     },
     "ScheduleTypeLimits": {
@@ -6966,6 +7219,11 @@
             "control_variable": "Temperature",
             "schedule_name": "Supply Water Temperature Setpoint",
             "setpoint_node_or_nodelist_name": "HW Loop Setpoint Manager Node List"
+        },
+        "HP Loop Setpoint Manager": {
+            "control_variable": "Temperature",
+            "schedule_name": "Supply Water Temperature Setpoint",
+            "setpoint_node_or_nodelist_name": "HP Loop Setpoint Manager Node List"
         }
     },
     "Shading:Building:Detailed": {
@@ -7152,6 +7410,12 @@
     "Sizing:Plant": {
         "Sizing:Plant 1": {
             "plant_or_condenser_loop_name": "HW Loop",
+            "loop_type": "Heating",
+            "design_loop_exit_temperature": 35.0,
+            "loop_design_temperature_difference": 5.0
+        },
+        "Sizing:Plant 2": {
+            "plant_or_condenser_loop_name": "HP Loop",
             "loop_type": "Heating",
             "design_loop_exit_temperature": 35.0,
             "loop_design_temperature_difference": 5.0
@@ -7514,6 +7778,41 @@
     "Version": {
         "Version 1": {
             "version_identifier": "26.1"
+        }
+    },
+    "WaterHeater:Stratified": {
+        "Buffer Tank": {
+            "tank_volume": 0.2,
+            "tank_height": 1.2,
+            "tank_shape": "VerticalCylinder",
+            "maximum_temperature_limit": 60.0,
+            "heater_priority_control": "MasterSlave",
+            "heater_1_setpoint_temperature_schedule_name": "Supply Water Temperature Setpoint",
+            "heater_1_capacity": 0.0,
+            "heater_1_height": 0.0,
+            "heater_2_setpoint_temperature_schedule_name": "Supply Water Temperature Setpoint",
+            "heater_2_capacity": 0.0,
+            "heater_2_height": 0.0,
+            "heater_fuel_type": "Electricity",
+            "heater_thermal_efficiency": 1.0,
+            "ambient_temperature_indicator": "Schedule",
+            "ambient_temperature_schedule_name": "Buffer Tank Ambient Temperature",
+            "uniform_skin_loss_coefficient_per_unit_area_to_ambient_temperature": 0.725,
+            "use_side_inlet_node_name": "Buffer Tank Use Side Inlet Node",
+            "use_side_outlet_node_name": "Buffer Tank Use Side Outlet Node",
+            "use_side_effectiveness": 1.0,
+            "use_side_inlet_height": 0.0,
+            "use_side_outlet_height": 1.2,
+            "source_side_inlet_node_name": "Buffer Tank Source Side Inlet Node",
+            "source_side_outlet_node_name": "Buffer Tank Source Side Outlet Node",
+            "source_side_effectiveness": 1.0,
+            "source_side_inlet_height": 1.2,
+            "source_side_outlet_height": 0.0,
+            "inlet_mode": "Fixed",
+            "use_side_design_flow_rate": 0.000575,
+            "source_side_design_flow_rate": 0.000575,
+            "number_of_nodes": 10,
+            "source_side_flow_control_mode": "StorageTank"
         }
     },
     "WindowMaterial:Gas": {

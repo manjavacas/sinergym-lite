@@ -6,8 +6,8 @@
 # sinergym-lite
 
 sinergym-lite is a lightweight version of [Sinergym](https://github.com/ugr-sail/sinergym). This framework allows the definition and execution of EnergyPlus building simulations as [Gymnasium](https://gymnasium.farama.org/) environments. The HVAC control test environment provided in sinergym-lite is a two-storey house in
-Stockholm with floor heating fed by an air-to-water heat pump; the agent controls the valves
-of 5 floor heating circuits and the supply water temperature.
+Stockholm with floor heating fed by an air-to-water heat pump through a buffer tank; the
+agent controls the valves of 5 floor heating circuits and the supply water temperature.
 
 ```bash
 git clone https://github.com/manjavacas/sinergym-lite.git && cd sinergym-lite
@@ -19,8 +19,8 @@ uv run python scripts/rl.py              # train and evaluate an agent
 - **[Environments](environment/README.md)**
   - [Gymnasium envs](environment/environments.md): environment ids, steps, weather noise and
     seeds, action spaces, observation variables, reward functions, wrappers, Python API.
-  - [EnergyPlus model](environment/energyplus-model.md): time step, heat pump, water loop
-    and circuits, envelope and internal loads, EnergyPlus warnings.
+  - [EnergyPlus model](environment/energyplus-model.md): time step, heat pump, water loops,
+    buffer tank and circuits, envelope and internal loads, EnergyPlus warnings.
 - **[Controllers](controllers/README.md)**
   - [Rule-based controller](controllers/rbc.md): control rules of the valves and the supply
     temperature, parameters, evaluation, custom controllers.
