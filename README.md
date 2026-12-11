@@ -14,13 +14,11 @@
 sinergym-lite is a lightweight framework, derived from
 [Sinergym](https://github.com/ugr-sail/sinergym), that runs [EnergyPlus](https://energyplus.net/)
 building simulations and exposes them as [Gymnasium](https://gymnasium.farama.org/)
-environments, to develop and evaluate HVAC controllers, from rule-based controllers to
+environments. It enables the development and evaluation HVAC controllers, from rule-based control to
 reinforcement learning agents.
 
 - **Environments defined in YAML files**: building model, weather, observed variables,
   actuators, action spaces and reward function.
-- **Simulation and control steps**: the agent can act less often than EnergyPlus simulates;
-  the observations of every simulation step remain available.
 - **Stochastic episodes**: weather noise (enabled by default) and optional random comfort
   setpoints, reproducible with seeds.
 - **Action spaces for every algorithm**: discrete and continuous variants of the same
@@ -33,7 +31,7 @@ reinforcement learning agents.
 
 ## Test environment
 
-The repository includes one building: a two-storey house in Stockholm heated by hydronic
+The repository includes a single building: a two-storey house in Stockholm heated by hydronic
 floor heating, an air-to-water heat pump and a buffer tank. A controller sets the supply water
 temperature of the heat pump and opens or closes the valves of the 5 main floor heating
 circuits. See [Gymnasium envs](docs/environment/environments.md).
@@ -56,11 +54,13 @@ confirmation, it deletes `.venv/`, `.energyplus/`, the outputs and results in `o
 caches, and installs everything again. Source files are not modified.
 
 ```bash
-./setup.sh -y                      # restore without confirmation
-./setup.sh -y --keep-energyplus    # restore without downloading EnergyPlus again
+./setup.sh -y                      # fresh install 
+./setup.sh -y --keep-energyplus    # fresh install without downloading EnergyPlus again
 ```
 
 ## Quick start
+
+Different base scripts are included for different controllers and functionalities:
 
 ```bash
 uv run python scripts/rbc.py             # rule-based controller, one heating season, 3 seeds
@@ -68,8 +68,9 @@ uv run python scripts/rand.py            # random actions
 uv run python scripts/rl.py              # train and evaluate the agent of scripts/config_rl.yaml
 uv run python scripts/rl_tuning.py       # tune its hyperparameters (config_rl_tuning.yaml)
 uv run python scripts/plot_results.py    # compare the results (out/plots)
-uv run pytest                            # tests
 ```
+
+Basic usage example:
 
 ```python
 import gymnasium as gym
@@ -81,7 +82,7 @@ obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
 env.close()
 ```
 
-Results are written to `out/` (`SINERGYM_OUTPUT_DIR` sets another folder).
+Results are written to `out/` by default.
 
 ## Documentation
 
