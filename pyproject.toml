@@ -1,7 +1,7 @@
 # -------------------------------- Package -------------------------------- #
 [project]
 name = "sinergym-lite"
-version = "0.1.0"
+version = "1.0.0"
 description = "EnergyPlus building simulations as Gymnasium environments for HVAC control with reinforcement learning"
 authors = [
     { name = "Antonio Manjavacas" },
