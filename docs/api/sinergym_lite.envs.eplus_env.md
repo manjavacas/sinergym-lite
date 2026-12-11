@@ -85,7 +85,7 @@ Create the building model, the EnergyPlus simulator and the spaces.
 | `actuators` | `Dict[str, Tuple[str, str, str]]` | Actuators controlled by the agent: `{name: (component type, control type, actuator key)}`. Defaults to {}. |
 | `context` | `Dict[str, Tuple[str, str, str]]` | Actuators not controlled by the agent that can be changed during the episode with `update_context`, with the same format as `actuators`. Defaults to {}. |
 | `initial_context` | `Optional[List[float]]` | Context values applied at every reset. Defaults to None. |
-| `weather_variability` | `Optional[WeatherVariability]` | Ornstein-Uhlenbeck noise added to EPW columns at every reset: `{column: (sigma, mu, tau)}` or `{column: (sigma, mu, tau, (min, max))}`. Defaults to None (no noise). |
+| `weather_variability` | `Optional[WeatherVariability]` | Ornstein-Uhlenbeck noise added to EPW columns at every reset: `{column: (sigma, mu, tau)}`, `{column: (sigma, mu, tau, (min, max))}` or `{column: {'sigma', 'tau', 'mu', 'mode', 'range', 'group'}}` (see `parse_weather_variability`). Defaults to None (no noise). |
 | `actions_per_hour` | `Optional[int]` | Agent actions per hour. It must divide the simulation steps per hour of the building model. Defaults to None (one action per simulation step). |
 | `reward` | `Type[BaseReward]` | Reward class. Defaults to LinearReward. |
 | `reward_kwargs` | `Dict[str, Any]` | Arguments of the reward class. Defaults to {}. |
@@ -120,7 +120,7 @@ with the actuator values of the building model.
 | Name | Type | Description |
 |---|---|---|
 | `seed` | `Optional[int]` | Seed of the random generator. Defaults to None (the generator continues its sequence). |
-| `options` | `Optional[Dict[str, Any]]` | `weather_variability` and/or `initial_context` for this episode. Defaults to the constructor values. |
+| `options` | `Optional[Dict[str, Any]]` | `weather_variability` and/or `initial_context` for this episode; the keys left out take the constructor values (`{'weather_variability': None}` disables the weather noise of the episode). Defaults to None (the constructor values). |
 
 **Returns** `Tuple[np.ndarray, Dict[str, Any]]`: First observation and info dict.
 

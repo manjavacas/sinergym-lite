@@ -58,7 +58,7 @@ Adapts the model to the weather location, the configured variables and meters an
 | `weather_files` | `List[str]` | Candidate weather files; one is drawn at random per episode. |
 | `ddy_model` | `IDF` | eppy model of the DDY file of the current weather. |
 | `weather_data` | `Weather` | EPW data of the current weather. |
-| `weather_variability_config` | `Optional[dict]` | Noise parameters per EPW column, `(sigma, mu, tau[, var_range])`, of the last episode with noise, or None. |
+| `weather_variability_config` | `Optional[dict]` | Noise settings per EPW column of the current episode, with the values drawn for the episode (see `parse_weather_variability`), or None when the episode has no weather noise. |
 | `workspace_path` | `str` | Output folder of the environment. |
 | `episode_path` | `str` | Output folder of the current episode ('' before the first one). |
 | `max_ep_store` | `int` | Number of episode folders kept in the workspace. |
@@ -192,23 +192,24 @@ and design days.
 
 ```python
 def apply_weather_variability(
-    weather_variability: Optional[Dict[str, Tuple[Union[float, Tuple[float, float]], Union[float, Tuple[float, float]], Union[float, Tuple[float, float]], Optional[Tuple[float, float]]]]] = None,
+    weather_variability: Optional[Mapping[str, NoiseSettings]] = None,
 ) -> str
 ```
 
 Write the episode EPW file, adding Ornstein-Uhlenbeck noise if configured.
 
-`weather_variability` maps EPW columns (e.g. 'Dry Bulb Temperature') to
-`(sigma, mu, tau[, var_range])` (tuples or lists). sigma, mu and tau are numbers or
-`(low, high)` pairs from which a value is drawn uniformly for the episode; the
-optional `var_range` is a `(min, max)` clipping range. The resulting parameters are
-stored in `weather_variability_config`.
+`weather_variability` maps EPW columns (e.g. 'Dry Bulb Temperature') to noise
+settings (see `parse_weather_variability`).
+Settings given as `(low, high)` ranges are drawn for the episode; the resulting
+settings are stored in `weather_variability_config` (None without noise). The
+noise and the update of the dependent columns are described in
+`ornstein_uhlenbeck_process`.
 
 **Arguments**
 
 | Name | Type | Description |
 |---|---|---|
-| `weather_variability` | `Optional[Dict[str, Tuple]]` | Noise parameters per EPW column. Defaults to None (the weather is written without noise). |
+| `weather_variability` | `Optional[Mapping[str, NoiseSettings]]` | Noise settings per EPW column. Defaults to None (the weather is written without noise). |
 
 **Returns** `str`: Path of the EPW file written in the episode folder, with the suffix '_OU_Noise' when noise is applied.
 
@@ -216,7 +217,7 @@ stored in `weather_variability_config`.
 
 | Exception | Condition |
 |---|---|
-| `ValueError` | If sigma, mu or tau is neither a number nor a (low, high) pair. |
+| `ValueError` | If the noise settings are not valid. |
 
 #### `ModelJSON.get_schedulers`
 

@@ -1,15 +1,13 @@
-"""Helper functions: dynamic imports, dates, weather noise and YAML configuration parsing."""
+"""Helper functions: dynamic imports, dates and YAML configuration parsing."""
 
 import importlib
 import importlib.util
 import os
-from copy import deepcopy
 from datetime import datetime, timedelta
-from typing import Any, Dict, Optional, Tuple, Union
+from typing import Any, Dict, Tuple
 
 import gymnasium as gym
 import numpy as np
-import pandas as pd
 from eppy.modeleditor import IDF
 
 from sinergym_lite.utils.constants import LOG_COMMON_LEVEL
@@ -101,68 +99,6 @@ def eppy_element_to_dict(element: IDF) -> Dict[str, Dict[str, str]]:
         if fieldname not in {'Name', 'key'} and element[fieldname] != ''  # type: ignore
     }
     return {getattr(element, 'Name', '').lower(): fields}
-
-
-# ------------------------------- Weather noise ------------------------------- #
-
-
-def ornstein_uhlenbeck_process(
-    data: pd.DataFrame,
-    variability_config: Dict[
-        str,
-        Union[Tuple[float, float, float], Tuple[float, float, float, Tuple[float, float]]],
-    ],
-    np_random: Optional[np.random.Generator] = None,
-) -> pd.DataFrame:
-    """Add Ornstein-Uhlenbeck noise to columns of a weather data frame.
-
-    The noise follows ``dx = -(x - mu) / tau dt + sigma sqrt(2 / tau) dW`` with ``dt`` = 1
-    row (one hour in an EPW file).
-
-    Args:
-        data (pd.DataFrame): Weather data (one row per time step).
-        variability_config (Dict): ``{column: (sigma, mu, tau)}`` or
-            ``{column: (sigma, mu, tau, (min, max))}``; the optional range clips the result.
-        np_random (Optional[np.random.Generator]): Random generator. Defaults to a new
-            unseeded generator.
-
-    Returns:
-        pd.DataFrame: Copy of ``data`` with the noise added.
-
-    Raises:
-        ValueError: If the parameters of a column do not have 3 or 4 elements.
-    """
-    data_mod = deepcopy(data)
-    rng = np_random if np_random is not None else np.random.default_rng()
-    n = data_mod.shape[0]
-    dt = 1.0
-
-    for variable, params in variability_config.items():
-        if len(params) == 3:
-            sigma, mu, tau = params
-            var_range = None
-        elif len(params) == 4:
-            sigma, mu, tau, var_range = params
-        else:
-            raise ValueError(
-                f"Invalid parameters for variable '{variable}': {params}. "
-                'Expected (sigma, mu, tau) or (sigma, mu, tau, var_range).'
-            )
-
-        sigma_bis = sigma * np.sqrt(2.0 / tau)
-        noise = np.zeros(n)
-        for i in range(n - 1):
-            noise[i + 1] = (
-                noise[i]
-                + dt * (-(noise[i] - mu) / tau)
-                + sigma_bis * np.sqrt(dt) * rng.standard_normal()
-            )
-        data_mod[variable] += noise
-
-        if var_range is not None:
-            data_mod[variable] = data_mod[variable].clip(lower=var_range[0], upper=var_range[1])
-
-    return data_mod
 
 
 # ---------------------------- YAML configuration ---------------------------- #
@@ -303,14 +239,6 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
         logger.error(msg)
         raise ValueError(msg)
 
-    # YAML lists -> tuples, the format expected by the noise parameters
-    weather_variability = conf.get('weather_variability')
-    if weather_variability:
-        weather_variability = {
-            var: tuple(tuple(p) if isinstance(p, list) else p for p in params)
-            for var, params in weather_variability.items()
-        }
-
     base_kwargs = {
         'building_file': conf['building_file'],
         'action_space': parse_space(conf['action_space']),
@@ -320,7 +248,7 @@ def convert_conf_to_env_parameters(conf: Dict[str, Any]) -> Dict[str, Dict[str, 
         'actuators': actuators,
         'context': context,
         'initial_context': conf.get('initial_context'),
-        'weather_variability': weather_variability or None,
+        'weather_variability': conf.get('weather_variability') or None,
         'actions_per_hour': conf.get('actions_per_hour'),
         'reward': import_from_path(conf['reward']),
         'reward_kwargs': conf['reward_kwargs'],

@@ -1,7 +1,7 @@
 # Gymnasium envs
 
 This page describes the registered environments: the building and its heating system, the
-environment ids, the simulation and control steps, the weather noise and the seeds, the
+environment ids, the simulation and control steps, the weather variability and the seeds, the
 action and observation spaces, the reward functions, the wrappers and the information
 returned at every step. It ends with the Python API to create, configure and run an
 environment.
@@ -11,7 +11,12 @@ environment.
 - [Overview](#overview)
 - [Environment ids](#environment-ids)
 - [Simulation and control steps](#simulation-and-control-steps)
-- [Weather noise and seeds](#weather-noise-and-seeds)
+- [Weather variability](#weather-variability)
+  - [Default noise](#default-noise)
+  - [Consistency of the weather file](#consistency-of-the-weather-file)
+  - [Settings](#settings)
+  - [Usage examples](#usage-examples)
+  - [Random generator and seeds](#random-generator-and-seeds)
 - [Action spaces](#action-spaces)
 - [Observations](#observations)
 - [Reward functions](#reward-functions)
@@ -27,7 +32,7 @@ environment.
 |---|---|
 | Building | Two-storey house (kitchen, living room, 3 bedrooms, 3 bathrooms and an unheated attic), [hp_hf_heating_residential.epJSON](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/buildings/hp_hf_heating_residential.epJSON) |
 | System | Hydronic floor heating: 8 circuits fed by an air-to-water heat pump (`HeatPump:PlantLoop:EIR:Heating`) through a 200 L buffer tank (`WaterHeater:Stratified`) |
-| Weather | Stockholm Arlanda (IWEC), with Ornstein-Uhlenbeck noise on the outdoor temperature and humidity |
+| Weather | Stockholm Arlanda (IWEC), with Ornstein-Uhlenbeck noise on the outdoor temperature, humidity, solar radiation and wind |
 | Episode | Heating season, 1 October 2022 - 30 April 2023 (both included) |
 | Steps | Simulation and control step of 30 minutes (10 176 control steps per episode) |
 | Configuration | [hp_hf_heating_residential.yaml](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/default_configuration/hp_hf_heating_residential.yaml) |
@@ -95,12 +100,181 @@ Examples: [environment.py](../examples/environment.py) (15-minute simulation ste
 per hour), [ppo_15min_control.yaml](../examples/ppo_15min_control.yaml) and
 [ppo_10min_simulation.yaml](../examples/ppo_10min_simulation.yaml).
 
-## Weather noise and seeds
+## Weather variability
 
-Weather noise is enabled by default: at every reset, Ornstein-Uhlenbeck noise is added to the
-outdoor dry bulb temperature (σ = 1 °C, τ = 24 h) and relative humidity (σ sampled in
-[2, 5] %, τ = 24 h, clipped to [0, 100] %) of the weather file. `weather_variability=None`
-disables it.
+At every reset, the environment writes a copy of the weather file with Ornstein-Uhlenbeck
+noise on some of its columns, and EnergyPlus simulates the episode with it. Each episode
+therefore has a different but plausible weather, which avoids policies that overfit one
+weather year.
+
+### Default noise
+
+The weather variability is always applied by default: the registered environments add
+the noise below at every reset, whether they are created with `gym.make`, with
+`make_env` or by the scripts (`rbc.py`, `rand.py`, and the training and evaluation
+episodes of `rl.py`). It is disabled only on request (see
+[Usage examples](#usage-examples)).
+
+Each noise has a stationary standard deviation σ and a correlation time τ:
+
+| EPW column | Noise | σ | τ |
+|---|---|---|---|
+| Dry Bulb Temperature | Additive | 1 °C | 24 h |
+| Relative Humidity | Additive | Sampled in [2, 5] % at every episode | 24 h |
+| Direct Normal Radiation, Diffuse Horizontal Radiation | Multiplicative, same factor for both | 0.15 | 6 h |
+| Wind Speed | Multiplicative | 0.2 | 10 h |
+| Wind Direction | Additive, wrapped to [0, 360) | 20° | 12 h |
+
+The correlation times are close to those of each variable in the weather file. The
+settings are in the `weather_variability` section of
+[hp_hf_heating_residential.yaml](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/data/default_configuration/hp_hf_heating_residential.yaml).
+
+### Consistency of the weather file
+
+Additive noise adds n to the values; multiplicative noise scales them by exp(n − σ²/2),
+whose mean is exp(μ) (1 by default): night, overcast and calm hours keep their zero
+values, and with the same factor for beam and diffuse radiation each hour keeps the
+diffuse fraction of its solar radiation. The values stay inside the valid range of each
+column, missing values of the weather file are kept, and the columns that depend on the
+perturbed ones are updated:
+
+- Solar radiation: unchanged while the sun is below the horizon. No hour becomes clearer
+  than the clearest hour of the weather file at the same solar height, so clear hours can
+  only become cloudier: over the heating season, the mean direct normal radiation is
+  about 3 % lower than in the weather file. The global horizontal radiation changes by
+  Δbeam · cos(zenith) + Δdiffuse.
+- Dew point: follows the perturbed temperature and relative humidity, from which
+  EnergyPlus computes the outdoor humidity ratio.
+- Sky infrared radiation: scaled with the clear-sky emissivity and the fourth power of the
+  air temperature, so that the sky temperature follows the air temperature.
+- Wind direction: unchanged in calm hours.
+
+EnergyPlus computes the daylight illuminance from the solar radiation, so the daylighting
+controls of the building follow the perturbed radiation.
+
+### Settings
+
+`weather_variability` maps EPW columns to their noise settings, a list
+`[sigma, mu, tau]` or `[sigma, mu, tau, [min, max]]` (additive noise) or a dict:
+
+| Key | Default | Description |
+|---|---|---|
+| `sigma` | Required | Stationary standard deviation: in the units of the column (additive) or of the logarithm of the factor (multiplicative, 0.15 ≈ 15 %) |
+| `tau` | Required | Correlation time [h], at least 1 |
+| `mu` | 0 | Mean of the noise; multiplicative noise has a mean factor exp(mu) |
+| `mode` | `additive` | `additive` or `multiplicative` |
+| `range` | None | `[min, max]` clipping range, applied together with the valid range of the column |
+| `group` | None | Name shared by columns whose noise uses the same random sequence; they must have the same `tau` |
+
+sigma, mu and tau can be `[low, high]` ranges, sampled at every episode. The columns that
+accept noise:
+
+| EPW column | Modes | Valid range |
+|---|---|---|
+| Dry Bulb Temperature | Additive | [−70, 70] °C |
+| Relative Humidity | Additive, multiplicative | [0, 100] % |
+| Atmospheric Station Pressure | Additive, multiplicative | [31 000, 120 000] Pa |
+| Horizontal Infrared Radiation Intensity | Additive, multiplicative | ≥ 0 W/m² |
+| Direct Normal Radiation | Additive, multiplicative | ≥ 0 W/m² |
+| Diffuse Horizontal Radiation | Additive, multiplicative | ≥ 0 W/m² |
+| Wind Speed | Additive, multiplicative | [0, 40] m/s |
+| Wind Direction | Additive, wrapped to [0, 360) (no `range`) | [0, 360) ° |
+
+Dew Point Temperature and Global Horizontal Radiation are computed from the other columns
+and do not accept noise. Invalid settings raise `ValueError` when the environment is
+created or reset. The functions are documented in
+[sinergym_lite.utils.weather](../api/sinergym_lite.utils.weather.md).
+
+### Usage examples
+
+Default noise, and the settings drawn for the episode:
+
+```python
+import gymnasium as gym
+import sinergym_lite
+
+env = gym.make('Eplus-hp_hf_heating_residential-stockholm-continuous-v1')
+obs, info = env.reset(seed=0)   # noisy weather file in env.unwrapped.episode_dir
+print(env.unwrapped.model.weather_variability_config)
+```
+
+No noise in any episode:
+
+```python
+env = gym.make('Eplus-hp_hf_heating_residential-stockholm-continuous-v1',
+               weather_variability=None)
+
+from sinergym_lite.utils.evaluation import make_env
+env = make_env(weather_noise=False)
+```
+
+```bash
+uv run python scripts/rbc.py --no-weather-noise   # also rand.py
+```
+
+In the configuration of `rl.py`, `weather_noise: false` in the `environment` (training)
+or `evaluation` section.
+
+Other settings for every episode (they replace the default ones as a whole):
+
+```python
+import math
+
+env = gym.make(
+    'Eplus-hp_hf_heating_residential-stockholm-continuous-v1',
+    weather_variability={
+        # sigma drawn in [1, 3] C at every episode, correlation time of two days
+        'Dry Bulb Temperature': {'sigma': [1.0, 3.0], 'tau': 48.0},
+        # Cloudier weather: one factor for beam and diffuse radiation, with mean 0.8
+        'Direct Normal Radiation': {'sigma': 0.3, 'mu': math.log(0.8), 'tau': 6.0,
+                                    'mode': 'multiplicative', 'group': 'solar'},
+        'Diffuse Horizontal Radiation': {'sigma': 0.3, 'mu': math.log(0.8), 'tau': 6.0,
+                                         'mode': 'multiplicative', 'group': 'solar'},
+        # [sigma, mu, tau, [min, max]]: additive noise clipped to [0, 15] m/s
+        'Wind Speed': [1.0, 0.0, 10.0, [0.0, 15.0]],
+    },
+)
+```
+
+The same settings in the YAML file of an environment:
+
+```yaml
+weather_variability:
+  Dry Bulb Temperature: {sigma: [1.0, 3.0], tau: 48.0}
+  Direct Normal Radiation: {sigma: 0.3, mu: -0.223, tau: 6.0, mode: multiplicative, group: solar}
+  Diffuse Horizontal Radiation: {sigma: 0.3, mu: -0.223, tau: 6.0, mode: multiplicative, group: solar}
+  Wind Speed: [1.0, 0.0, 10.0, [0.0, 15.0]]
+```
+
+Other settings, or no noise, for one episode; the next resets use the settings of the
+environment again:
+
+```python
+obs, info = env.reset(options={'weather_variability': {'Wind Speed': [1.0, 0.0, 10.0]}})
+obs, info = env.reset(options={'weather_variability': None})
+```
+
+Noise on a weather file without an environment, e.g. to study or reuse the perturbed
+weather:
+
+```python
+import numpy as np
+from epw.weather import Weather
+from sinergym_lite.utils.weather import ornstein_uhlenbeck_process
+
+weather = Weather()
+weather.read('sinergym_lite/data/weather/SWE_Stockholm.Arlanda.024600_IWEC.epw')
+settings = gym.spec('Eplus-hp_hf_heating_residential-stockholm-continuous-v1').kwargs[
+    'weather_variability']
+weather.dataframe = ornstein_uhlenbeck_process(weather.dataframe, settings,
+                                               np.random.default_rng(0))
+weather.write('out/stockholm_noisy.epw')
+```
+
+Complete script: [weather_variability.py](../examples/weather_variability.py) (change of
+the outdoor conditions observed by the agent with each setting).
+
+### Random generator and seeds
 
 The environment has one random generator (`np_random`) for the weather noise and the
 wrappers that use it (e.g. random setpoints):
@@ -108,9 +282,6 @@ wrappers that use it (e.g. random setpoints):
 - `reset(seed=s)` reseeds it: the same seed gives the same episode.
 - `reset()` continues its sequence: consecutive episodes differ.
 - `gym.make(env_id, seed=s)` seeds it at creation.
-
-Example: [environment.py](../examples/environment.py) (stronger noise on the outdoor
-temperature).
 
 ## Action spaces
 
@@ -387,6 +558,7 @@ Modules of the package (classes, functions and their arguments in the
 | [envs/eplus_env.py](../api/sinergym_lite.envs.eplus_env.md) | `EplusEnv`, the Gymnasium environment. |
 | [simulators/eplus.py](../api/sinergym_lite.simulators.eplus.md) | EnergyPlus run in a background thread through the pyenergyplus API. |
 | [config/modeling.py](../api/sinergym_lite.config.modeling.md) | Building model, weather files and episode folders. |
+| [utils/weather.py](../api/sinergym_lite.utils.weather.md) | Weather variability: noise settings, Ornstein-Uhlenbeck noise and consistency of the weather file. |
 | [utils/rewards.py](../api/sinergym_lite.utils.rewards.md) | `LinearReward`, `ComfortPriorityReward`. |
 | [utils/wrappers.py](../api/sinergym_lite.utils.wrappers.md) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `DiscreteHeatingActions`, `ContinuousHeatingActions`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
 | [utils/controllers.py](../api/sinergym_lite.utils.controllers.md) | Rule-based controller `RadiantRBC`. |

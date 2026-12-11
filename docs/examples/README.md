@@ -57,6 +57,7 @@ uv run python docs/examples/<file>.py
 | File | What it shows |
 |---|---|
 | [environment.py](environment.py) | `gym.make` with another run period, simulation step, control step and weather noise; control loop with a fixed action and the reward terms of `info` |
+| [weather_variability.py](weather_variability.py) | Default weather noise, settings drawn for an episode, custom settings, settings of one episode and noise on a weather file without an environment |
 | [stacked_wrappers.py](stacked_wrappers.py) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper` and `MultiDiscreteToDiscrete` stacked on one environment |
 | [custom_reward.py](custom_reward.py) | Reward class derived from `LinearReward` (time-of-use electricity price) passed to `make_env` |
 | [controllers.py](controllers.py) | `RadiantRBC` with other parameters and a controller written as a function, evaluated on two seeds and saved for `plot_results.py` |

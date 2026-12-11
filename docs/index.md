@@ -17,8 +17,9 @@ uv run python scripts/rl.py              # train and evaluate an agent
 ```
 
 - **[Environments](environment/README.md)**
-  - [Gymnasium envs](environment/environments.md): environment ids, steps, weather noise and
-    seeds, action spaces, observation variables, reward functions, wrappers, Python API.
+  - [Gymnasium envs](environment/environments.md): environment ids, steps, weather
+    variability and seeds, action spaces, observation variables, reward functions, wrappers,
+    Python API.
   - [EnergyPlus model](environment/energyplus-model.md): time step, heat pump, water loops,
     buffer tank and circuits, envelope and internal loads, EnergyPlus warnings.
 - **[Controllers](controllers/README.md)**

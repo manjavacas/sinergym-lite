@@ -11,10 +11,10 @@ from sinergym_lite.simulators import EnergyPlus
 from sinergym_lite.utils.constants import LOG_ENV_LEVEL
 from sinergym_lite.utils.logger import TerminalLogger, progress_bar
 from sinergym_lite.utils.rewards import BaseReward, LinearReward
+from sinergym_lite.utils.weather import NoiseSettings, parse_weather_variability
 
-# (sigma, mu, tau) or (sigma, mu, tau, (min, max)); sigma, mu and tau can also be
-# (low, high) ranges, sampled uniformly at every reset.
-WeatherVariability = Dict[str, Tuple[Any, ...]]
+# {EPW column: noise settings}, see sinergym_lite.utils.weather.parse_weather_variability
+WeatherVariability = Dict[str, NoiseSettings]
 
 
 class EplusEnv(gym.Env):
@@ -85,8 +85,11 @@ class EplusEnv(gym.Env):
             initial_context (Optional[List[float]]): Context values applied at every reset.
                 Defaults to None.
             weather_variability (Optional[WeatherVariability]): Ornstein-Uhlenbeck noise
-                added to EPW columns at every reset: ``{column: (sigma, mu, tau)}`` or
-                ``{column: (sigma, mu, tau, (min, max))}``. Defaults to None (no noise).
+                added to EPW columns at every reset: ``{column: (sigma, mu, tau)}``,
+                ``{column: (sigma, mu, tau, (min, max))}`` or ``{column: {'sigma', 'tau',
+                'mu', 'mode', 'range', 'group'}}`` (see
+                :func:`~sinergym_lite.utils.weather.parse_weather_variability`). Defaults to
+                None (no noise).
             actions_per_hour (Optional[int]): Agent actions per hour. It must divide the
                 simulation steps per hour of the building model. Defaults to None (one
                 action per simulation step).
@@ -177,7 +180,7 @@ class EplusEnv(gym.Env):
             context=self.context,
         )
 
-        # Options used by reset when no options are given
+        # Options of every episode, replaced key by key by the options of reset
         self.default_options: Dict[str, Any] = {}
         if weather_variability:
             self.default_options['weather_variability'] = weather_variability
@@ -216,7 +219,9 @@ class EplusEnv(gym.Env):
             seed (Optional[int]): Seed of the random generator. Defaults to None (the
                 generator continues its sequence).
             options (Optional[Dict[str, Any]]): ``weather_variability`` and/or
-                ``initial_context`` for this episode. Defaults to the constructor values.
+                ``initial_context`` for this episode; the keys left out take the
+                constructor values (``{'weather_variability': None}`` disables the weather
+                noise of the episode). Defaults to None (the constructor values).
 
         Returns:
             Tuple[np.ndarray, Dict[str, Any]]: First observation and info dict.
@@ -229,7 +234,7 @@ class EplusEnv(gym.Env):
             self.np_random = np.random.Generator(np.random.PCG64(seed))
         self.model.np_random = self.np_random
 
-        reset_options = options if options else self.default_options
+        reset_options = {**self.default_options, **(options or {})}
 
         self.episode += 1
         self.timestep = 0
@@ -527,26 +532,7 @@ class EplusEnv(gym.Env):
                 f'{self.context_variables}.'
             )
 
-        for column, params in self.default_options.get('weather_variability', {}).items():
-            if not isinstance(params, (tuple, list)) or len(params) not in (3, 4):
-                raise ValueError(
-                    f'Weather variability of "{column}" must be (sigma, mu, tau) or '
-                    f'(sigma, mu, tau, (min, max)); got {params}.'
-                )
-            for value in params[:3]:
-                if not isinstance(value, (int, float)) and not (
-                    isinstance(value, (tuple, list)) and len(value) == 2
-                ):
-                    raise ValueError(
-                        f'Weather variability of "{column}": {value} must be a number or '
-                        'a (low, high) range.'
-                    )
-            if len(params) == 4 and not (
-                isinstance(params[3], (tuple, list)) and len(params[3]) == 2
-            ):
-                raise ValueError(
-                    f'Weather variability of "{column}": range {params[3]} must be (min, max).'
-                )
+        parse_weather_variability(self.default_options.get('weather_variability'))
 
     # -------------------------------- Properties -------------------------------- #
 

@@ -88,8 +88,9 @@ Results are written to `out/` (`SINERGYM_OUTPUT_DIR` sets another folder).
 Also published at <https://manjavacas.github.io/sinergym-lite/>.
 
 - **[Environments](docs/environment/README.md)**
-  - [Gymnasium envs](docs/environment/environments.md): environment ids, steps, weather noise and
-    seeds, action spaces, observation variables, reward functions, wrappers, Python API.
+  - [Gymnasium envs](docs/environment/environments.md): environment ids, steps, weather
+    variability and seeds, action spaces, observation variables, reward functions, wrappers,
+    Python API.
   - [EnergyPlus model](docs/environment/energyplus-model.md): time step, heat pump, water loops,
     buffer tank and circuits, envelope and internal loads, EnergyPlus warnings.
 - **[Controllers](docs/controllers/README.md)**

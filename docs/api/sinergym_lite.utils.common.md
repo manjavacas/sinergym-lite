@@ -1,6 +1,6 @@
 # sinergym_lite.utils.common
 
-Helper functions: dynamic imports, dates, weather noise and YAML configuration parsing.
+Helper functions: dynamic imports, dates and YAML configuration parsing.
 
 Source: [sinergym_lite/utils/common.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/common.py)
 
@@ -9,7 +9,6 @@ Source: [sinergym_lite/utils/common.py](https://github.com/manjavacas/sinergym-l
 - [`import_from_path`](#import_from_path)
 - [`get_delta_seconds`](#get_delta_seconds)
 - [`eppy_element_to_dict`](#eppy_element_to_dict)
-- [`ornstein_uhlenbeck_process`](#ornstein_uhlenbeck_process)
 - [`parse_variables_settings`](#parse_variables_settings)
 - [`parse_meters_settings`](#parse_meters_settings)
 - [`parse_actuators_settings`](#parse_actuators_settings)
@@ -85,37 +84,6 @@ Convert an eppy (IDF) object into an epJSON object.
 | `element` | `IDF` | eppy object, e.g. a `SizingPeriod:DesignDay` read from a DDY file. |
 
 **Returns** `Dict[str, Dict[str, str]]`: `{object name: {field: value}}` with epJSON field names.
-
-### `ornstein_uhlenbeck_process`
-
-```python
-def ornstein_uhlenbeck_process(
-    data: pd.DataFrame,
-    variability_config: Dict[str, Union[Tuple[float, float, float], Tuple[float, float, float, Tuple[float, float]]]],
-    np_random: Optional[np.random.Generator] = None,
-) -> pd.DataFrame
-```
-
-Add Ornstein-Uhlenbeck noise to columns of a weather data frame.
-
-The noise follows `dx = -(x - mu) / tau dt + sigma sqrt(2 / tau) dW` with `dt` = 1
-row (one hour in an EPW file).
-
-**Arguments**
-
-| Name | Type | Description |
-|---|---|---|
-| `data` | `pd.DataFrame` | Weather data (one row per time step). |
-| `variability_config` | `Dict` | `{column: (sigma, mu, tau)}` or `{column: (sigma, mu, tau, (min, max))}`; the optional range clips the result. |
-| `np_random` | `Optional[np.random.Generator]` | Random generator. Defaults to a new unseeded generator. |
-
-**Returns** `pd.DataFrame`: Copy of `data` with the noise added.
-
-**Raises**
-
-| Exception | Condition |
-|---|---|
-| `ValueError` | If the parameters of a column do not have 3 or 4 elements. |
 
 ### `parse_variables_settings`
 

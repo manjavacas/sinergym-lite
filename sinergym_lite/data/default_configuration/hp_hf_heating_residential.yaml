@@ -45,20 +45,24 @@ actions_per_hour: 2
 # ---------------------------------------------------------------------------- #
 #                              WEATHER VARIABILITY                             #
 # ---------------------------------------------------------------------------- #
-# Ornstein-Uhlenbeck noise added to the weather file at every episode. Disabled with
-# gym.make(env_id, weather_variability=None).
-# EPW column: [sigma, mu, tau (hours)] or [sigma, mu, tau, [min, max]]; sigma, mu and
-# tau can be [low, high] ranges, sampled at every episode.
+# Ornstein-Uhlenbeck noise added to the weather file at every reset. Disabled with
+# gym.make(env_id, weather_variability=None), or for one episode with
+# env.reset(options={'weather_variability': None}).
+# EPW column: {sigma, tau (hours), mu (default 0), mode (additive | multiplicative),
+# range ([min, max]), group (columns that share the random sequence)}, or
+# [sigma, mu, tau] / [sigma, mu, tau, [min, max]] for additive noise. sigma, mu and tau
+# can be [low, high] ranges, sampled at every episode. Multiplicative noise scales the
+# values by exp(n - sigma^2 / 2) (mean factor 1, zeros stay zero). Values stay inside the
+# valid range of each column; the dew point, global horizontal radiation and sky infrared
+# radiation follow the perturbed columns (see sinergym_lite.utils.weather).
 weather_variability:
-  Dry Bulb Temperature:
-    - 1.0 # sigma
-    - 0.0 # mu
-    - 24.0 # tau
-  Relative Humidity:
-    - [2.0, 5.0]
-    - 0.0
-    - 24.0
-    - [0, 100] # var_range
+  Dry Bulb Temperature: {sigma: 1.0, tau: 24.0} # [C]
+  Relative Humidity: {sigma: [2.0, 5.0], tau: 24.0} # [%]
+  # Same relative change of beam and diffuse radiation: the diffuse fraction is kept
+  Direct Normal Radiation: {sigma: 0.15, tau: 6.0, mode: multiplicative, group: solar}
+  Diffuse Horizontal Radiation: {sigma: 0.15, tau: 6.0, mode: multiplicative, group: solar}
+  Wind Speed: {sigma: 0.2, tau: 10.0, mode: multiplicative}
+  Wind Direction: {sigma: 20.0, tau: 12.0} # [deg]
 
 # ---------------------------------------------------------------------------- #
 #                          EPISODE FOLDERS KEPT ON DISK                        #

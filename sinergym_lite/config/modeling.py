@@ -10,17 +10,13 @@ import re
 from copy import deepcopy
 from datetime import datetime
 from shutil import rmtree
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Mapping, Optional, Tuple, Union
 
 import numpy as np
 from eppy.modeleditor import IDF
 from epw.weather import Weather
 
-from sinergym_lite.utils.common import (
-    eppy_element_to_dict,
-    get_delta_seconds,
-    ornstein_uhlenbeck_process,
-)
+from sinergym_lite.utils.common import eppy_element_to_dict, get_delta_seconds
 from sinergym_lite.utils.constants import (
     LOG_MODEL_LEVEL,
     OUTPUT_DIR,
@@ -29,6 +25,12 @@ from sinergym_lite.utils.constants import (
     YEAR,
 )
 from sinergym_lite.utils.logger import TerminalLogger
+from sinergym_lite.utils.weather import (
+    NoiseSettings,
+    ornstein_uhlenbeck_process,
+    parse_weather_variability,
+    sample_weather_variability,
+)
 
 
 class ModelJSON(object):
@@ -43,8 +45,10 @@ class ModelJSON(object):
         weather_files (List[str]): Candidate weather files; one is drawn at random per episode.
         ddy_model (IDF): eppy model of the DDY file of the current weather.
         weather_data (Weather): EPW data of the current weather.
-        weather_variability_config (Optional[dict]): Noise parameters per EPW column,
-            ``(sigma, mu, tau[, var_range])``, of the last episode with noise, or None.
+        weather_variability_config (Optional[dict]): Noise settings per EPW column of the
+            current episode, with the values drawn for the episode (see
+            :func:`~sinergym_lite.utils.weather.parse_weather_variability`), or None when
+            the episode has no weather noise.
         workspace_path (str): Output folder of the environment.
         episode_path (str): Output folder of the current episode ('' before the first one).
         max_ep_store (int): Number of episode folders kept in the workspace.
@@ -359,67 +363,38 @@ class ModelJSON(object):
         self.logger.debug(f'Weather file: {os.path.basename(self._weather_path)}.')
 
     def apply_weather_variability(
-        self,
-        weather_variability: Optional[
-            Dict[
-                str,
-                Tuple[
-                    Union[float, Tuple[float, float]],
-                    Union[float, Tuple[float, float]],
-                    Union[float, Tuple[float, float]],
-                    Optional[Tuple[float, float]],
-                ],
-            ]
-        ] = None,
+        self, weather_variability: Optional[Mapping[str, NoiseSettings]] = None
     ) -> str:
         """Write the episode EPW file, adding Ornstein-Uhlenbeck noise if configured.
 
-        ``weather_variability`` maps EPW columns (e.g. 'Dry Bulb Temperature') to
-        ``(sigma, mu, tau[, var_range])`` (tuples or lists). sigma, mu and tau are numbers or
-        ``(low, high)`` pairs from which a value is drawn uniformly for the episode; the
-        optional ``var_range`` is a ``(min, max)`` clipping range. The resulting parameters are
-        stored in ``weather_variability_config``.
+        ``weather_variability`` maps EPW columns (e.g. 'Dry Bulb Temperature') to noise
+        settings (see :func:`~sinergym_lite.utils.weather.parse_weather_variability`).
+        Settings given as ``(low, high)`` ranges are drawn for the episode; the resulting
+        settings are stored in ``weather_variability_config`` (None without noise). The
+        noise and the update of the dependent columns are described in
+        :func:`~sinergym_lite.utils.weather.ornstein_uhlenbeck_process`.
 
         Args:
-            weather_variability (Optional[Dict[str, Tuple]]): Noise parameters per EPW column.
-                Defaults to None (the weather is written without noise).
+            weather_variability (Optional[Mapping[str, NoiseSettings]]): Noise settings per
+                EPW column. Defaults to None (the weather is written without noise).
 
         Returns:
             str: Path of the EPW file written in the episode folder, with the suffix
                 '_OU_Noise' when noise is applied.
 
         Raises:
-            ValueError: If sigma, mu or tau is neither a number nor a (low, high) pair.
+            ValueError: If the noise settings are not valid.
         """
 
         base_filename, ext = os.path.splitext(os.path.basename(self._weather_path))
         assert self.weather_data.dataframe is not None
         weather_data_mod = deepcopy(self.weather_data)
+        self.weather_variability_config = None
 
         if weather_variability:
-
-            self.weather_variability_config = {}
-            for weather_var, params in weather_variability.items():
-                processed_params = []
-                for i, param in enumerate(params):
-                    # sigma, mu and tau: draw a value when a range is given
-                    if i < 3:
-                        if isinstance(param, (tuple, list)):
-                            processed_params.append(
-                                float(self.np_random.uniform(param[0], param[1]))
-                            )
-                        elif isinstance(param, (float, int)):
-                            processed_params.append(float(param))
-                        else:
-                            raise ValueError(
-                                f'Invalid parameter for Ornstein-Uhlenbeck process: {param}. '
-                                'It must be a (low, high) pair or a number.'
-                            )
-                    # var_range is passed unchanged
-                    else:
-                        processed_params.append(param)
-                self.weather_variability_config[weather_var] = tuple(processed_params)
-
+            self.weather_variability_config = sample_weather_variability(
+                parse_weather_variability(weather_variability), self.np_random
+            )
             weather_data_mod.dataframe = ornstein_uhlenbeck_process(
                 data=self.weather_data.dataframe,
                 variability_config=self.weather_variability_config,

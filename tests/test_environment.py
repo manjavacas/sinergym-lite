@@ -227,6 +227,36 @@ def test_weather_noise_and_seeds():
     assert plain[0] == plain[1]
     assert plain[0] not in noisy
 
+    # Reset options replace the noise settings of one episode; the keys left out keep the
+    # settings of the environment
+    env = make_env(runperiod=ONE_DAY)
+    index = env.get_wrapper_attr('observation_variables').index('outdoor_temperature')
+    model = env.unwrapped.model
+    assert env.reset(seed=0, options={'weather_variability': None})[0][index] == plain[0]
+    assert model.weather_variability_config is None
+    assert env.reset(seed=0, options={'initial_context': None})[0][index] == noisy[0]
+    assert set(model.weather_variability_config) == set(SPEC['weather_variability'])
+    assert env.reset(seed=0)[0][index] == noisy[0]
+    env.close()
+
+
+def test_weather_noise_in_energyplus():
+    """EnergyPlus receives the default weather noise on temperature, humidity, solar
+    radiation and wind, with no solar radiation where the weather file has none and the
+    wind direction in [0, 360]."""
+    def policy(obs):
+        """All valves open."""
+        return np.array([1, 1, 1, 1, 1, 10])
+
+    plain, _, _ = run(make_env(runperiod=ONE_DAY, weather_variability=None), policy)
+    noisy, _, _ = run(make_env(runperiod=ONE_DAY), policy)
+    for name in ('outdoor_temperature', 'outdoor_humidity', 'wind_speed', 'wind_direction',
+                 'direct_solar_radiation', 'diffuse_solar_radiation'):
+        assert [o[name] for o in noisy] != [o[name] for o in plain], name
+    for name in ('direct_solar_radiation', 'diffuse_solar_radiation'):
+        assert all(n[name] == 0 for n, p in zip(noisy, plain) if p[name] == 0), name
+    assert all(0 <= o['wind_direction'] <= 360 for o in noisy)
+
 
 def test_all_valves_closed():
     """With every agent valve closed only the bathroom circuits heat."""

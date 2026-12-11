@@ -144,12 +144,13 @@ uv run pytest
 
 Short simulations (one to three days) check the registered environments and their action
 spaces, the simulation and control steps, the valves, the supply temperature and the buffer
-tank, weather noise and seeds, random setpoints, the rule-based controller, the evaluation
-helpers (including the estimate of the compressor starts) and two environments in the same
-process. Unit tests cover the wrappers, the reward functions and the controller, end-to-end
-tests run `rl.py` (training and evaluation with the `multidiscrete` and `box` interfaces,
-parallel training environments), `rl_tuning.py` (search space, trials, results files and
-continuation of a study) and `plot_results.py`, and the [example
+tank, the weather variability in EnergyPlus and the seeds, random setpoints, the rule-based
+controller, the evaluation helpers (including the estimate of the compressor starts) and two
+environments in the same process. Unit tests cover the weather variability (settings, noise
+and consistency of the weather file), the wrappers, the reward functions and the controller,
+end-to-end tests run `rl.py` (training and evaluation with the `multidiscrete` and `box`
+interfaces, parallel training environments), `rl_tuning.py` (search space, trials, results
+files and continuation of a study) and `plot_results.py`, and the [example
 configurations](examples/README.md) are checked against `rl.py` and `rl_tuning.py`.
 The documentation tests check that the [API reference](api/README.md) matches the code
 (regenerate it with `uv run python docs/api/generate.py`) and that the links between pages
