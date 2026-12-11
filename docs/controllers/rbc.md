@@ -98,9 +98,9 @@ while not (terminated or truncated):
 ([evaluation.py](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/evaluation.py))
 accept any callable that maps an observation to an action of the environment; its `reset`
 method, if any, is called before each episode. Runs saved with `save_run` in
-`out/results/<name>/` are compared with `plot_results.py`
+`out/results/<name>/` are compared with `plot_stats.py`
 ([Figures](../scripts.md#figures)).
 
 Example: [controllers.py](../examples/controllers.py) evaluates `RadiantRBC` with other
 parameters and a controller written as a function (thermostats with a night setback), and
-saves both runs for `plot_results.py`.
+saves both runs for `plot_stats.py`.

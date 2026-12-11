@@ -43,6 +43,8 @@ nav:
         url: /controllers/rl.html
       - title: Hyperparameter tuning
         url: /controllers/tuning.html
+      - title: RL control
+        url: /controllers/rl-control.html
   - title: Scripts and results
     url: /scripts.html
   - title: Examples

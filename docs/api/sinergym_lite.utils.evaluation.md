@@ -378,7 +378,7 @@ def plot_commands(
 ) -> Dict[str, str]
 ```
 
-Commands of `scripts/plot_results.py` that plot a run.
+Commands of `scripts/plot_control.py` and `scripts/plot_stats.py` that plot a run.
 
 **Arguments**
 
@@ -388,7 +388,7 @@ Commands of `scripts/plot_results.py` that plot a run.
 | `results_dir` | `Optional[str]` | Folder of the runs. Defaults to `RESULTS_DIR`. |
 | `reference` | `str` | Reference run of the comparison. Defaults to `'rbc'`. |
 
-**Returns** `Dict[str, str]`: Description and command: the run alone, the run compared with the reference run (if the reference run exists and is another run) and all the runs.
+**Returns** `Dict[str, str]`: Description and command: the run in detail, the run compared with the reference run (if the reference run exists and is another run) and all the runs.
 
 ### `print_results`
 

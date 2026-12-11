@@ -501,7 +501,7 @@ env.close()
 
 Keyword arguments of `gym.make` replace the registered ones (`building_config` and
 `reward_kwargs` as a whole).
-[`make_env`](https://github.com/manjavacas/sinergym-lite/blob/main/sinergym_lite/utils/evaluation.py)
+[`make_env`](../api/sinergym_lite.utils.evaluation.md#make_env)
 merges them with the registered values and can add random setpoints:
 
 ```python
@@ -518,6 +518,12 @@ print(summarize(data))
 datas, summary, table = evaluate_policy(env, RadiantRBC(env), seeds=[1000, 1001, 1002])
 env.close()
 ```
+
+The classes and functions of each module, with their arguments, are in the
+[API reference](../api/README.md). More examples: [environment.py](../examples/environment.py)
+(control loop), [controllers.py](../examples/controllers.py) (custom controllers evaluated and
+saved) and [train_sb3.py](../examples/train_sb3.py) (stable-baselines3 without `rl.py`); the
+full list is in [Examples](../examples/README.md).
 
 ### Parallel environments
 
@@ -547,25 +553,3 @@ if __name__ == '__main__':  # the subprocesses import the main module
 Training with parallel environments in rl.py: `training.n_envs` (see
 [Reinforcement learning](../controllers/rl.md#parallel-environments)). Example:
 [parallel_envs.py](../examples/parallel_envs.py).
-
-### Modules
-
-Modules of the package (classes, functions and their arguments in the
-[API reference](../api/README.md)):
-
-| Module | Content |
-|---|---|
-| [envs/eplus_env.py](../api/sinergym_lite.envs.eplus_env.md) | `EplusEnv`, the Gymnasium environment. |
-| [simulators/eplus.py](../api/sinergym_lite.simulators.eplus.md) | EnergyPlus run in a background thread through the pyenergyplus API. |
-| [config/modeling.py](../api/sinergym_lite.config.modeling.md) | Building model, weather files and episode folders. |
-| [utils/weather.py](../api/sinergym_lite.utils.weather.md) | Weather variability: noise settings, Ornstein-Uhlenbeck noise and consistency of the weather file. |
-| [utils/rewards.py](../api/sinergym_lite.utils.rewards.md) | `LinearReward`, `ComfortPriorityReward`. |
-| [utils/wrappers.py](../api/sinergym_lite.utils.wrappers.md) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper`, `DiscreteHeatingActions`, `ContinuousHeatingActions`, `MultiDiscreteToDiscrete`, `MultiDiscreteToBox`. |
-| [utils/controllers.py](../api/sinergym_lite.utils.controllers.md) | Rule-based controller `RadiantRBC`. |
-| [utils/evaluation.py](../api/sinergym_lite.utils.evaluation.md) | Environment creation, episodes, metrics and results files. |
-| [utils/constants.py](../api/sinergym_lite.utils.constants.md) | Paths and log levels. |
-
-More examples: [environment.py](../examples/environment.py) (control loop),
-[controllers.py](../examples/controllers.py) (custom controllers evaluated and saved) and
-[train_sb3.py](../examples/train_sb3.py) (stable-baselines3 without `rl.py`); the full list is
-in [Examples](../examples/README.md).

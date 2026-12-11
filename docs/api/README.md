@@ -35,7 +35,8 @@ uv run python docs/api/generate.py
 
 | Module | Content |
 |---|---|
-| [scripts/plot_results.py](scripts.plot_results.md) | Plot and compare the results saved in out/results. |
+| [scripts/plot_control.py](scripts.plot_control.md) | Show one run in detail: training curves and the control of the building over the episode. |
+| [scripts/plot_stats.py](scripts.plot_stats.md) | Compare the results of several runs: metrics, time series and training curves. |
 | [scripts/rand.py](scripts.rand.md) | Evaluate a policy with random actions and save the results. |
 | [scripts/rbc.py](scripts.rbc.md) | Evaluate the rule-based controller and save the results. |
 | [scripts/rl.py](scripts.rl.md) | Train and evaluate a stable-baselines3 or sb3-contrib agent. |

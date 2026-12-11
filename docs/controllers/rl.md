@@ -219,6 +219,7 @@ The files are described in [Scripts and results](../scripts.md#outputs).
 
 | Example | Setting |
 |---|---|
+| [sac_tuned.yaml](../examples/sac_tuned.yaml), [ppo_tuned.yaml](../examples/ppo_tuned.yaml) | Tuned SAC and PPO on the continuous environment ([RL control](rl-control.md)) |
 | [sac_continuous.yaml](../examples/sac_continuous.yaml) | SAC on the continuous environment |
 | [dqn_discrete.yaml](../examples/dqn_discrete.yaml) | DQN with `Discrete(672)` actions |
 | [td3_discrete.yaml](../examples/td3_discrete.yaml) | TD3 on the discrete environment, action noise |

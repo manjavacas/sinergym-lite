@@ -1,7 +1,7 @@
 # -------------------------------- Package -------------------------------- #
 [project]
 name = "sinergym-lite"
-version = "1.0.0"
+version = "1.0.1"
 description = "EnergyPlus building simulations as Gymnasium environments for HVAC control with reinforcement learning"
 authors = [
     { name = "Antonio Manjavacas" },
@@ -56,7 +56,7 @@ rl = [
     "stable-baselines3>=2.7",
     "torch>=2.8",
 ]
-# scripts/plot_results.py
+# scripts/plot_stats.py and scripts/plot_control.py
 plots = ["matplotlib>=3.11.2"]
 
 [tool.uv]

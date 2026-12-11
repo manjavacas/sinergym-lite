@@ -546,7 +546,7 @@ def plot_commands(
     results_dir: Optional[str] = None,
     reference: str = 'rbc',
 ) -> Dict[str, str]:
-    """Commands of ``scripts/plot_results.py`` that plot a run.
+    """Commands of ``scripts/plot_control.py`` and ``scripts/plot_stats.py`` that plot a run.
 
     Args:
         run_dir (str): Folder of the run.
@@ -554,18 +554,18 @@ def plot_commands(
         reference (str): Reference run of the comparison. Defaults to ``'rbc'``.
 
     Returns:
-        Dict[str, str]: Description and command: the run alone, the run compared with the
-        reference run (if the reference run exists and is another run) and all the runs.
+        Dict[str, str]: Description and command: the run in detail, the run compared with
+        the reference run (if the reference run exists and is another run) and all the runs.
     """
     results_dir = os.path.abspath(results_dir or RESULTS_DIR)
     folder = os.path.abspath(run_dir)
     # Runs in the results folder are given by name, other runs by folder
     run = os.path.basename(folder) if os.path.dirname(folder) == results_dir else run_dir
-    script = 'uv run python scripts/plot_results.py'
-    commands = {'this run': f'{script} {shlex.quote(run)}'}
+    stats = 'uv run python scripts/plot_stats.py'
+    commands = {'this run': f'uv run python scripts/plot_control.py {shlex.quote(run)}'}
     if run != reference and os.path.isfile(os.path.join(results_dir, reference, 'summary.json')):
-        commands[f'with {reference}'] = f'{script} {reference} {shlex.quote(run)}'
-    commands['all runs'] = script
+        commands[f'with {reference}'] = f'{stats} {reference} {shlex.quote(run)}'
+    commands['all runs'] = stats
     return commands
 
 

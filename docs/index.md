@@ -29,6 +29,8 @@ uv run python scripts/rl.py              # train and evaluate an agent
     compatible algorithms, observations, training and evaluation.
   - [Hyperparameter tuning](controllers/tuning.md): search of the hyperparameters of an
     agent with Optuna, pruning and parallel trials.
+  - [RL control](controllers/rl-control.md): training and evaluation of the reference SAC
+    and PPO agents, compared with the rule-based controller, and their figures.
 - **[Scripts and results](scripts.md)**: scripts and their options, output files, figures,
   reference results and tests.
 - **[Examples](examples/README.md)**: configurations of `rl.py` and Python scripts

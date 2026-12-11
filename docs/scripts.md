@@ -23,7 +23,8 @@ over the heating season, and the test suite.
 | [rand.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rand.py) | Evaluates a policy with random actions. |
 | [rl.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rl.py) | Trains and evaluates a stable-baselines3 or sb3-contrib agent defined in a YAML file ([Reinforcement learning](controllers/rl.md)). |
 | [rl_tuning.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/rl_tuning.py) | Tunes the hyperparameters of an `rl.py` agent with Optuna ([Hyperparameter tuning](controllers/tuning.md)). |
-| [plot_results.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/plot_results.py) | Figures that compare runs or show one run in detail. |
+| [plot_stats.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/plot_stats.py) | Figures that compare runs: metrics, time series and training curves. |
+| [plot_control.py](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/plot_control.py) | Figures of one run: training curves and the control of the building over the heating season. |
 
 `rbc.py` and `rand.py` follow the evaluation protocol of `rl.py`: one episode per seed
 (`seed`, `seed + 1`, ...), with weather noise. Options:
@@ -56,7 +57,8 @@ out/
 │   ├── study.db, trials.csv    Optuna study and its trials
 │   ├── best_config.yaml        rl.py configuration of the best trial
 │   └── trial-<n>/              training run of each trial (files of rl.py)
-├── plots/                      figures of plot_results.py
+├── plots/                      figures of plot_stats.py
+│   └── <run>/                  figures of plot_control.py
 └── <environment>-res<N>/       EnergyPlus files of each environment instance
     └── episode-<i>/output/     eplusout.err, eplusout.eso, ... of the last episodes
 ```
@@ -103,24 +105,43 @@ minutes by default). Columns:
 ## Figures
 
 ```bash
-uv run python scripts/plot_results.py                                  # all runs in out/results
-uv run python scripts/plot_results.py rbc ppo sac --reference rbc      # selected runs
-uv run python scripts/plot_results.py ppo --start 2023-01-10 --end 2023-01-16
+uv run python scripts/plot_stats.py                                  # all runs in out/results
+uv run python scripts/plot_stats.py rbc ppo sac --reference rbc      # selected runs
+uv run python scripts/plot_stats.py out/tuning/<study>               # trials of a study
+uv run python scripts/plot_stats.py ppo --start 2023-01-10 --end 2023-01-16
+uv run python scripts/plot_control.py ppo                            # one run, whole episode
+uv run python scripts/plot_control.py ppo --start 2023-01-15 --end 2023-01-21
 ```
 
-`rbc.py`, `rand.py` and `rl.py` end by printing the commands that plot their run: the run
-alone, the run with the `rbc` run (when it exists) and all the runs.
+`rbc.py`, `rand.py` and `rl.py` end by printing the commands that plot their run: the run in
+detail (`plot_control.py`), the run with the `rbc` run (when it exists) and all the runs.
+[RL control](controllers/rl-control.md) shows the figures of both scripts.
+
+**plot_stats.py** compares up to 8 runs, given by name (folders of `--results-dir`, default
+`out/results`), by folder, or by a folder of runs (all the runs it contains):
 
 | File (`out/plots/`) | Content |
 |---|---|
 | `comparison.png`, `comparison.csv` | HVAC electricity, comfort violation, time in the comfort range, cumulative reward, seasonal COP and electricity savings with respect to the reference run (metrics of `summary.json`). |
-| `timeseries.png` | Outdoor temperature, HVAC electricity, mean zone temperature and comfort violation per day (per hour for periods of up to 7 days), from `episode.csv`. |
-| `training.png` | Mean metrics of the evaluations made during training (runs of `rl.py`). |
-| `detail_<run>.png` | Zone and outdoor temperatures, water temperatures (supply setpoint, heat pump outlet and mean buffer tank temperature), electric power and valve states per simulation step (daily means for periods over 14 days). With random setpoints, the centre of the comfort range of each zone is drawn as a dashed line. Created for every run; `--detail <run> ...` limits them to some runs and `--detail` alone skips them. |
+| `timeseries.png` | Outdoor temperature, HVAC electricity and comfort violation (sum over the zones) per day (per hour for periods of up to 7 days), and distribution of the air temperature of the zones (every zone and step, with the time below and above the comfort range), from `episode.csv`. |
+| `training.png` | Mean metrics of the evaluations made during training and mean reward of the training episodes (runs of `rl.py`). |
 
 The reference run (`--reference`, default `rbc`) is used for the savings. Totals are comparable
-only between runs over the same period; the script warns when periods differ. `--show` opens
-the figures.
+only between runs over the same period; the script warns when periods differ. `--output`
+changes the folder of the figures and `--show` opens them.
+
+**plot_control.py** shows one run, given by name or folder, compared with a reference run
+(`--reference`, default `rbc` when it exists; `--no-reference` draws none). The reference run
+is drawn only if it covers the same period. The figures are written to `out/plots/<run>/`
+(`--output` changes the folder) and `--show` opens them.
+
+| File (`out/plots/<run>/`) | Content |
+|---|---|
+| `training.png` | Evaluations made during training (runs of `rl.py`): reward (mean and standard deviation over the evaluation episodes, with the evaluation of `best_model.zip` circled), HVAC electricity and comfort violation, with the reference run as a horizontal line, and the mean reward of the last 100 training episodes. |
+| `episode.png` | `episode.csv` per day: air temperature of each zone in a grid (daily mean, and band from the daily minimum to the daily maximum, with the comfort range of the reward shaded, also with random setpoints, and the comfort violation and time below the range of the run and the reference run in the title); outdoor temperature; water temperatures (supply setpoint and mean buffer tank temperature); HVAC electricity; fraction of the day each valve is open. The reference run is drawn in grey in the supply setpoint and electricity panels. |
+
+`episode.png` covers the whole episode (the heating season) unless `--start` or `--end` is
+given; periods of up to 7 days are drawn per hour.
 
 ## Reference results
 
@@ -129,12 +150,16 @@ the reward ([19, 21] °C or setpoint ± 1 °C):
 
 | Controller | HVAC electricity | Heat delivered | Seasonal COP | Compressor starts (estimated) | Mean zone temp. | Time in comfort range (per zone) | Comfort violation | Reward |
 |---|---|---|---|---|---|---|---|---|
-| Rule-based (`rbc.py`) | 4 462 kWh | 17 458 kWh | 4.02 | 761 | 20.1 °C | 97.2 % | 374 Kh | -4 837 ± 54 |
-| Rule-based, random setpoints (`rbc.py --random-setpoints`) | 4 567 kWh | 17 954 kWh | 4.03 | 860 | 20.6 °C | 91.6 % | 1 418 Kh | -5 985 ± 102 |
-| Random actions (`rand.py`) | 6 611 kWh | 22 386 kWh | 3.45 | 2 311 | 24.5 °C | 4.5 % | 90 913 Kh | -97 524 ± 723 |
+| Rule-based (`rbc.py`) | 4 474 kWh | 17 500 kWh | 4.01 | 767 | 20.1 °C | 97.4 % | 344 Kh | -4 818 ± 45 |
+| Rule-based, random setpoints (`rbc.py --random-setpoints`) | 4 588 kWh | 18 083 kWh | 4.05 | 835 | 20.6 °C | 91.5 % | 1 335 Kh | -5 923 ± 103 |
+| Random actions (`rand.py`) | 6 621 kWh | 22 429 kWh | 3.45 | 2 311 | 24.5 °C | 4.6 % | 90 528 Kh | -97 149 ± 690 |
 
 Without weather noise (one episode), the rule-based controller uses 4 427 kWh with 97.6 % of
-the time in the comfort range, about 790 estimated compressor starts and a reward of -4 768.
+the time in the comfort range, 785 estimated compressor starts and a reward of -4 768.
+
+On the continuous environment and the same seeds, the rule-based controller reaches -4 823,
+the tuned SAC agent -4 784 and the tuned PPO agent -5 136
+([RL control](controllers/rl-control.md)).
 
 ## Tests
 
@@ -150,7 +175,8 @@ environments in the same process. Unit tests cover the weather variability (sett
 and consistency of the weather file), the wrappers, the reward functions and the controller,
 end-to-end tests run `rl.py` (training and evaluation with the `multidiscrete` and `box`
 interfaces, parallel training environments), `rl_tuning.py` (search space, trials, results
-files and continuation of a study) and `plot_results.py`, and the [example
+files and continuation of a study), `plot_stats.py` and `plot_control.py` (figures written,
+with labels on both axes of every plot), and the [example
 configurations](examples/README.md) are checked against `rl.py` and `rl_tuning.py`.
 The documentation tests check that the [API reference](api/README.md) matches the code
 (regenerate it with `uv run python docs/api/generate.py`) and that the links between pages

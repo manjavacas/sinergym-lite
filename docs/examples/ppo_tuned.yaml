@@ -1,0 +1,43 @@
+# PPO on the continuous environment with the hyperparameters of the best trial of
+# tuning/ppo_season.yaml: generalised state-dependent exploration (gSDE), 120 heating
+# seasons in 4 parallel environments, evaluated every 12 episodes on seeds 1000-1002
+# (RL control: docs/controllers/rl-control.md).
+#   uv run python scripts/rl.py --config docs/examples/ppo_tuned.yaml
+name: ppo-tuned
+algorithm: PPO
+algorithm_kwargs:
+  learning_rate: 0.00021
+  n_steps: 1024 # per environment: 4096 transitions per rollout
+  batch_size: 64
+  n_epochs: 5
+  gamma: 0.995
+  gae_lambda: 0.95
+  clip_range: 0.2
+  ent_coef: 0.00037
+  use_sde: true
+  sde_sample_freq: 16 # steps between gSDE noise samples
+  policy_kwargs:
+    net_arch: [64, 64]
+    log_std_init: -0.5
+
+environment:
+  id: Eplus-hp_hf_heating_residential-stockholm-continuous-v1
+
+agent:
+  action_space: box
+  observation_variables: [month, day_of_month, hour, outdoor_temperature, outdoor_humidity,
+    wind_speed, wind_direction, diffuse_solar_radiation, direct_solar_radiation,
+    living_air_temperature, kitchen_air_temperature, bed1_air_temperature,
+    bed2_air_temperature, bed3_air_temperature, living_air_humidity, kitchen_air_humidity,
+    bed1_air_humidity, bed2_air_humidity, bed3_air_humidity, heat_pump_supply_temperature,
+    buffer_tank_temperature, heat_pump_electricity_rate]
+
+training:
+  episodes: 120
+  n_envs: 4
+  seed: 1
+
+evaluation:
+  every: 12
+  episodes: 3
+  seed: 1000

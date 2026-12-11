@@ -1,0 +1,43 @@
+# SAC on the continuous environment with the hyperparameters of the best trial of
+# tuning/sac_season.yaml and the floor surface temperature of the 5 controlled zones in the
+# observation (state of the floor heating slabs). 30 heating seasons, evaluated every 5
+# episodes on seeds 1000-1002 (RL control: docs/controllers/rl-control.md).
+#   uv run python scripts/rl.py --config docs/examples/sac_tuned.yaml
+name: sac-tuned
+algorithm: SAC
+algorithm_kwargs:
+  buffer_size: 500000
+  train_freq: 1
+  gradient_steps: 1
+  learning_rate: 0.00057
+  batch_size: 128
+  gamma: 0.99
+  tau: 0.005
+  learning_starts: 1000
+  ent_coef: auto_0.1
+  policy_kwargs:
+    net_arch: [128, 128]
+
+environment:
+  id: Eplus-hp_hf_heating_residential-stockholm-continuous-v1
+
+agent:
+  action_space: box
+  observation_variables: [month, day_of_month, hour, outdoor_temperature, outdoor_humidity,
+    wind_speed, wind_direction, diffuse_solar_radiation, direct_solar_radiation,
+    living_air_temperature, kitchen_air_temperature, bed1_air_temperature,
+    bed2_air_temperature, bed3_air_temperature, living_air_humidity, kitchen_air_humidity,
+    bed1_air_humidity, bed2_air_humidity, bed3_air_humidity, heat_pump_supply_temperature,
+    buffer_tank_temperature, heat_pump_electricity_rate, living_floor_temperature,
+    kitchen_floor_temperature, bed1_floor_temperature, bed2_floor_temperature,
+    bed3_floor_temperature]
+
+training:
+  episodes: 30
+  n_envs: 1
+  seed: 1
+
+evaluation:
+  every: 5
+  episodes: 3
+  seed: 1000

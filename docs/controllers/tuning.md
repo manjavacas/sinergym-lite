@@ -138,6 +138,7 @@ uvx optuna-dashboard sqlite:///out/tuning/ppo-tuning/study.db
 | [quick_tune.yaml](../examples/tuning/quick_tune.yaml) | Short study to check a setup: 2-week episodes, 6 random trials without pruning |
 | [sac_continuous.yaml](../examples/tuning/sac_continuous.yaml) | SAC on the continuous environment, tuned on January, `MedianPruner` |
 | [ppo_hyperband.yaml](../examples/tuning/ppo_hyperband.yaml) | PPO with 4 training environments per trial, `HyperbandPruner` and settings of the agent |
+| [sac_season.yaml](../examples/tuning/sac_season.yaml), [ppo_season.yaml](../examples/tuning/ppo_season.yaml) | SAC and PPO on the continuous environment over full heating seasons ([RL control](rl-control.md)) |
 
 The default configuration
 [scripts/config_rl_tuning.yaml](https://github.com/manjavacas/sinergym-lite/blob/main/scripts/config_rl_tuning.yaml)

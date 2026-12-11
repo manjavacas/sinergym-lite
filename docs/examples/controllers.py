@@ -1,9 +1,9 @@
 """Rule-based controllers: ``RadiantRBC`` with other parameters and a controller written as
 a function (thermostats with a night setback). Both are evaluated on two episodes and saved
-in out/results/, where scripts/plot_results.py can compare them.
+in out/results/, where scripts/plot_stats.py can compare them.
 
     uv run python docs/examples/controllers.py
-    uv run python scripts/plot_results.py rbc-custom setback --reference rbc-custom
+    uv run python scripts/plot_stats.py rbc-custom setback --reference rbc-custom
 """
 
 import os

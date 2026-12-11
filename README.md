@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/manjavacas/sinergym-lite/tags"><img src="https://img.shields.io/badge/dynamic/toml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fmanjavacas%2Fsinergym-lite%2Fmain%2Fpyproject.toml&query=%24.project.version&label=version&color=green" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
   <a href="https://www.python.org/downloads/release/python-3120/"><img src="https://img.shields.io/badge/python-3.12-blue.svg" alt="Python 3.12"></a>
   <a href="https://energyplus.net/"><img src="https://img.shields.io/badge/EnergyPlus-26.1.0-orange.svg" alt="EnergyPlus 26.1"></a>
@@ -14,7 +15,7 @@
 sinergym-lite is a lightweight framework, derived from
 [Sinergym](https://github.com/ugr-sail/sinergym), that runs [EnergyPlus](https://energyplus.net/)
 building simulations and exposes them as [Gymnasium](https://gymnasium.farama.org/)
-environments. It enables the development and evaluation HVAC controllers, from rule-based control to
+environments. It enables the development and evaluation of HVAC controllers, from rule-based control to
 reinforcement learning agents.
 
 - **Environments defined in YAML files**: building model, weather, observed variables,
@@ -26,8 +27,8 @@ reinforcement learning agents.
   ([compatibility table](docs/controllers/rl.md#action-spaces)).
 - **Tools**: evaluation helpers with metrics and results files, a training script for any
   stable-baselines3 or sb3-contrib algorithm configured in YAML, with environments simulated
-  in parallel, periodic multi-seed evaluation, hyperparameter tuning with Optuna and
-  comparison figures.
+  in parallel, periodic multi-seed evaluation, hyperparameter tuning with Optuna, and
+  figures that compare runs or show the control of one run.
 
 ## Test environment
 
@@ -54,7 +55,7 @@ confirmation, it deletes `.venv/`, `.energyplus/`, the outputs and results in `o
 caches, and installs everything again. Source files are not modified.
 
 ```bash
-./setup.sh -y                      # fresh install 
+./setup.sh -y                      # fresh install
 ./setup.sh -y --keep-energyplus    # fresh install without downloading EnergyPlus again
 ```
 
@@ -63,11 +64,12 @@ caches, and installs everything again. Source files are not modified.
 Different base scripts are included for different controllers and functionalities:
 
 ```bash
-uv run python scripts/rbc.py             # rule-based controller, one heating season, 3 seeds
-uv run python scripts/rand.py            # random actions
-uv run python scripts/rl.py              # train and evaluate the agent of scripts/config_rl.yaml
-uv run python scripts/rl_tuning.py       # tune its hyperparameters (config_rl_tuning.yaml)
-uv run python scripts/plot_results.py    # compare the results (out/plots)
+uv run python scripts/rbc.py               # rule-based controller, one heating season, 3 seeds
+uv run python scripts/rand.py              # random actions
+uv run python scripts/rl.py                # train and evaluate the agent of scripts/config_rl.yaml
+uv run python scripts/rl_tuning.py         # tune its hyperparameters (config_rl_tuning.yaml)
+uv run python scripts/plot_stats.py        # compare the results (out/plots)
+uv run python scripts/plot_control.py ppo  # training and control of one run (out/plots/ppo)
 ```
 
 Basic usage example:
@@ -101,6 +103,8 @@ Also published at <https://manjavacas.github.io/sinergym-lite/>.
     compatible algorithms, observations, training and evaluation.
   - [Hyperparameter tuning](docs/controllers/tuning.md): search of the hyperparameters of an
     agent with Optuna, pruning and parallel trials.
+  - [RL control](docs/controllers/rl-control.md): training and evaluation of the reference SAC
+    and PPO agents, compared with the rule-based controller, and their figures.
 - **[Scripts and results](docs/scripts.md)**: scripts and their options, output files, figures,
   reference results and tests.
 - **[Examples](docs/examples/README.md)**: configurations of `rl.py` and Python scripts

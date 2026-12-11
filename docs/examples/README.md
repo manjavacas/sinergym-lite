@@ -22,6 +22,8 @@ Keys left out take the values of [Reinforcement learning](../controllers/rl.md#c
 
 | File | Algorithm | Environment | What it shows |
 |---|---|---|---|
+| [sac_tuned.yaml](sac_tuned.yaml) | SAC | continuous | Tuned hyperparameters, floor surface temperatures in the observation: the reference agent of [RL control](../controllers/rl-control.md) |
+| [ppo_tuned.yaml](ppo_tuned.yaml) | PPO | continuous | Tuned hyperparameters, gSDE exploration, 4 parallel training environments ([RL control](../controllers/rl-control.md)) |
 | [sac_continuous.yaml](sac_continuous.yaml) | SAC | continuous | Off-policy agent with a `Box` action space and a larger network |
 | [dqn_discrete.yaml](dqn_discrete.yaml) | DQN | discrete | `Discrete(672)` action space (`MultiDiscreteToDiscrete`) |
 | [td3_discrete.yaml](td3_discrete.yaml) | TD3 | discrete | `Box` agent on the discrete environment (`MultiDiscreteToBox`), Gaussian action noise |
@@ -47,6 +49,8 @@ Each file is a configuration of `rl.py` with a `tuning` section
 | [quick_tune.yaml](tuning/quick_tune.yaml) | PPO | discrete | Short study to check a setup: 2-week episodes, 6 random trials without pruning (about 2 minutes) |
 | [sac_continuous.yaml](tuning/sac_continuous.yaml) | SAC | continuous | Off-policy search space (batch size, `tau`, `train_freq`, `ent_coef`...), tuned on January with `MedianPruner` |
 | [ppo_hyperband.yaml](tuning/ppo_hyperband.yaml) | PPO | discrete | 4 training environments per trial, `HyperbandPruner`, settings of the agent in the search space, `--workers 2` |
+| [sac_season.yaml](tuning/sac_season.yaml) | SAC | continuous | Full heating seasons: 18 trials of 6 seasons, multivariate TPE, `MedianPruner`, `--workers 2` (hyperparameters of `sac_tuned.yaml`) |
+| [ppo_season.yaml](tuning/ppo_season.yaml) | PPO | continuous | Full heating seasons: 16 trials of 32 seasons in 4 environments, gSDE in the search space (hyperparameters of `ppo_tuned.yaml`) |
 
 ## Python scripts
 
@@ -60,6 +64,6 @@ uv run python docs/examples/<file>.py
 | [weather_variability.py](weather_variability.py) | Default weather noise, settings drawn for an episode, custom settings, settings of one episode and noise on a weather file without an environment |
 | [stacked_wrappers.py](stacked_wrappers.py) | `RandomSetpoints`, `ObservationFilter`, `DatetimeWrapper` and `MultiDiscreteToDiscrete` stacked on one environment |
 | [custom_reward.py](custom_reward.py) | Reward class derived from `LinearReward` (time-of-use electricity price) passed to `make_env` |
-| [controllers.py](controllers.py) | `RadiantRBC` with other parameters and a controller written as a function, evaluated on two seeds and saved for `plot_results.py` |
+| [controllers.py](controllers.py) | `RadiantRBC` with other parameters and a controller written as a function, evaluated on two seeds and saved for `plot_stats.py` |
 | [train_sb3.py](train_sb3.py) | stable-baselines3 training without `rl.py`: wrappers, `VecNormalize`, PPO and a deterministic episode |
 | [parallel_envs.py](parallel_envs.py) | 4 environments simulated in parallel (`SubprocVecEnv`) and PPO trained on them |

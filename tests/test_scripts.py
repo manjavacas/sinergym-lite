@@ -6,6 +6,7 @@ from pathlib import Path
 
 import gymnasium as gym
 import matplotlib
+import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 import yaml
@@ -19,7 +20,8 @@ SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
 EXAMPLES = Path(__file__).resolve().parents[1] / 'docs' / 'examples'
 sys.path.insert(0, str(SCRIPTS))
 
-import plot_results  # noqa: E402
+import plot_control  # noqa: E402
+import plot_stats  # noqa: E402
 import rl  # noqa: E402
 import rl_tuning  # noqa: E402
 
@@ -159,16 +161,42 @@ def test_train_evaluate_and_plot(tmp_path, monkeypatch):
     assert saved['agent']['action_space'] == 'box'
     assert len(pd.read_csv(results / 'continuous' / 'evaluations.csv')) == 1
 
-    # Figures
+    # Comparison figures: all the runs of the results folder, the reference first
+    plt.close('all')
     plots = tmp_path / 'plots'
-    monkeypatch.setattr(sys, 'argv', ['plot_results.py', '--results-dir', str(results),
-                                      '--output', str(plots), '--detail', 'agent', 'rbc'])
-    plot_results.main()
-    for name in ['comparison.png', 'comparison.csv', 'timeseries.png', 'training.png',
-                 'detail_agent.png', 'detail_rbc.png']:
+    monkeypatch.setattr(sys, 'argv', ['plot_stats.py', '--results-dir', str(results),
+                                      '--output', str(plots)])
+    plot_stats.main()
+    for name in ['comparison.png', 'comparison.csv', 'timeseries.png', 'training.png']:
         assert (plots / name).is_file(), name
     table = pd.read_csv(plots / 'comparison.csv', index_col='name')
+    assert table.index.tolist() == ['rbc', 'agent', 'continuous']
     assert table.loc['rbc', 'electricity_savings_%'] == 0
+    # A folder of runs stands for the runs it contains
+    folders = plot_stats.find_runs([str(results)], str(tmp_path), 'rbc')
+    assert [Path(f).name for f in folders] == ['agent', 'continuous', 'rbc']
+
+    # Figures of one run: training and the whole episode, with the rbc run
+    monkeypatch.setattr(sys, 'argv', ['plot_control.py', 'agent', '--results-dir', str(results),
+                                      '--output', str(plots / 'agent')])
+    plot_control.main()
+    assert sorted(p.name for p in (plots / 'agent').iterdir()) == ['episode.png', 'training.png']
+    # A run without training logs, given by folder, and a period outside its episode
+    monkeypatch.setattr(sys, 'argv', ['plot_control.py', str(results / 'rbc'), '--no-reference',
+                                      '--start', '2023-01-10', '--output', str(plots / 'rbc')])
+    plot_control.main()
+    assert [p.name for p in (plots / 'rbc').iterdir()] == ['episode.png']
+    monkeypatch.setattr(sys, 'argv', ['plot_control.py', 'rbc', '--results-dir', str(results),
+                                      '--start', '2023-02-01', '--output', str(plots / 'rbc')])
+    with pytest.raises(SystemExit, match='no data between 2023-02-01'):
+        plot_control.main()
+
+    # Every plot of every figure has a label on both axes
+    for number in plt.get_fignums():
+        for ax in plt.figure(number).get_axes():
+            if ax.get_label() != '<colorbar>':
+                assert ax.get_xlabel() and ax.get_ylabel(), (number, ax.get_title())
+    plt.close('all')
 
 
 def test_train_parallel_environments(tmp_path, monkeypatch):
@@ -320,17 +348,18 @@ def test_rl_tuning(tmp_path, monkeypatch):
 
 def test_plot_commands(tmp_path):
     """Plot commands of a run: by name or folder, with the rbc run only when it exists."""
-    script = 'uv run python scripts/plot_results.py'
+    control = 'uv run python scripts/plot_control.py'
+    stats = 'uv run python scripts/plot_stats.py'
     results = tmp_path / 'results'
     commands = evaluation.plot_commands(str(results / 'ppo-1'), str(results))
-    assert commands == {'this run': f'{script} ppo-1', 'all runs': script}
+    assert commands == {'this run': f'{control} ppo-1', 'all runs': stats}
 
     (results / 'rbc').mkdir(parents=True)
     (results / 'rbc' / 'summary.json').write_text('{}')
     commands = evaluation.plot_commands(str(results / 'ppo-1'), str(results))
-    assert commands['with rbc'] == f'{script} rbc ppo-1'
+    assert commands['with rbc'] == f'{stats} rbc ppo-1'
     assert 'with rbc' not in evaluation.plot_commands(str(results / 'rbc'), str(results))
 
     other = tmp_path / 'other run'
     commands = evaluation.plot_commands(str(other), str(results))
-    assert commands['this run'] == f"{script} '{other}'"
+    assert commands['this run'] == f"{control} '{other}'"
